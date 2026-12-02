@@ -12,7 +12,7 @@ import filmGrainTile from "../../assets/film-grain.webp";
 
 const FILM_GRAIN_SRC =
   typeof filmGrainTile === "string" ? filmGrainTile : filmGrainTile.src;
-import type { FacetId } from "../../data/facets";
+import type { ForkDestinationId } from "../fork/TerminalFork";
 import {
   calculateJourneyScrollRanges,
   clampJourneyProgress,
@@ -27,7 +27,7 @@ import type { JourneyProgressRegistry } from "../../state/journeyScroll";
 gsap.registerPlugin(ScrollTrigger);
 
 export interface TimelinePageProps {
-  onNavigateFacet?: (facetId: FacetId, route: string) => void;
+  onNavigateFacet?: (facetId: ForkDestinationId, route: string) => void;
   onNavigateHome?: () => void;
 }
 
@@ -93,6 +93,7 @@ const FACET_TRANSITION_COLORS: Record<string, string> = {
   outreach: "#1595D0",
   team: "#278F9B",
   "join-us": "#ED247A",
+  editorial: "#C96C8E",
   home: "#D4A35A",
 };
 
@@ -135,7 +136,7 @@ export const TimelinePage: React.FC<TimelinePageProps> = ({
     window.setTimeout(navigateFn, 160);
   };
 
-  const handleNavigateFacet = (facetId: FacetId, route: string) => {
+  const handleNavigateFacet = (facetId: ForkDestinationId, route: string) => {
     if (onNavigateFacet) {
       onNavigateFacet(facetId, route);
       return;
