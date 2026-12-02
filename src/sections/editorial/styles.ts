@@ -6,6 +6,14 @@ import type { ArticleCategory } from "./types";
 
 export const ROSE = "#C96C8E"; // Dusty Rose: editorial accent
 export const BLUE = "#1595D0";
+
+/** What the shared page shell (header badge, title, nav highlight) shows for this section. */
+export const EDITORIAL_SHELL_FACET = {
+  id: "editorial",
+  label: "Editorial & Gazette",
+  badge: "IDEAS & STORIES",
+  color: "#C96C8E",
+};
 export const PINK = "#ED247A";
 
 export const CATEGORY_COLOURS: Record<ArticleCategory, string> = {

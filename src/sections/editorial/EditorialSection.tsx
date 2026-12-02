@@ -25,30 +25,21 @@ function SectionHeading({ id, label, title, aside }: { id: string; label: string
   );
 }
 
-// Root component of the Editorial & Gazette section. It receives its data as
-// props so it can be shown both on the /editorial page and, later, inside
-// the expanded mosaic region that the global shell controls.
+// Root component of the Editorial & Gazette section, rendered inside the
+// shared FacetPageShell. It receives its data as props so it can also be
+// shown inside an expanded mosaic region later.
 export function EditorialSection({ articles, gazetteIssues }: EditorialSectionProps) {
   const hasSamples = articles.some((article) => article.isSample);
 
   return (
-    <div className="mx-auto max-w-6xl px-6 pb-24">
-      <header className="pt-10">
-        <span
-          className={`${eyebrow} inline-flex items-center gap-2 rounded-full border border-[#C96C8E]/40 bg-[#C96C8E]/10 px-3 py-1.5 text-[#C96C8E]`}
-        >
-          Ideas &amp; Stories
-        </span>
-        <h1 className={`${displayFont} mt-5 text-5xl font-semibold leading-tight text-white sm:text-6xl`}>
-          Editorial &amp; Gazette
-        </h1>
-        <p className="mt-4 max-w-2xl text-lg leading-relaxed text-[#F5F8FA]/70">
-          Ideas, stories and perspectives from our community: blogs, editorials and chapter news, plus the
-          monthly Gazette archive.
-        </p>
-      </header>
+    <div className="pb-8">
+      {/* The badge and page title come from the shared FacetPageShell header. */}
+      <p className="-mt-2 max-w-2xl text-lg leading-relaxed text-[#F5F8FA]/70">
+        Ideas, stories and perspectives from our community: blogs, editorials and chapter news, plus the
+        monthly Gazette archive.
+      </p>
 
-      <section aria-labelledby="articles-heading" className="mt-14">
+      <section aria-labelledby="articles-heading" className="mt-12">
         <SectionHeading id="articles-heading" label="Latest writing" title="Articles" />
         {hasSamples && (
           <p className="mb-6 rounded-lg border border-[#278F9B]/30 bg-[#278F9B]/10 px-4 py-3 text-sm text-[#F5F8FA]/75">

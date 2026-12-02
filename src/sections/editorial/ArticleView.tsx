@@ -9,8 +9,8 @@ import { CATEGORY_COLOURS, displayFont, eyebrow, focusRing, monoFont } from "./s
 export function ArticleView({ article, related }: { article: Article; related: Article[] }) {
   const colour = CATEGORY_COLOURS[article.category];
   return (
-    <div className="mx-auto max-w-6xl px-6 pb-24">
-      <article className="mx-auto max-w-3xl pt-10">
+    <div className="pb-8">
+      <article className="mx-auto max-w-3xl">
         <Link href="/editorial" className={`${monoFont} rounded text-xs text-[#C96C8E] hover:underline ${focusRing}`}>
           ← All articles
         </Link>

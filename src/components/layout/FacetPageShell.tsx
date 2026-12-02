@@ -6,11 +6,27 @@ import { ArrowLeft, Compass, Home, Sparkles } from "lucide-react";
 import { FacetDefinition, FACET_LIST } from "../../data/facets";
 import { CHAPTER_INFO } from "../../data/acmwData";
 
+/** The fields the shell needs. Chapter facets and the Editorial section both provide these. */
+export type ShellFacet = Pick<FacetDefinition, "label" | "badge" | "color"> & { id: string };
+
+/**
+ * Header/footer navigation: the six chapter facets plus Editorial & Gazette,
+ * which has its own route (/editorial) rather than a FacetPage.
+ */
+const SITE_NAV: Array<{ id: string; label: string }> = (() => {
+  const items: Array<{ id: string; label: string }> = FACET_LIST.map((f) => ({ id: f.id, label: f.label }));
+  const afterProjects = items.findIndex((item) => item.id === "projects") + 1;
+  items.splice(afterProjects, 0, { id: "editorial", label: "Editorial & Gazette" });
+  return items;
+})();
+
 interface FacetPageShellProps {
-  facet: FacetDefinition;
+  facet: ShellFacet;
   onNavigateHome?: () => void;
   onNavigateTimeline?: () => void;
   onNavigateFacet?: (facetId: string) => void;
+  /** Show the badge + large title block. Article detail pages hide it to avoid a second h1. */
+  showPageHeader?: boolean;
   children: React.ReactNode;
 }
 
@@ -19,6 +35,7 @@ export const FacetPageShell: React.FC<FacetPageShellProps> = ({
   onNavigateHome,
   onNavigateTimeline,
   onNavigateFacet,
+  showPageHeader = true,
   children,
 }) => {
   const router = useRouter();
@@ -86,12 +103,13 @@ export const FacetPageShell: React.FC<FacetPageShellProps> = ({
           </div>
 
           {/* Quick Facet Switcher */}
-          <nav aria-label="Other Facets" className="hidden lg:flex items-center gap-1">
-            {FACET_LIST.map((f) => (
+          {/* Seven sections need ~1400px on one line; below that the scrollable strip is used. */}
+          <nav aria-label="Other Facets" className="hidden min-[1400px]:flex items-center gap-1">
+            {SITE_NAV.map((f) => (
               <button
                 key={f.id}
                 onClick={() => handleFacet(f.id)}
-                className={`text-xs px-3 py-2 min-h-[44px] rounded-md transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-[#1595D0] ${
+                className={`text-xs whitespace-nowrap px-3 py-2 min-h-[44px] rounded-md transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-[#1595D0] ${
                   f.id === facet.id
                     ? "bg-[#1595D0]/20 text-[#1595D0] font-semibold border border-[#1595D0]/30"
                     : "text-[#F5F8FA]/60 hover:text-white hover:bg-white/5"
@@ -106,10 +124,10 @@ export const FacetPageShell: React.FC<FacetPageShellProps> = ({
 
       {/* Mobile/Tablet Swipeable Facet Navigation Strip */}
       <div
-        className="lg:hidden border-b border-[#F5F8FA]/10 bg-[#0D131C]/80 backdrop-blur-md px-4 py-2 overflow-x-auto scrollbar-none flex items-center gap-2 z-30"
+        className="min-[1400px]:hidden border-b border-[#F5F8FA]/10 bg-[#0D131C]/80 backdrop-blur-md px-4 py-2 overflow-x-auto scrollbar-none flex items-center gap-2 z-30"
         aria-label="Mobile Facet Selection"
       >
-        {FACET_LIST.map((f) => (
+        {SITE_NAV.map((f) => (
           <button
             key={f.id}
             onClick={() => handleFacet(f.id)}
@@ -125,29 +143,34 @@ export const FacetPageShell: React.FC<FacetPageShellProps> = ({
       </div>
 
       {/* Main Page Header */}
-      <section className="relative px-4 sm:px-8 pt-12 pb-8 max-w-7xl mx-auto w-full">
-        <div className="max-w-3xl">
-          {/* Badge Pill */}
-          <div
-            className="inline-flex items-center gap-2 px-3 py-1 rounded-full text-xs font-mono font-semibold tracking-wider uppercase mb-4 border"
-            style={{
-              backgroundColor: `${facet.color}15`,
-              borderColor: `${facet.color}40`,
-              color: facet.color,
-            }}
-          >
-            <Sparkles className="w-3 h-3" />
-            {facet.badge}
-          </div>
+      {showPageHeader && (
+        <section className="relative px-4 sm:px-8 pt-12 pb-8 max-w-7xl mx-auto w-full">
+          <div className="max-w-3xl">
+            {/* Badge Pill */}
+            <div
+              className="inline-flex items-center gap-2 px-3 py-1 rounded-full text-xs font-mono font-semibold tracking-wider uppercase mb-4 border"
+              style={{
+                backgroundColor: `${facet.color}15`,
+                borderColor: `${facet.color}40`,
+                color: facet.color,
+              }}
+            >
+              <Sparkles className="w-3 h-3" />
+              {facet.badge}
+            </div>
 
-          <h1 className="text-3xl sm:text-5xl font-serif text-[#F5F8FA] tracking-tight">
-            {facet.label}
-          </h1>
-        </div>
-      </section>
+            <h1 className="text-3xl sm:text-5xl font-serif text-[#F5F8FA] tracking-tight">
+              {facet.label}
+            </h1>
+          </div>
+        </section>
+      )}
 
       {/* Page Content Body */}
-      <main id="main-content" className="flex-1 px-4 sm:px-8 pb-16 max-w-7xl mx-auto w-full">
+      <main
+        id="main-content"
+        className={`flex-1 px-4 sm:px-8 pb-16 max-w-7xl mx-auto w-full ${showPageHeader ? "" : "pt-10"}`}
+      >
         {children}
       </main>
 
