@@ -85,7 +85,9 @@ const BRANCH_CONFIGS: Record<string, BranchConfig> = {
     category: "IDEAS & STORIES",
     route: "/editorial",
     badge: "IDEAS & STORIES",
-    teaser: "Blogs, editorials & the monthly Gazette",
+    // Kept close in length to the other teasers so the server-side estimate and
+    // the browser measurement agree on two lines (avoids a hydration mismatch).
+    teaser: "Blogs, editorials, chapter stories & the monthly Gazette",
     accent: "#C96C8E",
     glowColor: "rgba(201, 108, 142, 0.5)",
     phase: 2.0,
