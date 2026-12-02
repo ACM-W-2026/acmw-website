@@ -198,4 +198,139 @@ test.describe("Governance, Safety & Quarantine Invariants", () => {
       expect(content).not.toContain("SSN ACM-W Team.pdf");
     }
   });
+
+  test("activates exactly one timeline presentation across 1023px–1200px breakpoint boundary", async ({
+    page,
+  }) => {
+    const widths = [1023, 1024, 1100, 1199, 1200];
+
+    for (const width of widths) {
+      await page.setViewportSize({ width, height: 800 });
+      await page.goto("/", { waitUntil: "networkidle" });
+      await page.waitForTimeout(250);
+
+      const state = await page.evaluate(() => {
+        const fo = document.querySelector("foreignObject");
+        const mobileLane = document.querySelector('[data-testid="mobile-milestone-lane"]');
+        const frameTrace = document.querySelector("#frame-trace-PION-01");
+        const desktopCard = document.querySelector('[data-testid="milestone-PION-01"]');
+        const mobileCard = document.querySelector('[data-testid="mobile-milestone-PION-01"]');
+        const foVisible = fo ? getComputedStyle(fo).display !== "none" : false;
+        const mobileLaneVisible = mobileLane ? getComputedStyle(mobileLane).display !== "none" : false;
+        const frameTraceVisible = frameTrace ? getComputedStyle(frameTrace).display !== "none" : false;
+        return {
+          foVisible,
+          mobileLaneVisible,
+          frameTraceVisible,
+          desktopCardRectW: desktopCard ? desktopCard.getBoundingClientRect().width : 0,
+          mobileCardRectW: mobileCard ? mobileCard.getBoundingClientRect().width : 0,
+          overflowX: document.documentElement.scrollWidth > window.innerWidth,
+        };
+      });
+
+      expect(state.overflowX, `Horizontal overflow at ${width}px`).toBe(false);
+
+      if (width < 1024) {
+        expect(state.foVisible).toBe(false);
+        expect(state.frameTraceVisible).toBe(false);
+        expect(state.mobileLaneVisible).toBe(true);
+        expect(state.desktopCardRectW).toBe(0);
+        expect(state.mobileCardRectW).toBeGreaterThan(0);
+      } else {
+        expect(state.foVisible).toBe(true);
+        expect(state.frameTraceVisible).toBe(true);
+        expect(state.mobileLaneVisible).toBe(false);
+        expect(state.desktopCardRectW).toBeGreaterThan(0);
+        expect(state.mobileCardRectW).toBe(0);
+      }
+    }
+  });
+
+  test("fits short-wide desktop exhibition without mobile fallback, clipping, or nav overlap", async ({
+    page,
+  }) => {
+    for (const vp of [
+      { width: 1024, height: 480 },
+      { width: 1440, height: 600 },
+    ]) {
+      await page.setViewportSize(vp);
+      await page.goto("/", { waitUntil: "networkidle" });
+      await page.waitForTimeout(450);
+
+      const closed = await page.evaluate(() => {
+        const aw = document.querySelector('[data-exhibit-id="PION-01"] .obsidian-artifact-root > div');
+        const mobileLane = document.querySelector('[data-testid="mobile-milestone-lane"]');
+        return {
+          exhibitCount: document.querySelectorAll('[data-layout="immersive-split-exhibition"]').length,
+          mobileVisible: mobileLane ? getComputedStyle(mobileLane).display !== "none" : false,
+          awHeight: aw ? aw.getBoundingClientRect().height : 999,
+          overflowX: document.documentElement.scrollWidth > window.innerWidth,
+        };
+      });
+
+      expect(closed.exhibitCount).toBe(6);
+      expect(closed.mobileVisible).toBe(false);
+      expect(closed.overflowX).toBe(false);
+      expect(closed.awHeight).toBeLessThan(vp.height);
+
+      // Scroll PION-01 to its first dwell arrival window and confirm open state fits cleanly
+      const targetAnchorY = Math.round((72 + (vp.height - 16)) / 2);
+      await page.evaluate((y) => window.scrollTo({ top: y, behavior: "instant" }), 2200);
+      await page.waitForTimeout(300);
+
+      const maxScroll = await page.evaluate(
+        () => document.documentElement.scrollHeight - window.innerHeight
+      );
+      let lo = 0;
+      let hi = maxScroll;
+      for (let i = 0; i < 12; i++) {
+        const mid = Math.round((lo + hi) / 2);
+        await page.evaluate((top) => window.scrollTo({ top, behavior: "instant" }), mid);
+        await page.waitForTimeout(250);
+        const anchorY = await page.evaluate(() => {
+          const circle = document.querySelector('[data-testid="station-anchor-PION-01"] circle');
+          if (!circle) return null;
+          const r = circle.getBoundingClientRect();
+          return r.top + r.height / 2;
+        });
+        if (anchorY === null) break;
+        if (Math.abs(anchorY - targetAnchorY) <= 12) break;
+        if (anchorY > targetAnchorY) lo = mid;
+        else hi = mid;
+      }
+
+      await expect
+        .poll(
+          () =>
+            page.evaluate(() =>
+              document
+                .querySelector('[data-exhibit-id="PION-01"]')
+                ?.getAttribute("data-exhibit-state")
+            ),
+          { timeout: 6000 }
+        )
+        .toBe("open");
+
+      const openMetrics = await page.evaluate(() => {
+        const navRects = Array.from(document.querySelectorAll("header a, header button, nav a, nav button"))
+          .map((el) => el.getBoundingClientRect())
+          .filter((r) => r.width > 0 && r.height > 0);
+        const ex = document.querySelector('[data-exhibit-id="PION-01"]');
+        const exR = ex?.getBoundingClientRect();
+        const overlap = (a: DOMRect, b: DOMRect) =>
+          a.left < b.right && a.right > b.left && a.top < b.bottom && a.bottom > b.top;
+        return {
+          exTop: exR ? exR.top : -1,
+          exBottom: exR ? exR.bottom : 9999,
+          navOverlap: exR ? navRects.some((nr) => overlap(exR, nr)) : true,
+          overflowX: document.documentElement.scrollWidth > window.innerWidth,
+        };
+      });
+
+      expect(openMetrics.navOverlap).toBe(false);
+      expect(openMetrics.overflowX).toBe(false);
+      expect(openMetrics.exTop).toBeGreaterThanOrEqual(60);
+      expect(openMetrics.exBottom).toBeLessThanOrEqual(vp.height);
+    }
+  });
 });

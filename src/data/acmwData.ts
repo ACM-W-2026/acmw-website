@@ -1,8 +1,8 @@
 /**
  * SSN ACM-W Student Chapter · "The Thread We Carry"
  * Canonical Content Ledger & Media Asset Mapping
- * 
- * Sourced directly from docs/ACMW_CONTENT_LEDGER.md and docs/ACMW_ASSET_INVENTORY.md.
+ *
+ * Sourced directly from docs/governance/ACMW_CONTENT_LEDGER.md.
  * Retains all governance gates (historical student cohort, minor student privacy,
  * YŪGO'26 winner placement restrictions, and media clearance safeguards).
  */
@@ -332,8 +332,10 @@ export const OUTREACH: OutreachRecord = {
   partner: "Association for Computing Machinery (ACM) India",
   focus: "Unplugged Computational Thinking for Secondary Education",
   description: "SSN ACM-W partners with ACM India's CSpathshala initiative to bring computational thinking into secondary school curricula across the region, replacing passive computer literacy with active algorithmic reasoning.",
-  studentImpact: "Over 200+ secondary students across 5+ schools engaged through tactile workshops, graph puzzles, and logic decomposition modules.",
-  privacyNotice: "In accordance with child privacy protection principles, student names, school identifiers, and unconsented classroom photographs are excluded from public presentation.",
+  studentImpact:
+    "5+ schools engaged annually across 10+ documented sessions (within ACM India's 1.6M national reach context); detailed student attendance rosters remain gated pending council review.",
+  privacyNotice:
+    "In accordance with child privacy protection principles, student names, school identifiers, and unconsented classroom photographs are excluded from public presentation.",
   curriculumPillars: [
     {
       title: "Algorithmic Thinking without Screens",
@@ -352,7 +354,7 @@ export const OUTREACH: OutreachRecord = {
     title: "Become a Student Volunteer",
     description: "Join the chapter's outreach wing to mentor school students, design unplugged computing modules, and assist in school visits.",
     actionLabel: "Apply for Outreach Wing",
-    destination: "https://docs.google.com/forms/d/e/1FAIpQLSfvolunteer-placeholder/viewform",
+    destination: "mailto:acm-w@ssn.edu.in?subject=SSN%20ACM-W%20Outreach%20Volunteer",
   },
 };
 

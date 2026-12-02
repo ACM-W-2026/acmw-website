@@ -27,6 +27,8 @@ export interface ObsidianExhibitProps {
   progress?: number; // 0 (compact folded folio) to 1 (fully unfurled architectural monument)
   interactive?: boolean;
   prefersReducedMotion?: boolean;
+  compactFactor?: number;
+  artifactScale?: number;
   onStateChange?: (isOpen: boolean) => void;
   onProgressChange?: (progress: number) => void;
   onMetricsChange?: (metrics: {
@@ -2282,6 +2284,19 @@ export const SaturnVRocketSVGDefs: React.FC = () => (
 /* MAIN OBSIDIAN EXHIBIT EXPORT                                              */
 /* ========================================================================= */
 
+function getExhibitStateLabel(progress: number): "closed" | "transitioning" | "open" {
+  if (progress <= 0.02) return "closed";
+  if (progress >= 0.98) return "open";
+  return "transitioning";
+}
+
+function syncMonumentStateAttributes(el: HTMLElement | null, progress: number) {
+  if (!el) return;
+  const clamped = Math.max(0, Math.min(1, progress));
+  el.setAttribute("data-exhibit-progress", clamped.toFixed(3));
+  el.setAttribute("data-exhibit-state", getExhibitStateLabel(clamped));
+}
+
 export const ObsidianExhibit = forwardRef<ObsidianExhibitHandle, ObsidianExhibitProps>(
   (
     {
@@ -2291,6 +2306,8 @@ export const ObsidianExhibit = forwardRef<ObsidianExhibitHandle, ObsidianExhibit
       progress: controlledProgress,
       interactive = true,
       prefersReducedMotion = false,
+      compactFactor = 0,
+      artifactScale = 1,
       onStateChange,
       onProgressChange,
       onMetricsChange,
@@ -2298,6 +2315,11 @@ export const ObsidianExhibit = forwardRef<ObsidianExhibitHandle, ObsidianExhibit
     },
     ref
   ) => {
+    const initialProgressValue = prefersReducedMotion
+      ? 1
+      : controlledProgress !== undefined
+        ? Math.max(0, Math.min(1, controlledProgress))
+        : 0;
     const isInitiallyClosed =
       !prefersReducedMotion &&
       (controlledProgress !== undefined ? controlledProgress : 0) <= 0.05;
@@ -2412,6 +2434,7 @@ export const ObsidianExhibit = forwardRef<ObsidianExhibitHandle, ObsidianExhibit
 
       if (prefersReducedMotion) {
         monument.classList.remove("obsidian-closed-init");
+        syncMonumentStateAttributes(monument, 1);
         gsap.set(
           [
             monument,
@@ -2441,11 +2464,13 @@ export const ObsidianExhibit = forwardRef<ObsidianExhibitHandle, ObsidianExhibit
         return;
       }
 
+      const clampedCompact = Math.max(0, Math.min(1, compactFactor));
       const sheetHeight = sheet.offsetHeight || 520;
       const halfHeight = sheetHeight / 2;
-      // Bounded vertical disassembly travel: artifact sub-assemblies already sit ~170px from center,
-      // so travel stays tightly flush inside the settled card's mantle/plinth edges (zero overshoot).
-      const deltaY = Math.max(48, Math.min(78, Math.round(halfHeight - 188)));
+      // Bounded vertical disassembly travel: scales cleanly in compact heights without overshoot.
+      const minDelta = Math.round(48 - 40 * clampedCompact);
+      const maxDelta = Math.round(78 - 64 * clampedCompact);
+      const deltaY = Math.max(minDelta, Math.min(maxDelta, Math.round(halfHeight - 188)));
 
       const tl = gsap.timeline({
         paused: true,
@@ -2453,6 +2478,7 @@ export const ObsidianExhibit = forwardRef<ObsidianExhibitHandle, ObsidianExhibit
           const prog = tl.progress();
           const wasOpen = liveProgressRef.current > 0.05;
           liveProgressRef.current = prog;
+          syncMonumentStateAttributes(monument, prog);
           if (!wasOpen && prog > 0.05) {
             wakeFlameRef.current?.();
           }
@@ -2472,10 +2498,14 @@ export const ObsidianExhibit = forwardRef<ObsidianExhibitHandle, ObsidianExhibit
           }
         },
         onComplete: () => {
+          liveProgressRef.current = 1;
+          syncMonumentStateAttributes(monument, 1);
           onProgressChangeRef.current?.(1);
           onStateChange?.(true);
         },
         onReverseComplete: () => {
+          liveProgressRef.current = 0;
+          syncMonumentStateAttributes(monument, 0);
           onProgressChangeRef.current?.(0);
           onStateChange?.(false);
         },
@@ -3089,16 +3119,18 @@ export const ObsidianExhibit = forwardRef<ObsidianExhibitHandle, ObsidianExhibit
       }
 
       animTimeline.current = tl;
-      const initialProgress = controlledProgress !== undefined ? controlledProgress : 0;
-      liveProgressRef.current = prefersReducedMotion ? 1 : initialProgress;
-      tl.progress(initialProgress, true);
+      const resumeProgress =
+        controlledProgress !== undefined ? controlledProgress : liveProgressRef.current;
+      liveProgressRef.current = prefersReducedMotion ? 1 : resumeProgress;
+      syncMonumentStateAttributes(monument, liveProgressRef.current);
+      tl.progress(resumeProgress, true);
       if (liveProgressRef.current > 0.05) wakeFlameRef.current?.();
       monument.classList.remove("obsidian-closed-init");
 
       return () => {
         tl.kill();
       };
-    }, [milestone, variant, prefersReducedMotion, onStateChange]);
+    }, [milestone, variant, prefersReducedMotion, onStateChange, Math.round(compactFactor * 20)]);
 
     // Handle controlled progress updates from master scroll or test slider
     useEffect(() => {
@@ -3109,6 +3141,7 @@ export const ObsidianExhibit = forwardRef<ObsidianExhibitHandle, ObsidianExhibit
         !animTimeline.current.isActive()
       ) {
         liveProgressRef.current = controlledProgress;
+        syncMonumentStateAttributes(monumentWrapperRef.current, controlledProgress);
         if (controlledProgress > 0.05) wakeFlameRef.current?.();
         animTimeline.current.pause().progress(controlledProgress, true);
       }
@@ -3122,17 +3155,27 @@ export const ObsidianExhibit = forwardRef<ObsidianExhibitHandle, ObsidianExhibit
         }
       },
       playExit: () => {
-        if (animTimeline.current && animTimeline.current.progress() > 0) {
-          animTimeline.current.timeScale(2.2).reverse();
+        const tl = animTimeline.current;
+        if (!tl) return;
+        if (tl.progress() > 0) {
+          tl.timeScale(2.2).reverse();
+        } else {
+          // Cancel same-frame pending play(0) cleanly so rapid exit cannot linger open
+          tl.pause(0);
+          liveProgressRef.current = 0;
+          syncMonumentStateAttributes(monumentWrapperRef.current, 0);
+          onProgressChangeRef.current?.(0);
         }
       },
       setProgress: (p: number) => {
         liveProgressRef.current = p;
+        syncMonumentStateAttributes(monumentWrapperRef.current, p);
         if (p > 0.05) wakeFlameRef.current?.();
         if (animTimeline.current) animTimeline.current.pause().progress(p, true);
       },
       reset: () => {
         liveProgressRef.current = 0;
+        syncMonumentStateAttributes(monumentWrapperRef.current, 0);
         if (animTimeline.current) animTimeline.current.pause(0);
       },
     }));
@@ -3160,6 +3203,28 @@ export const ObsidianExhibit = forwardRef<ObsidianExhibitHandle, ObsidianExhibit
             className="absolute inset-0 flex items-center justify-center pointer-events-none z-30 obsidian-artifact-root"
             aria-hidden="true"
           >
+            <div
+              className="relative flex items-center justify-center overflow-visible shrink-0"
+              style={
+                artifactScale < 0.999
+                  ? {
+                      width: `${Math.round(210 * artifactScale)}px`,
+                      height: `${Math.round(520 * artifactScale)}px`,
+                    }
+                  : undefined
+              }
+            >
+              <div
+                className="relative flex items-center justify-center overflow-visible"
+                style={
+                  artifactScale < 0.999
+                    ? {
+                        transform: `scale(${artifactScale.toFixed(3)})`,
+                        transformOrigin: "center center",
+                      }
+                    : undefined
+                }
+              >
             {milestone.id === "PION-04" ? (
               <div className="relative w-[180px] h-[520px] flex flex-col items-center justify-center">
                 {/* 1. UPPER ASSEMBLY (LES, CSM, S-IVB Stage) in Darker Smoked Titanium Palette */}
@@ -3417,6 +3482,8 @@ export const ObsidianExhibit = forwardRef<ObsidianExhibitHandle, ObsidianExhibit
                 theme={theme}
               />
             ) : null}
+              </div>
+            </div>
           </div>
           {/* Master Architectural Hinge Spine at Left Flank (State-Dependent Rail) */}
           <LeftArchitecturalHingeSpine
@@ -3614,24 +3681,41 @@ export const ObsidianExhibit = forwardRef<ObsidianExhibitHandle, ObsidianExhibit
       return (
         <div
           ref={monumentWrapperRef}
-          onClick={toggleOpen}
-          className={`w-full max-w-[580px] min-h-[540px] flex flex-col justify-center relative select-text cursor-pointer ${
-            isInitiallyClosed ? "obsidian-closed-init" : ""
-          } ${className}`}
+          onClick={interactive ? toggleOpen : undefined}
+          data-exhibit-id={milestone.id}
+          data-exhibit-ownership={interactive ? "interactive" : "timeline"}
+          data-exhibit-progress={initialProgressValue.toFixed(3)}
+          data-exhibit-state={getExhibitStateLabel(initialProgressValue)}
+          className={`w-full ${
+            compactFactor > 0
+              ? "max-w-[620px] obsidian-monument-compact"
+              : "max-w-[580px] min-h-[540px]"
+          } flex flex-col justify-center relative select-text ${
+            interactive ? "cursor-pointer" : "cursor-default"
+          } ${isInitiallyClosed ? "obsidian-closed-init" : ""} ${className}`}
           style={{
             transformStyle: "preserve-3d",
             transformOrigin: "center center",
+            ...(compactFactor > 0
+              ? ({
+                  "--obs-c": compactFactor.toFixed(3),
+                  minHeight: `${Math.round(Math.max(540 * (1 - compactFactor), 520 * artifactScale))}px`,
+                } as React.CSSProperties)
+              : {}),
           }}
           role="region"
           aria-label={`${milestone.person} sculptural obsidian exhibit`}
           tabIndex={interactive ? 0 : undefined}
-          onKeyDown={(e) => {
-            if (!interactive) return;
-            if (e.key === "Enter" || e.key === " ") {
-              e.preventDefault();
-              toggleOpen();
-            }
-          }}
+          onKeyDown={
+            interactive
+              ? (e) => {
+                  if (e.key === "Enter" || e.key === " ") {
+                    e.preventDefault();
+                    toggleOpen();
+                  }
+                }
+              : undefined
+          }
         >
           {milestone.id === "PION-04" && <SaturnVRocketSVGDefs />}
           {monumentContent}
@@ -3755,10 +3839,14 @@ export const ObsidianExhibit = forwardRef<ObsidianExhibitHandle, ObsidianExhibit
         {/* 3. RIGHT: Sculptural Vertically Unfurling Obsidian Exhibit Stage */}
         <div
           ref={monumentWrapperRef}
-          onClick={toggleOpen}
-          className={`flex-1 w-full max-w-2xl min-h-[560px] flex flex-col justify-center relative select-text cursor-pointer ${
-            isInitiallyClosed ? "obsidian-closed-init" : ""
-          }`}
+          onClick={interactive ? toggleOpen : undefined}
+          data-exhibit-id={milestone.id}
+          data-exhibit-ownership={interactive ? "interactive" : "timeline"}
+          data-exhibit-progress={initialProgressValue.toFixed(3)}
+          data-exhibit-state={getExhibitStateLabel(initialProgressValue)}
+          className={`flex-1 w-full max-w-2xl min-h-[560px] flex flex-col justify-center relative select-text ${
+            interactive ? "cursor-pointer" : "cursor-default"
+          } ${isInitiallyClosed ? "obsidian-closed-init" : ""}`}
           style={{
             transformStyle: "preserve-3d",
             transformOrigin: "left center",

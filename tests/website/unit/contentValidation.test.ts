@@ -176,10 +176,14 @@ describe("Canonical Content Ledger & Experience Verification Suite", () => {
     const partialCount = CANONICAL_LEDGER_47.filter((i) => i.publicationStatus === "partially-published").length;
     const gatedCount = CANONICAL_LEDGER_47.filter((i) => i.publicationStatus === "gated-pending-approval").length;
 
-    expect(publishedCount).toBe(29);
+    expect(publishedCount).toBe(28);
     expect(partialCount).toBe(4);
-    expect(gatedCount).toBe(14);
+    expect(gatedCount).toBe(15);
     expect(publishedCount + partialCount + gatedCount).toBe(47);
+
+    const pion07Ledger = CANONICAL_LEDGER_47.find((i) => i.id === "PION-07");
+    expect(pion07Ledger?.publicationStatus).toBe("gated-pending-approval");
+    expect(pion07Ledger?.mosaicRegion).toBe("internal-only");
 
     const regions = FACET_LIST.map((facet) => facet.id);
     expect(regions).toEqual(["about", "events", "projects", "outreach", "team", "join-us"]);
@@ -188,7 +192,7 @@ describe("Canonical Content Ledger & Experience Verification Suite", () => {
       expect(mappedItems.length, `Mosaic region ${r} has no mapped ledger items`).toBeGreaterThan(0);
     }
     const internalArchiveItems = CANONICAL_LEDGER_47.filter((i) => i.mosaicRegion === "internal-only");
-    expect(internalArchiveItems).toHaveLength(14);
+    expect(internalArchiveItems).toHaveLength(15);
 
     let renderedHtml = "";
     for (const facetId of regions) {

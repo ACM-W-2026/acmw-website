@@ -42,6 +42,22 @@ npm run test:gated
 npm run test:e2e
 ```
 
+### Startup & Contributor Tooling
+
+- **`./start.sh`** runs all 6 verification checks (`tsc`, `lint`, `test:unit`, `build`, `test:gated`, `test:e2e`) and starts the production server (pass `--check-only` to verify without starting the server).
+  - Uses **`npm`** (`package-lock.json`) by default for clean clones and CI.
+  - Supports `PACKAGE_MANAGER=npm` or `PACKAGE_MANAGER=pnpm`, and auto-detects an existing local `pnpm` install (`node_modules/.pnpm`) without modifying lockfiles.
+- **Project Agent Customizations (`.agents/` and `.agent`):**
+  - Repository-scoped rules and skills live in `.agents/` (with `.agent` preserved as a relative compatibility symlink) and do not modify global user or editor settings. Contributors using other tools can safely ignore `.agents/`.
+  - **Windows note:** Without Developer Mode or `git config core.symlinks true`, Git checks out `.agent` as a plain text file; tools should reference `.agents/` directly.
+
+## Documentation & Performance
+
+- [`docs/PROJECT_STATE_AND_HANDOFF.md`](./docs/PROJECT_STATE_AND_HANDOFF.md) — Architecture, design philosophy, Phase 2A summary, and handoff state.
+- [`docs/performance/README.md`](./docs/performance/README.md) — Phase 2A benchmark methodology, Desktop GPU & physical Redmi 13 5G results, and `scripts/performance/` usage.
+- [`docs/OBSIDIAN_LOOM_INTEGRATION_RUNBOOK.md`](./docs/OBSIDIAN_LOOM_INTEGRATION_RUNBOOK.md) — Obsidian Loom integration runbook.
+- [`docs/governance/ACMW_CONTENT_LEDGER.md`](./docs/governance/ACMW_CONTENT_LEDGER.md) — Canonical content and asset governance ledger.
+
 ## Structure
 
 - `src/app/` — Canonical 8-route Next.js App Router pages

@@ -41,3 +41,15 @@ yarn-error.log*
 # typescript
 *.tsbuildinfo
 next-env.d.ts
+
+# local performance & profiling outputs
+/artifacts/local/
+/benchmark-results/local/
+*.pftrace
+startup-errors.txt
+__pycache__/
+*.py[cod]
+
+# local-only pnpm files (npm package-lock.json is canonical in CI)
+pnpm-lock.yaml
+pnpm-workspace.yaml

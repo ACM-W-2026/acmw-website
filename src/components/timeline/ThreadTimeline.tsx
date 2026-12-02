@@ -55,8 +55,11 @@ interface MilestoneGeometry {
 const CARD_FORMATION_LEAD_VIEWBOX_UNITS = 72;
 const EXHIBITION_FORMATION_LEAD_VIEWBOX_UNITS = 420;
 const RESPONSIVE_FORMATION_LEAD_VIEWBOX_UNITS = 420;
-const EXHIBITION_MIN_VIEWPORT_WIDTH = 1024;
-const EXHIBITION_MIN_VIEWPORT_HEIGHT = 600;
+export const EXHIBITION_MIN_VIEWPORT_WIDTH = 1024;
+const EXHIBITION_SAFE_TOP_PX = 72;
+const EXHIBITION_SAFE_BOTTOM_PX = 16;
+const EXHIBITION_COMPACT_MAX_HEIGHT = 860;
+const EXHIBITION_COMPACT_MIN_HEIGHT = 480;
 // Generous native-scroll runway includes temporary focus dwell windows at the
 // opening emblem birth and at each of the 6 pioneer stations before unpinning.
 const TRUNK_START_PROGRESS = 0.048;
@@ -434,11 +437,13 @@ export const ThreadTimeline: React.FC<ThreadTimelineProps> = ({
   };
 
   const [prefersReducedMotion, setPrefersReducedMotion] = useState(false);
+  const [useCanvasStrobe, setUseCanvasStrobe] = useState(false);
   const [viewportSize, setViewportSize] = useState({
     width: 1280,
     height: 800,
   });
   const [pathMetrics, setPathMetrics] = useState<TimelinePathMetrics | null>(null);
+  const [measuredStationHalfPx, setMeasuredStationHalfPx] = useState(0);
 
   useEffect(() => {
     // 0. Disable automatic browser scroll restoration to prevent FOUC on reload
@@ -449,7 +454,10 @@ export const ThreadTimeline: React.FC<ThreadTimelineProps> = ({
     // 1. Immediately sync actual client viewport dimensions after hydration
     setViewportSize({ width: window.innerWidth, height: window.innerHeight });
 
-    // 2. Synchronize user motion preference
+    // 2. Synchronize user motion preference and Stage 5 side-by-side strobe mode toggle (Canvas default in browser; ?strobe=svg legacy fallback)
+    setUseCanvasStrobe(
+      new URLSearchParams(window.location.search).get("strobe") !== "svg"
+    );
     const motionQuery = window.matchMedia("(prefers-reduced-motion: reduce)");
     setPrefersReducedMotion(motionQuery.matches);
     const motionHandler = (e: MediaQueryListEvent) => setPrefersReducedMotion(e.matches);
@@ -504,9 +512,92 @@ export const ThreadTimeline: React.FC<ThreadTimelineProps> = ({
   `.replace(/\s+/g, " ").trim();
   const parentPathD = isResponsiveComposition ? responsiveParentPathD : desktopParentPathD;
 
-  const isExhibitionViewport =
-    viewportSize.width >= EXHIBITION_MIN_VIEWPORT_WIDTH &&
-    viewportSize.height >= EXHIBITION_MIN_VIEWPORT_HEIGHT;
+  const isExhibitionViewport = !isResponsiveComposition;
+  const heightNorm = Math.max(
+    0,
+    Math.min(
+      1,
+      (EXHIBITION_COMPACT_MAX_HEIGHT - viewportSize.height) /
+        (EXHIBITION_COMPACT_MAX_HEIGHT - EXHIBITION_COMPACT_MIN_HEIGHT)
+    )
+  );
+  // Single unified continuous height curve (0 at >=860px so 1440x900 is unchanged, 1 at 480px)
+  const exhibitionCompactFactor = isExhibitionViewport
+    ? 1 - Math.pow(1 - heightNorm, 2)
+    : 0;
+  const exhibitWidthScale = isExhibitionViewport
+    ? viewportSize.width < 1200
+      ? 0.76
+      : viewportSize.width < 1400
+        ? 0.84
+        : 0.90
+    : 0.84;
+  const exhibitContainerWidth =
+    exhibitionCompactFactor === 0
+      ? 540
+      : viewportSize.width < 1200
+        ? 536
+        : Math.round(540 + 60 * exhibitionCompactFactor);
+  const exhibitionSafeHeightPx = Math.max(
+    240,
+    viewportSize.height - EXHIBITION_SAFE_TOP_PX - EXHIBITION_SAFE_BOTTOM_PX
+  );
+  const exhibitArtifactScale =
+    exhibitionCompactFactor === 0
+      ? 1
+      : Math.max(
+          0.56,
+          Math.min(1, (exhibitionSafeHeightPx - 24) / (520 * exhibitWidthScale))
+        );
+  const maxPortraitCapPx = viewportSize.width >= 1280 ? 520 : 480;
+  const portraitMaxHeightPx =
+    exhibitionCompactFactor > 0
+      ? Math.min(maxPortraitCapPx, Math.max(200, viewportSize.height - 144))
+      : undefined;
+
+  useEffect(() => {
+    const container = containerRef.current;
+    if (!container || !isExhibitionViewport || exhibitionCompactFactor === 0) {
+      setMeasuredStationHalfPx(0);
+      return;
+    }
+
+    const measure = () => {
+      let maxHalf = 0;
+      const exhibits = container.querySelectorAll<HTMLElement>("[data-exhibit-id]");
+      exhibits.forEach((ex) => {
+        const sheet = ex.querySelector<HTMLElement>(".obsidian-sheet");
+        const mantle = ex.querySelector<HTMLElement>(".obsidian-upper-mantle");
+        const plinth = ex.querySelector<HTMLElement>(".obsidian-lower-plinth");
+        const sheetH = sheet ? sheet.offsetHeight : ex.offsetHeight;
+        const chromeH =
+          (mantle ? mantle.offsetHeight : 0) + (plinth ? plinth.offsetHeight : 0);
+        const totalRenderedH = (sheetH + chromeH) * exhibitWidthScale * TIMELINE_SVG_SCALE;
+        maxHalf = Math.max(maxHalf, totalRenderedH / 2);
+      });
+      const portraits = container.querySelectorAll<HTMLElement>(
+        '[data-layout="immersive-split-exhibition"] img'
+      );
+      portraits.forEach((img) => {
+        const h = (img.offsetHeight + 36) * TIMELINE_SVG_SCALE;
+        maxHalf = Math.max(maxHalf, h / 2);
+      });
+      const rounded = Math.round(maxHalf);
+      setMeasuredStationHalfPx((prev) => (Math.abs(prev - rounded) > 2 ? rounded : prev));
+    };
+
+    const rafId = window.requestAnimationFrame(measure);
+    const ro =
+      typeof ResizeObserver !== "undefined" ? new ResizeObserver(measure) : null;
+    if (ro) {
+      container.querySelectorAll("[data-exhibit-id] .obsidian-sheet").forEach((el) => ro.observe(el));
+    }
+    return () => {
+      window.cancelAnimationFrame(rafId);
+      ro?.disconnect();
+    };
+  }, [isExhibitionViewport, exhibitionCompactFactor, exhibitWidthScale, exhibitContainerWidth]);
+
   const exhibitionPanelHeightCss = Math.min(520, Math.max(420, viewportSize.width * 0.304));
   const responsivePanelHeightCss = viewportSize.width < 480 ? 360 : 320;
   const exhibitionFormationLeadUnits = pathMetrics
@@ -566,7 +657,27 @@ export const ThreadTimeline: React.FC<ThreadTimelineProps> = ({
     }
 
     const worldScrollRange = Math.max(1, WORLD_STAGE_HEIGHT - viewportSize.height);
-    const targetCenter = Math.round(viewportSize.height * 0.44);
+    const normalCenter = Math.round(viewportSize.height * 0.44);
+    const safeCenter = Math.round(
+      (EXHIBITION_SAFE_TOP_PX + (viewportSize.height - EXHIBITION_SAFE_BOTTOM_PX)) / 2
+    );
+    const baseBandCenter = Math.round(
+      normalCenter + (safeCenter - normalCenter) * exhibitionCompactFactor
+    );
+    const measuredRequiredCenter =
+      measuredStationHalfPx > 0
+        ? Math.min(safeCenter, Math.round(EXHIBITION_SAFE_TOP_PX + measuredStationHalfPx + 8))
+        : baseBandCenter;
+    const rampAtTop = Math.min(1, exhibitionCompactFactor * 4);
+    const targetCenter =
+      exhibitionCompactFactor === 0
+        ? normalCenter
+        : Math.max(
+            baseBandCenter,
+            Math.round(
+              baseBandCenter + Math.max(0, measuredRequiredCenter - baseBandCenter) * rampAtTop
+            )
+          );
 
     return buildCameraDwellMap({
       worldScrollRangePx: worldScrollRange,
@@ -589,6 +700,8 @@ export const ThreadTimeline: React.FC<ThreadTimelineProps> = ({
     responsivePanelHeightCss,
     responsiveFormationLeadUnits,
     viewportSize.height,
+    exhibitionCompactFactor,
+    measuredStationHalfPx,
   ]);
 
   const milestoneGeometries: Record<string, MilestoneGeometry> =
@@ -1352,6 +1465,7 @@ export const ThreadTimeline: React.FC<ThreadTimelineProps> = ({
     exhibitionFormationLeadUnits,
     responsiveFormationLeadUnits,
     historyProgressMap,
+    useCanvasStrobe,
   ]);
 
   const outerStageHeight = prefersReducedMotion
@@ -1446,6 +1560,7 @@ export const ThreadTimeline: React.FC<ThreadTimelineProps> = ({
                   : undefined
               }
               prefersReducedMotion={prefersReducedMotion}
+              renderStrobeInCanvas={useCanvasStrobe}
             />
           )}
           <div
@@ -1488,18 +1603,22 @@ export const ThreadTimeline: React.FC<ThreadTimelineProps> = ({
               <stop offset="100%" stopColor="#ED247A" stopOpacity="0.18" />
             </linearGradient>
 
-            <linearGradient id="forwardFlowRayGradient" x1="0" y1="0" x2="0" y2="1">
-              <stop offset="0%" stopColor="#1595D0" stopOpacity="0.25" />
-              <stop offset="45%" stopColor="#F5F8FA" stopOpacity="0.80" />
-              <stop offset="100%" stopColor="#ED247A" stopOpacity="0.30" />
-            </linearGradient>
+            {!useCanvasStrobe && (
+              <>
+                <linearGradient id="forwardFlowRayGradient" x1="0" y1="0" x2="0" y2="1">
+                  <stop offset="0%" stopColor="#1595D0" stopOpacity="0.25" />
+                  <stop offset="45%" stopColor="#F5F8FA" stopOpacity="0.80" />
+                  <stop offset="100%" stopColor="#ED247A" stopOpacity="0.30" />
+                </linearGradient>
 
-            {/* Downward Timeline Light Strobe Gradient */}
-            <linearGradient id="timelineStrobeGradient" x1="0%" y1="0%" x2="0%" y2="100%">
-              <stop ref={strobeStopStartRef} id="strobeStopStart" offset="0%" stopColor="#1595D0" stopOpacity="0.08" />
-              <stop ref={strobeStopCoreRef} id="strobeStopCore" offset="50%" stopColor="#F5F8FA" stopOpacity="0.96" />
-              <stop ref={strobeStopEndRef} id="strobeStopEnd" offset="100%" stopColor="#1595D0" stopOpacity="0.08" />
-            </linearGradient>
+                {/* Downward Timeline Light Strobe Gradient */}
+                <linearGradient id="timelineStrobeGradient" x1="0%" y1="0%" x2="0%" y2="100%">
+                  <stop ref={strobeStopStartRef} id="strobeStopStart" offset="0%" stopColor="#1595D0" stopOpacity="0.08" />
+                  <stop ref={strobeStopCoreRef} id="strobeStopCore" offset="50%" stopColor="#F5F8FA" stopOpacity="0.96" />
+                  <stop ref={strobeStopEndRef} id="strobeStopEnd" offset="100%" stopColor="#1595D0" stopOpacity="0.08" />
+                </linearGradient>
+              </>
+            )}
 
             <radialGradient id="travellingSourceAmbient">
               <stop offset="0%" stopColor="#1595D0" stopOpacity="0.30" />
@@ -1515,27 +1634,29 @@ export const ThreadTimeline: React.FC<ThreadTimelineProps> = ({
               <stop offset="100%" stopColor="#1595D0" stopOpacity="0" />
             </radialGradient>
 
-            <mask
-              id="parentThreadRevealMask"
-              maskUnits="userSpaceOnUse"
-              maskContentUnits="userSpaceOnUse"
-              x="0"
-              y="0"
-              width={isResponsiveComposition ? responsiveStageWidth : 1000}
-              height={isResponsiveComposition ? RESPONSIVE_VIEWBOX_HEIGHT : DESKTOP_VIEWBOX_HEIGHT}
-            >
-              <path
-                ref={beamMaskPathRef}
-                d={parentPathD}
-                fill="none"
-                stroke="white"
-                strokeWidth={pathMetrics ? "28" : "0"}
-                strokeLinecap="round"
-                strokeDasharray={pathMetrics?.pathLength ?? 0}
-                strokeDashoffset={pathMetrics?.pathLength ?? 0}
-                opacity={pathMetrics ? 1 : 0}
-              />
-            </mask>
+            {!useCanvasStrobe && (
+              <mask
+                id="parentThreadRevealMask"
+                maskUnits="userSpaceOnUse"
+                maskContentUnits="userSpaceOnUse"
+                x="0"
+                y="0"
+                width={isResponsiveComposition ? responsiveStageWidth : 1000}
+                height={isResponsiveComposition ? RESPONSIVE_VIEWBOX_HEIGHT : DESKTOP_VIEWBOX_HEIGHT}
+              >
+                <path
+                  ref={beamMaskPathRef}
+                  d={parentPathD}
+                  fill="none"
+                  stroke="white"
+                  strokeWidth={pathMetrics ? "28" : "0"}
+                  strokeLinecap="round"
+                  strokeDasharray={pathMetrics?.pathLength ?? 0}
+                  strokeDashoffset={pathMetrics?.pathLength ?? 0}
+                  opacity={pathMetrics ? 1 : 0}
+                />
+              </mask>
+            )}
           </defs>
 
           {/* Source-following ambient falloff; radial gradient avoids a rectangular blur surface. */}
@@ -1609,62 +1730,66 @@ export const ThreadTimeline: React.FC<ThreadTimelineProps> = ({
             opacity={prefersReducedMotion ? 1 : 0}
           />
 
-          {/* Short longitudinal rays flow forward but remain clipped to the revealed thread. */}
-          <path
-            ref={flowRaysRef}
-            data-testid="parent-beam-forward-rays"
-            d={parentPathD}
-            fill="none"
-            stroke="url(#forwardFlowRayGradient)"
-            strokeWidth="1.25"
-            strokeLinecap="round"
-            strokeDasharray="28 520"
-            strokeDashoffset="0"
-            mask="url(#parentThreadRevealMask)"
-            opacity={prefersReducedMotion ? 0.18 : 0}
-          />
+          {!useCanvasStrobe && (
+            <>
+              {/* Short longitudinal rays flow forward but remain clipped to the revealed thread. */}
+              <path
+                ref={flowRaysRef}
+                data-testid="parent-beam-forward-rays"
+                d={parentPathD}
+                fill="none"
+                stroke="url(#forwardFlowRayGradient)"
+                strokeWidth="1.25"
+                strokeLinecap="round"
+                strokeDasharray="28 520"
+                strokeDashoffset="0"
+                mask="url(#parentThreadRevealMask)"
+                opacity={prefersReducedMotion ? 0.18 : 0}
+              />
 
-          {/* Continuous light strobing streaming downward through the revealed timeline */}
-          <path
-            id="timeline-light-strobe-halo"
-            data-testid="timeline-light-strobe-halo"
-            d={parentPathD}
-            fill="none"
-            stroke="url(#timelineStrobeGradient)"
-            strokeWidth="5.6"
-            strokeLinecap="round"
-            strokeDasharray="90 380"
-            className="timeline-strobe-primary pointer-events-none"
-            mask="url(#parentThreadRevealMask)"
-            opacity={pathMetrics ? (prefersReducedMotion ? 0 : 0.26) : 0}
-          />
-          <path
-            id="timeline-light-strobe-pulse"
-            data-testid="timeline-light-strobe-pulse"
-            d={parentPathD}
-            fill="none"
-            stroke="url(#timelineStrobeGradient)"
-            strokeWidth="2.4"
-            strokeLinecap="round"
-            strokeDasharray="90 380"
-            className="timeline-strobe-primary pointer-events-none"
-            mask="url(#parentThreadRevealMask)"
-            opacity={pathMetrics ? (prefersReducedMotion ? 0 : 0.94) : 0}
-          />
-          <path
-            ref={strobeRippleRef}
-            id="timeline-light-strobe-ripple"
-            data-testid="timeline-light-strobe-ripple"
-            d={parentPathD}
-            fill="none"
-            stroke="#FFF1D0"
-            strokeWidth="1.8"
-            strokeLinecap="round"
-            strokeDasharray="40 240"
-            className="timeline-strobe-secondary pointer-events-none"
-            mask="url(#parentThreadRevealMask)"
-            opacity={pathMetrics ? (prefersReducedMotion ? 0 : 0.72) : 0}
-          />
+              {/* Continuous light strobing streaming downward through the revealed timeline */}
+              <path
+                id="timeline-light-strobe-halo"
+                data-testid="timeline-light-strobe-halo"
+                d={parentPathD}
+                fill="none"
+                stroke="url(#timelineStrobeGradient)"
+                strokeWidth="5.6"
+                strokeLinecap="round"
+                strokeDasharray="90 380"
+                className="timeline-strobe-primary pointer-events-none"
+                mask="url(#parentThreadRevealMask)"
+                opacity={pathMetrics ? (prefersReducedMotion ? 0 : 0.26) : 0}
+              />
+              <path
+                id="timeline-light-strobe-pulse"
+                data-testid="timeline-light-strobe-pulse"
+                d={parentPathD}
+                fill="none"
+                stroke="url(#timelineStrobeGradient)"
+                strokeWidth="2.4"
+                strokeLinecap="round"
+                strokeDasharray="90 380"
+                className="timeline-strobe-primary pointer-events-none"
+                mask="url(#parentThreadRevealMask)"
+                opacity={pathMetrics ? (prefersReducedMotion ? 0 : 0.94) : 0}
+              />
+              <path
+                ref={strobeRippleRef}
+                id="timeline-light-strobe-ripple"
+                data-testid="timeline-light-strobe-ripple"
+                d={parentPathD}
+                fill="none"
+                stroke="#FFF1D0"
+                strokeWidth="1.8"
+                strokeLinecap="round"
+                strokeDasharray="40 240"
+                className="timeline-strobe-secondary pointer-events-none"
+                mask="url(#parentThreadRevealMask)"
+                opacity={pathMetrics ? (prefersReducedMotion ? 0 : 0.72) : 0}
+              />
+            </>
+          )}
 
           {/* Suspended flecks along the thread body */}
           {(pathMetrics?.particles ?? []).map((particle) => (
@@ -1839,18 +1964,23 @@ export const ThreadTimeline: React.FC<ThreadTimelineProps> = ({
                             background: `radial-gradient(ellipse at 50% 50%, ${m.glowColor || "rgba(21,149,208,0.28)"}, transparent 68%)`,
                           }}
                         />
-                        <div className="relative flex min-h-0 w-full flex-1 items-center justify-center">
+                        <div
+                          className={
+                            portraitMaxHeightPx !== undefined
+                              ? "relative flex min-h-0 w-full items-center justify-center"
+                              : "relative flex min-h-0 w-full flex-1 items-center justify-center"
+                          }
+                        >
                           {m.cutoutUrl || m.silhouetteUrl || m.portraitUrl ? (
                             <img
                               src={m.cutoutUrl || m.silhouetteUrl || m.portraitUrl}
                               alt={`Archival cutout of ${m.person}`}
-                              className="max-h-[480px] xl:max-h-[520px] w-auto max-w-full object-contain transition-[transform,filter] duration-300 ease-out [@media(hover:hover)]:group-hover/portrait:scale-[1.04] [@media(hover:hover)]:group-hover/portrait:-translate-y-1 cursor-pointer"
+                              className="max-h-[480px] xl:max-h-[520px] w-auto max-w-full object-contain transition-[transform,filter] duration-300 ease-out [@media(hover:hover)]:group-hover/portrait:scale-[1.04] [@media(hover:hover)]:group-hover/portrait:-translate-y-1"
                               style={{
+                                ...(portraitMaxHeightPx !== undefined
+                                  ? { maxHeight: `${portraitMaxHeightPx}px` }
+                                  : {}),
                                 filter: `drop-shadow(0 0 12px ${m.accentColor || "#1595D0"}90) drop-shadow(0 0 28px ${m.accentColor || "#1595D0"}4A)`,
-                              }}
-                              onClick={() => {
-                                const cur = scrollRefs.current[m.id];
-                                if (cur) cur.playEntrance();
                               }}
                               loading={m.id === "PION-01" ? "eager" : "lazy"}
                               decoding="async"
@@ -1865,18 +1995,15 @@ export const ThreadTimeline: React.FC<ThreadTimelineProps> = ({
                             </div>
                           )}
                         </div>
-                        <button
-                          type="button"
-                          onClick={() => scrollRefs.current[m.id]?.playEntrance()}
-                          className="mt-2 inline-flex items-center gap-2 px-3 py-1 rounded-full border bg-[#080C12]/70 backdrop-blur-sm text-[10px] font-mono uppercase tracking-[0.2em] font-semibold transition-[transform,background-color,border-color] duration-200 [@media(hover:hover)]:hover:scale-105 cursor-pointer"
+                        <div
+                          className="mt-2 inline-flex items-center gap-2 px-3 py-1 rounded-full border bg-[#080C12]/70 backdrop-blur-sm text-[10px] font-mono uppercase tracking-[0.2em] font-semibold"
                           style={{
                             color: m.accentColor || "#1595D0",
                             borderColor: `${m.accentColor || "#1595D0"}45`,
                           }}
-                          aria-label={`Inspect ${m.person} archival record`}
                         >
                           <span>✦ {m.yearLabel} · {m.person} ✦</span>
-                        </button>
+                        </div>
                       </div>
 
                       {/* Center Corridor (21%): Distinct clear gap isolating double helix thread (50%) from right card (59%) */}
@@ -1894,14 +2021,10 @@ export const ThreadTimeline: React.FC<ThreadTimelineProps> = ({
                         >
                           <div data-testid={`milestone-content-${m.id}`} className="w-full flex justify-start">
                             <div
-                              className="w-[540px] shrink-0 flex justify-start origin-left"
+                              className="shrink-0 flex justify-start origin-left"
                               style={{
-                                transform: isExhibitionViewport
-                                  ? `scale(${Math.min(
-                                      viewportSize.width < 1200 ? 0.72 : viewportSize.width < 1400 ? 0.84 : 0.90,
-                                      viewportSize.height < 820 ? viewportSize.height / 880 : 1
-                                    ).toFixed(3)})`
-                                  : "scale(0.84)",
+                                width: `${exhibitContainerWidth}px`,
+                                transform: `scale(${exhibitWidthScale.toFixed(3)})`,
                                 transformOrigin: "left center",
                               }}
                             >
@@ -1912,6 +2035,9 @@ export const ThreadTimeline: React.FC<ThreadTimelineProps> = ({
                                 milestone={m}
                                 layoutMode="monument-only"
                                 variant="spatial-artifact"
+                                interactive={false}
+                                compactFactor={exhibitionCompactFactor}
+                                artifactScale={exhibitArtifactScale}
                                 onProgressChange={(prog) => handleExhibitProgress(m.id, prog)}
                                 prefersReducedMotion={prefersReducedMotion}
                               />
@@ -2037,7 +2163,7 @@ export const ThreadTimeline: React.FC<ThreadTimelineProps> = ({
                   }}
                   id={`frame-trace-${m.id}`}
                   data-testid={`frame-trace-${m.id}`}
-                  className="hidden min-[1200px]:block"
+                  className="hidden min-[1024px]:block"
                   d={geo.frameTraceD}
                   fill="none"
                   stroke={m.accentColor || "#1595D0"}
@@ -2101,7 +2227,7 @@ export const ThreadTimeline: React.FC<ThreadTimelineProps> = ({
         {/* Responsive exhibition lane: alternating archival plaques flanking the central thread */}
         <div
           data-testid="mobile-milestone-lane"
-          className="absolute inset-0 min-[1200px]:hidden pointer-events-none"
+          className="absolute inset-0 min-[1024px]:hidden pointer-events-none"
         >
           {APPROVED_HISTORICAL_MILESTONES.map((m) => {
             const geo = milestoneGeometries[m.id];
@@ -2359,7 +2485,6 @@ export const ThreadTimeline: React.FC<ThreadTimelineProps> = ({
                     stroke={m.accentColor || "#1595D0"}
                     strokeWidth="2"
                     strokeLinecap="round"
-                    filter="url(#cardTraceGlow)"
                     strokeOpacity="0"
                     style={{ opacity: 0 }}
                   />

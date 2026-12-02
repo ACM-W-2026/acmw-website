@@ -24,6 +24,7 @@ export interface LivingHelixOverlayProps {
   viewBoxWidth: number;
   responsiveScaleY?: number;
   prefersReducedMotion: boolean;
+  renderStrobeInCanvas?: boolean;
 }
 
 interface OriginMote {
@@ -88,6 +89,7 @@ export const LivingHelixOverlay: React.FC<LivingHelixOverlayProps> = ({
   viewBoxWidth,
   responsiveScaleY,
   prefersReducedMotion,
+  renderStrobeInCanvas = false,
 }) => {
   const wrapperRef = useRef<HTMLDivElement>(null);
   const canvasRef = useRef<HTMLCanvasElement>(null);
@@ -131,6 +133,7 @@ export const LivingHelixOverlay: React.FC<LivingHelixOverlayProps> = ({
     let stageTopDocPx = 0;
     let stageWidthPx = wrapper.clientWidth || 1000;
     let viewportH = window.innerHeight || 900;
+    let dpr = Math.min(window.devicePixelRatio || 1, stageWidthPx < 640 ? 1.25 : 1.5);
     const startTime = performance.now();
 
     const measureLayout = () => {
@@ -138,9 +141,167 @@ export const LivingHelixOverlay: React.FC<LivingHelixOverlayProps> = ({
       stageTopDocPx = rect.top + window.scrollY;
       stageWidthPx = Math.max(1, wrapper.clientWidth || rect.width || 1000);
       viewportH = Math.max(1, window.innerHeight || 900);
+      dpr = Math.min(window.devicePixelRatio || 1, stageWidthPx < 640 ? 1.25 : 1.5);
+      const targetCw = Math.round(stageWidthPx * dpr);
+      const targetCh = Math.round(viewportH * dpr);
+      if (canvas.width !== targetCw || canvas.height !== targetCh) {
+        canvas.width = targetCw;
+        canvas.height = targetCh;
+      }
     };
 
     measureLayout();
+
+    // Pre-bake emblem and halo sprites once so drawFrame never runs 5x shadowBlur or createRadialGradient per frame
+    const makeCoreSprite = () => {
+      const c = document.createElement("canvas");
+      c.width = 160;
+      c.height = 160;
+      const octx = c.getContext("2d");
+      if (octx) {
+        const g = octx.createRadialGradient(80, 80, 2, 80, 80, 80);
+        g.addColorStop(0, "rgba(255, 250, 220, 0.85)");
+        g.addColorStop(0.35, "rgba(56, 189, 248, 0.48)");
+        g.addColorStop(0.7, "rgba(237, 36, 122, 0.24)");
+        g.addColorStop(1, "rgba(4, 7, 12, 0)");
+        octx.fillStyle = g;
+        octx.fillRect(0, 0, 160, 160);
+      }
+      return c;
+    };
+    const makeHaloSprite = () => {
+      const c = document.createElement("canvas");
+      c.width = 256;
+      c.height = 256;
+      const octx = c.getContext("2d");
+      if (octx) {
+        const g = octx.createRadialGradient(128, 128, 8, 128, 128, 128);
+        g.addColorStop(0, "rgba(255, 244, 214, 0.36)");
+        g.addColorStop(0.35, "rgba(21, 149, 208, 0.48)");
+        g.addColorStop(0.68, "rgba(237, 36, 122, 0.25)");
+        g.addColorStop(1, "rgba(4, 7, 12, 0)");
+        octx.fillStyle = g;
+        octx.fillRect(0, 0, 256, 256);
+      }
+      return c;
+    };
+    const makeEmblemSprite = (flareLevel: number) => {
+      const logicalSize = 150;
+      const spriteScale = 2;
+      const c = document.createElement("canvas");
+      c.width = logicalSize * spriteScale;
+      c.height = logicalSize * spriteScale;
+      const octx = c.getContext("2d");
+      if (!octx) return c;
+      octx.setTransform(spriteScale, 0, 0, spriteScale, c.width / 2, c.height / 2);
+
+      // Upper ACM Blue Chevron
+      octx.save();
+      octx.shadowBlur = 22 + flareLevel * 16;
+      octx.shadowColor = "rgba(56, 189, 248, 0.95)";
+      octx.strokeStyle = "#1595D0";
+      octx.lineWidth = 3.6;
+      octx.lineJoin = "miter";
+      octx.lineCap = "round";
+      octx.beginPath();
+      octx.moveTo(-31, -4);
+      octx.lineTo(0, -35);
+      octx.lineTo(31, -4);
+      octx.stroke();
+      octx.shadowBlur = 0;
+      octx.strokeStyle = `rgba(224, 242, 254, ${(0.58 + flareLevel * 0.32).toFixed(2)})`;
+      octx.lineWidth = 1.15;
+      octx.stroke();
+      octx.restore();
+
+      // Lower ACM-W Pink Diamond Ribs
+      octx.save();
+      octx.shadowBlur = 22 + flareLevel * 16;
+      octx.shadowColor = "rgba(237, 36, 122, 0.92)";
+      octx.strokeStyle = "#ED247A";
+      octx.lineWidth = 3.6;
+      octx.lineJoin = "miter";
+      octx.lineCap = "round";
+      octx.beginPath();
+      octx.moveTo(-31, 4);
+      octx.lineTo(-11, 24);
+      octx.lineTo(-4, 16);
+      octx.lineTo(4, 24);
+      octx.lineTo(31, 4);
+      octx.stroke();
+      octx.shadowBlur = 0;
+      octx.strokeStyle = `rgba(252, 231, 243, ${(0.5 + flareLevel * 0.3).toFixed(2)})`;
+      octx.lineWidth = 1.05;
+      octx.stroke();
+      octx.restore();
+
+      // Inner Crossed "W" Arms
+      octx.save();
+      octx.shadowBlur = 14 + flareLevel * 12;
+      octx.shadowColor = "rgba(237, 36, 122, 0.85)";
+      octx.strokeStyle = "#ED247A";
+      octx.lineCap = "round";
+      octx.lineWidth = 2.8;
+      octx.beginPath();
+      octx.moveTo(-10, 7);
+      octx.lineTo(-2, 17);
+      octx.moveTo(10, 7);
+      octx.lineTo(2, 17);
+      octx.stroke();
+      octx.restore();
+
+      // Bottom Blue Apex Point
+      octx.save();
+      octx.shadowBlur = 18 + flareLevel * 14;
+      octx.shadowColor = "rgba(56, 189, 248, 0.95)";
+      octx.fillStyle = "#38BDF8";
+      octx.beginPath();
+      octx.moveTo(-9, 27);
+      octx.lineTo(0, 38);
+      octx.lineTo(9, 27);
+      octx.closePath();
+      octx.fill();
+      octx.restore();
+
+      // Crisp Center Wordmark
+      octx.save();
+      octx.font = "700 9.5px ui-sans-serif, system-ui, sans-serif";
+      octx.lineWidth = 2.6;
+      octx.strokeStyle = "rgba(4, 7, 12, 0.9)";
+      octx.textAlign = "center";
+      octx.strokeText("SSN ACM-W", 0, -1);
+      octx.shadowBlur = 12 + flareLevel * 10;
+      octx.shadowColor = "rgba(245, 248, 250, 0.75)";
+      octx.fillStyle = "#F5F8FA";
+      octx.fillText("SSN ACM-W", 0, -1);
+      octx.restore();
+
+      return c;
+    };
+
+    const coreIgniteSprite = makeCoreSprite();
+    const emblemHaloSprite = makeHaloSprite();
+    const emblemBaseSprite = makeEmblemSprite(0);
+    const emblemFlareSprite = makeEmblemSprite(1);
+
+    // Pre-allocated typed buffers for zero-GC helical frame sweeps
+    let capPts = 320;
+    let bufCenterX = new Float32Array(capPts);
+    let bufWarpX = new Float32Array(capPts);
+    let bufWeftX = new Float32Array(capPts);
+    let bufY = new Float32Array(capPts);
+    let bufDepth = new Float32Array(capPts);
+    let bufPulse = new Float32Array(capPts);
+    const ensurePtCapacity = (needed: number) => {
+      if (needed <= capPts) return;
+      capPts = Math.max(needed + 64, capPts * 2);
+      bufCenterX = new Float32Array(capPts);
+      bufWarpX = new Float32Array(capPts);
+      bufWeftX = new Float32Array(capPts);
+      bufY = new Float32Array(capPts);
+      bufDepth = new Float32Array(capPts);
+      bufPulse = new Float32Array(capPts);
+    };
 
     const resizeObs =
       typeof ResizeObserver !== "undefined"
@@ -185,35 +346,9 @@ export const LivingHelixOverlay: React.FC<LivingHelixOverlayProps> = ({
       };
     };
 
-    const sampleCenterlineXAtSvgY = (targetY: number): number => {
-      if (targetY <= centerlineSamples[0].y) return centerlineSamples[0].x;
-      const last = centerlineSamples[centerlineSamples.length - 1];
-      if (targetY >= last.y) return last.x;
-
-      let low = 0;
-      let high = centerlineSamples.length - 1;
-      while (high - low > 1) {
-        const mid = (low + high) >> 1;
-        if (centerlineSamples[mid].y < targetY) low = mid;
-        else high = mid;
-      }
-      const a = centerlineSamples[low];
-      const b = centerlineSamples[high];
-      const span = Math.max(0.0001, b.y - a.y);
-      const t = (targetY - a.y) / span;
-      return a.x + (b.x - a.x) * t;
-    };
-
     const drawFrame = (now: number) => {
       const w = stageWidthPx;
       const h = viewportH;
-      const dpr = Math.min(window.devicePixelRatio || 1, 1.5);
-      const targetCw = Math.round(w * dpr);
-      const targetCh = Math.round(h * dpr);
-      if (canvas.width !== targetCw || canvas.height !== targetCh) {
-        canvas.width = targetCw;
-        canvas.height = targetCh;
-      }
 
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
       ctx.clearRect(0, 0, w, h);
@@ -295,124 +430,39 @@ export const LivingHelixOverlay: React.FC<LivingHelixOverlayProps> = ({
         if (!prefersReducedMotion && convergence > 0.45 && emblemFade > 0.05) {
           const coreStrength =
             Math.min(1, (convergence - 0.45) / 0.55) * (1 - moteDissipate * 0.45) * emblemFade;
-          const coreGrad = ctx.createRadialGradient(
-            originScreenX,
-            emblemDrawY,
-            2,
-            originScreenX,
-            emblemDrawY,
-            34 + birthFlare * 46
+          const coreRadius = 34 + birthFlare * 46;
+          ctx.globalAlpha = coreStrength;
+          ctx.drawImage(
+            coreIgniteSprite,
+            originScreenX - coreRadius,
+            emblemDrawY - coreRadius,
+            coreRadius * 2,
+            coreRadius * 2
           );
-          coreGrad.addColorStop(0, `rgba(255, 250, 220, ${(0.85 * coreStrength).toFixed(3)})`);
-          coreGrad.addColorStop(0.35, `rgba(56, 189, 248, ${(0.48 * coreStrength).toFixed(3)})`);
-          coreGrad.addColorStop(0.7, `rgba(237, 36, 122, ${(0.24 * coreStrength).toFixed(3)})`);
-          coreGrad.addColorStop(1, "rgba(4, 7, 12, 0)");
-          ctx.fillStyle = coreGrad;
-          ctx.beginPath();
-          ctx.arc(originScreenX, emblemDrawY, 34 + birthFlare * 46, 0, Math.PI * 2);
-          ctx.fill();
+          ctx.globalAlpha = 1;
         }
 
         if (emblemAlpha > 0.02) {
           ctx.translate(originScreenX, emblemDrawY);
           const auraRadius = 112 + birthFlare * 38;
-          const halo = ctx.createRadialGradient(0, 0, 8, 0, 0, auraRadius);
-          halo.addColorStop(0, `rgba(255, 244, 214, ${((0.28 + birthFlare * 0.34) * emblemAlpha).toFixed(3)})`);
-          halo.addColorStop(0.35, `rgba(21, 149, 208, ${((0.42 + birthFlare * 0.25) * emblemAlpha).toFixed(3)})`);
-          halo.addColorStop(0.68, `rgba(237, 36, 122, ${((0.22 + birthFlare * 0.16) * emblemAlpha).toFixed(3)})`);
-          halo.addColorStop(1, "rgba(4, 7, 12, 0)");
-          ctx.fillStyle = halo;
-          ctx.beginPath();
-          ctx.arc(0, 0, auraRadius, 0, Math.PI * 2);
-          ctx.fill();
+          ctx.globalAlpha = Math.min(1, emblemAlpha * (0.85 + birthFlare * 0.35));
+          ctx.drawImage(
+            emblemHaloSprite,
+            -auraRadius,
+            -auraRadius,
+            auraRadius * 2,
+            auraRadius * 2
+          );
 
           const emblemScale = 1.18 + birthProgress * 0.28 + birthFlare * 0.08;
           ctx.scale(emblemScale, emblemScale);
           ctx.globalAlpha = emblemAlpha;
-
-          // Upper ACM Blue (#1595D0) V-Frame Chevron with radiant glow
-          ctx.save();
-          ctx.shadowBlur = 22 + birthFlare * 16;
-          ctx.shadowColor = "rgba(56, 189, 248, 0.95)";
-          ctx.strokeStyle = "#1595D0";
-          ctx.lineWidth = 3.6;
-          ctx.lineJoin = "miter";
-          ctx.lineCap = "round";
-          ctx.beginPath();
-          ctx.moveTo(-31, -4);
-          ctx.lineTo(0, -35);
-          ctx.lineTo(31, -4);
-          ctx.stroke();
-
-          // Luminous star-forged rim highlight along upper chevron
-          ctx.shadowBlur = 0;
-          ctx.strokeStyle = `rgba(224, 242, 254, ${(0.58 + birthFlare * 0.32).toFixed(2)})`;
-          ctx.lineWidth = 1.15;
-          ctx.stroke();
-          ctx.restore();
-
-          // Lower ACM-W Pink (#ED247A) Diamond Ribs + Stylized Interlocking "W"
-          ctx.save();
-          ctx.shadowBlur = 22 + birthFlare * 16;
-          ctx.shadowColor = "rgba(237, 36, 122, 0.92)";
-          ctx.strokeStyle = "#ED247A";
-          ctx.lineWidth = 3.6;
-          ctx.lineJoin = "miter";
-          ctx.lineCap = "round";
-          ctx.beginPath();
-          ctx.moveTo(-31, 4);
-          ctx.lineTo(-11, 24);
-          ctx.lineTo(-4, 16);
-          ctx.lineTo(4, 24);
-          ctx.lineTo(31, 4);
-          ctx.stroke();
-
-          ctx.shadowBlur = 0;
-          ctx.strokeStyle = `rgba(252, 231, 243, ${(0.5 + birthFlare * 0.3).toFixed(2)})`;
-          ctx.lineWidth = 1.05;
-          ctx.stroke();
-          ctx.restore();
-
-          // Inner Crossed "W" Arms
-          ctx.save();
-          ctx.shadowBlur = 14 + birthFlare * 12;
-          ctx.shadowColor = "rgba(237, 36, 122, 0.85)";
-          ctx.strokeStyle = "#ED247A";
-          ctx.lineCap = "round";
-          ctx.lineWidth = 2.8;
-          ctx.beginPath();
-          ctx.moveTo(-10, 7);
-          ctx.lineTo(-2, 17);
-          ctx.moveTo(10, 7);
-          ctx.lineTo(2, 17);
-          ctx.stroke();
-          ctx.restore();
-
-          // Bottom Blue Apex Point (spawns the golden-blue thread below)
-          ctx.save();
-          ctx.shadowBlur = 18 + birthFlare * 14;
-          ctx.shadowColor = "rgba(56, 189, 248, 0.95)";
-          ctx.fillStyle = "#38BDF8";
-          ctx.beginPath();
-          ctx.moveTo(-9, 27);
-          ctx.lineTo(0, 38);
-          ctx.lineTo(9, 27);
-          ctx.closePath();
-          ctx.fill();
-          ctx.restore();
-
-          // Crisp Center Wordmark with radiant text halo
-          ctx.save();
-          ctx.font = "700 9.5px ui-sans-serif, system-ui, sans-serif";
-          ctx.lineWidth = 2.6;
-          ctx.strokeStyle = "rgba(4, 7, 12, 0.9)";
-          ctx.textAlign = "center";
-          ctx.strokeText("SSN ACM-W", 0, -1);
-          ctx.shadowBlur = 12 + birthFlare * 10;
-          ctx.shadowColor = "rgba(245, 248, 250, 0.75)";
-          ctx.fillStyle = "#F5F8FA";
-          ctx.fillText("SSN ACM-W", 0, -1);
-          ctx.restore();
+          ctx.drawImage(emblemBaseSprite, -75, -75, 150, 150);
+          if (birthFlare > 0.04) {
+            ctx.globalAlpha = emblemAlpha * birthFlare * 0.65;
+            ctx.drawImage(emblemFlareSprite, -75, -75, 150, 150);
+          }
+          ctx.globalAlpha = 1;
         }
         ctx.restore();
       }
@@ -438,15 +488,44 @@ export const LivingHelixOverlay: React.FC<LivingHelixOverlayProps> = ({
           const freq = 0.033;
           const rotationPhase = prefersReducedMotion ? 0 : elapsedSec * 2.55;
           const pulsePhase = prefersReducedMotion ? 0 : elapsedSec * 4.4;
-          const stepPx = 4;
+          const stepPx = w < 640 ? 6 : 5;
+          const estPts = Math.ceil((visibleBottomScreenY - visibleTopScreenY) / stepPx) + 4;
+          ensurePtCapacity(estPts);
 
-          const warpPts: { x: number; y: number; depth: number; pulse: number }[] = [];
-          const weftPts: { x: number; y: number; depth: number; pulse: number }[] = [];
+          // Advance monotonically along centerlineSamples instead of O(log N) binary search per step
+          let segIdx = 0;
+          const lastSampleIdx = centerlineSamples.length - 1;
+          const initialSvgY = (visibleTopScreenY + scrollOffsetInStage) / scaleY;
+          if (initialSvgY > centerlineSamples[0].y) {
+            let low = 0;
+            let high = lastSampleIdx;
+            while (high - low > 1) {
+              const mid = (low + high) >> 1;
+              if (centerlineSamples[mid].y < initialSvgY) low = mid;
+              else high = mid;
+            }
+            segIdx = low;
+          }
 
+          let ptCount = 0;
           for (let sy = visibleTopScreenY; sy <= visibleBottomScreenY; sy += stepPx) {
             const worldYpx = sy + scrollOffsetInStage;
             const svgY = worldYpx / scaleY;
-            const centerX = sampleCenterlineXAtSvgY(svgY) * scaleX;
+            while (segIdx < lastSampleIdx - 1 && centerlineSamples[segIdx + 1].y < svgY) {
+              segIdx += 1;
+            }
+            let sampledSvgX: number;
+            if (svgY <= centerlineSamples[0].y) {
+              sampledSvgX = centerlineSamples[0].x;
+            } else if (svgY >= centerlineSamples[lastSampleIdx].y) {
+              sampledSvgX = centerlineSamples[lastSampleIdx].x;
+            } else {
+              const a = centerlineSamples[segIdx];
+              const b = centerlineSamples[segIdx + 1];
+              const span = Math.max(0.0001, b.y - a.y);
+              sampledSvgX = a.x + ((b.x - a.x) * (svgY - a.y)) / span;
+            }
+            const centerX = sampledSvgX * scaleX;
 
             const distFromOrigin = Math.max(0, sy - originScreenY);
             const distFromTip = Math.max(0, sparkScreenY - sy);
@@ -455,8 +534,8 @@ export const LivingHelixOverlay: React.FC<LivingHelixOverlayProps> = ({
 
             // Pinch cleanly through every milestone anchor node
             let anchorTaper = 1;
-            for (const stop of parsedStops) {
-              const distA = Math.abs(svgY - stop.anchorY);
+            for (let si = 0; si < parsedStops.length; si += 1) {
+              const distA = Math.abs(svgY - parsedStops[si].anchorY);
               if (distA < 36) {
                 anchorTaper = Math.min(
                   anchorTaper,
@@ -470,17 +549,89 @@ export const LivingHelixOverlay: React.FC<LivingHelixOverlayProps> = ({
             const depth = Math.cos(phase); // [-1..1] continuous front/back 3D cue
             const pulse = (Math.sin(svgY * 0.036 - pulsePhase) + 1) * 0.5;
 
-            warpPts.push({ x: centerX + offset, y: sy, depth, pulse });
-            weftPts.push({ x: centerX - offset, y: sy, depth: -depth, pulse: 1 - pulse * 0.3 });
+            bufCenterX[ptCount] = centerX;
+            bufWarpX[ptCount] = centerX + offset;
+            bufWeftX[ptCount] = centerX - offset;
+            bufY[ptCount] = sy;
+            bufDepth[ptCount] = depth;
+            bufPulse[ptCount] = pulse;
+            ptCount += 1;
           }
 
-          if (warpPts.length >= 2) {
+          if (ptCount >= 2) {
             const sparkX = sparkSvg.x * scaleX;
-            warpPts.push({ x: sparkX, y: sparkScreenY, depth: 1, pulse: 1 });
-            weftPts.push({ x: sparkX, y: sparkScreenY, depth: 1, pulse: 1 });
+            bufCenterX[ptCount] = sparkX;
+            bufWarpX[ptCount] = sparkX;
+            bufWeftX[ptCount] = sparkX;
+            bufY[ptCount] = sparkScreenY;
+            bufDepth[ptCount] = 1;
+            bufPulse[ptCount] = 1;
+            ptCount += 1;
+
+            if (renderStrobeInCanvas) {
+              // Draw forward flow rays & streaming light strobes in viewport canvas space,
+              // eliminating the 10,500px SVG reveal <mask> and full-page CSS dashoffset repaints.
+              const distFromOriginPx =
+                visibleTopScreenY + scrollOffsetInStage - originSvg.y * scaleY;
+              ctx.save();
+              ctx.lineCap = "round";
+              ctx.lineJoin = "round";
+              ctx.beginPath();
+              ctx.moveTo(bufCenterX[0], bufY[0]);
+              for (let i = 1; i < ptCount; i += 1) {
+                ctx.lineTo(bufCenterX[i], bufY[i]);
+              }
+
+              const rayAlpha = prefersReducedMotion ? 0.18 : Math.min(0.22, threadProgress * 0.6);
+              if (rayAlpha > 0.01) {
+                ctx.setLineDash([28 * scaleY, 520 * scaleY]);
+                ctx.lineDashOffset =
+                  distFromOriginPx - 1040 * threadProgress * scaleY;
+                ctx.strokeStyle = rgbString(
+                  lerpRgb(BLUE_RGB, { r: 245, g: 248, b: 250 }, 0.55),
+                  rayAlpha
+                );
+                ctx.lineWidth = Math.max(1, 1.25 * scaleX);
+                ctx.stroke();
+              }
+
+              if (!prefersReducedMotion) {
+                const strobeCoreRgb =
+                  activeRgb.g > 130 && activeRgb.r < 60
+                    ? { r: 204, g: 251, b: 241 }
+                    : activeRgb.r > 190 && activeRgb.b > 120
+                      ? { r: 252, g: 231, b: 243 }
+                      : { r: 245, g: 248, b: 250 };
+                const primaryDashOffset =
+                  distFromOriginPx - ((elapsedSec / 2.6) * 1140) * scaleY;
+
+                ctx.setLineDash([90 * scaleY, 380 * scaleY]);
+                ctx.lineDashOffset = primaryDashOffset;
+                ctx.strokeStyle = rgbString(activeRgb, 0.26);
+                ctx.lineWidth = 5.6 * scaleX;
+                ctx.stroke();
+
+                ctx.strokeStyle = rgbString(
+                  lerpRgb(activeRgb, strobeCoreRgb, 0.65),
+                  0.92
+                );
+                ctx.lineWidth = 2.4 * scaleX;
+                ctx.stroke();
+
+                ctx.setLineDash([40 * scaleY, 240 * scaleY]);
+                ctx.lineDashOffset =
+                  distFromOriginPx - ((elapsedSec / 1.8) * 860) * scaleY;
+                ctx.strokeStyle = rgbString(strobeCoreRgb, 0.72);
+                ctx.lineWidth = 1.8 * scaleX;
+                ctx.stroke();
+              }
+              ctx.restore();
+            }
 
             const drawContinuousHelix = (
-              pts: { x: number; y: number; depth: number; pulse: number }[],
+              xs: Float32Array,
+              depthSign: number,
+              isWarp: boolean,
               rgb: RgbColor
             ) => {
               ctx.lineCap = "round";
@@ -488,8 +639,8 @@ export const LivingHelixOverlay: React.FC<LivingHelixOverlayProps> = ({
 
               // 1. Soft volumetric sheath along entire spiral curve
               ctx.beginPath();
-              ctx.moveTo(pts[0].x, pts[0].y);
-              for (let i = 1; i < pts.length; i += 1) ctx.lineTo(pts[i].x, pts[i].y);
+              ctx.moveTo(xs[0], bufY[0]);
+              for (let i = 1; i < ptCount; i += 1) ctx.lineTo(xs[i], bufY[i]);
               ctx.strokeStyle = rgbString(rgb, 0.16);
               ctx.lineWidth = 10;
               ctx.stroke();
@@ -501,10 +652,10 @@ export const LivingHelixOverlay: React.FC<LivingHelixOverlayProps> = ({
 
               // 3. Bright front-facing 3D weave crests drawn smoothly over spine
               ctx.beginPath();
-              for (let i = 1; i < pts.length; i += 1) {
-                if (pts[i - 1].depth > -0.08 && pts[i].depth > -0.08) {
-                  ctx.moveTo(pts[i - 1].x, pts[i - 1].y);
-                  ctx.lineTo(pts[i].x, pts[i].y);
+              for (let i = 1; i < ptCount; i += 1) {
+                if (bufDepth[i - 1] * depthSign > -0.08 && bufDepth[i] * depthSign > -0.08) {
+                  ctx.moveTo(xs[i - 1], bufY[i - 1]);
+                  ctx.lineTo(xs[i], bufY[i]);
                 }
               }
               ctx.strokeStyle = rgbString(rgb, 0.96);
@@ -514,10 +665,11 @@ export const LivingHelixOverlay: React.FC<LivingHelixOverlayProps> = ({
               // 4. Streaming pearl-white light pulses riding the front crests
               if (!prefersReducedMotion) {
                 ctx.beginPath();
-                for (let i = 1; i < pts.length; i += 1) {
-                  if (pts[i - 1].pulse > 0.64 && pts[i - 1].depth > 0.12) {
-                    ctx.moveTo(pts[i - 1].x, pts[i - 1].y);
-                    ctx.lineTo(pts[i].x, pts[i].y);
+                for (let i = 1; i < ptCount; i += 1) {
+                  const pVal = isWarp ? bufPulse[i - 1] : 1 - bufPulse[i - 1] * 0.3;
+                  if (pVal > 0.64 && bufDepth[i - 1] * depthSign > 0.12) {
+                    ctx.moveTo(xs[i - 1], bufY[i - 1]);
+                    ctx.lineTo(xs[i], bufY[i]);
                   }
                 }
                 ctx.strokeStyle = "rgba(245, 248, 250, 0.72)";
@@ -526,8 +678,8 @@ export const LivingHelixOverlay: React.FC<LivingHelixOverlayProps> = ({
               }
             };
 
-            drawContinuousHelix(warpPts, warpRgb);
-            drawContinuousHelix(weftPts, activeRgb);
+            drawContinuousHelix(bufWarpX, 1, true, warpRgb);
+            drawContinuousHelix(bufWeftX, -1, false, activeRgb);
           }
         }
       }
@@ -584,6 +736,7 @@ export const LivingHelixOverlay: React.FC<LivingHelixOverlayProps> = ({
     viewBoxWidth,
     responsiveScaleY,
     prefersReducedMotion,
+    renderStrobeInCanvas,
   ]);
 
   return (

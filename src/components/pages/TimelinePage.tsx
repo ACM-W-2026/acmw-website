@@ -4,9 +4,14 @@ import React, { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import gsap from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
-import { ThreadTimeline } from "../timeline/ThreadTimeline";
+import { ThreadTimeline, EXHIBITION_MIN_VIEWPORT_WIDTH } from "../timeline/ThreadTimeline";
 import { TerminalFork } from "../fork/TerminalFork";
 import { LivingFluidAtmosphere } from "../atmosphere/LivingFluidAtmosphere";
+import { AmbientOrbCanvas } from "../atmosphere/AmbientOrbCanvas";
+import filmGrainTile from "../../assets/film-grain.webp";
+
+const FILM_GRAIN_SRC =
+  typeof filmGrainTile === "string" ? filmGrainTile : filmGrainTile.src;
 import type { FacetId } from "../../data/facets";
 import {
   calculateJourneyScrollRanges,
@@ -96,11 +101,9 @@ export const TimelinePage: React.FC<TimelinePageProps> = ({
 }) => {
   const router = useRouter();
   const pageRef = useRef<HTMLElement>(null);
-  const ambientLayerRef = useRef<HTMLDivElement>(null);
-  const orb1Ref = useRef<HTMLDivElement>(null);
-  const orb2Ref = useRef<HTMLDivElement>(null);
-  const orb3Ref = useRef<HTMLDivElement>(null);
-  const orb4Ref = useRef<HTMLDivElement>(null);
+  const ambientLayerRef = useRef<HTMLCanvasElement>(null);
+  const ambientWeightsRef = useRef<[number, number, number, number]>([0.85, 0.2, 0.2, 0.2]);
+  const ambientOpacityRef = useRef<number>(0);
   const progressRegistryRef = useRef<JourneyProgressRegistry>({
     history: null,
     fork: null,
@@ -257,16 +260,10 @@ export const TimelinePage: React.FC<TimelinePageProps> = ({
 
       if (!prefersReducedMotion) {
         const atmoFade = Math.min(1, Math.max(0, (historyProgress - 0.004) / 0.045));
-        if (ambientLayerRef.current) {
-          ambientLayerRef.current.style.opacity = (0.4 * atmoFade).toFixed(3);
-        }
-        const [o1, o2, o3, o4] = computeAmbientHueWeights(historyProgress, forkProgress);
-        if (orb1Ref.current) orb1Ref.current.style.opacity = String(o1);
-        if (orb2Ref.current) orb2Ref.current.style.opacity = String(o2);
-        if (orb3Ref.current) orb3Ref.current.style.opacity = String(o3);
-        if (orb4Ref.current) orb4Ref.current.style.opacity = String(o4);
-      } else if (ambientLayerRef.current) {
-        ambientLayerRef.current.style.opacity = "0.4";
+        ambientOpacityRef.current = 0.4 * atmoFade;
+        ambientWeightsRef.current = computeAmbientHueWeights(historyProgress, forkProgress);
+      } else {
+        ambientOpacityRef.current = 0.4;
       }
 
       // Exposed only as lightweight telemetry for the browser acceptance suite.
@@ -283,7 +280,7 @@ export const TimelinePage: React.FC<TimelinePageProps> = ({
       typeof window !== "undefined" &&
       (window.matchMedia("(pointer: coarse)").matches ||
         window.matchMedia("(hover: none)").matches ||
-        window.innerWidth < 1024);
+        window.innerWidth < EXHIBITION_MIN_VIEWPORT_WIDTH);
     const scrollResponseDuration = isTouchOrMobile
       ? 0.02
       : 0.28;
@@ -423,13 +420,14 @@ export const TimelinePage: React.FC<TimelinePageProps> = ({
           "linear-gradient(in oklab, #04070C 0%, #060B12 20%, #080E18 50%, #0B131D 80%, #060A10 100%)",
       }}
     >
-      {/* Zero-Bundle Archival SVG Film Grain Overlay (Eliminates Banding & Imparts Tactile Materiality) */}
+      {/* Pre-Baked Archival Film Grain Tile Overlay (Eliminates Runtime feTurbulence Rasterization) */}
       <div
         aria-hidden="true"
         className="fixed inset-0 pointer-events-none z-[1] opacity-[0.032] mix-blend-screen"
         style={{
-          backgroundImage: `url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noiseFilter'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.8' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noiseFilter)'/%3E%3C/svg%3E")`,
+          backgroundImage: `url("${FILM_GRAIN_SRC}")`,
           backgroundRepeat: "repeat",
+          backgroundSize: "512px 512px",
         }}
       />
 
@@ -445,112 +443,13 @@ export const TimelinePage: React.FC<TimelinePageProps> = ({
           historyProgressRef={historyProgressRef}
         />
 
-        {/* Ambient Depth Orbs Layer (starts pure void black at scrollY = 0, fades in on scroll) */}
-        <div
-          ref={ambientLayerRef}
-          className="absolute inset-0 w-full h-full pointer-events-none mix-blend-screen"
-          style={{
-            opacity: prefersReducedMotion ? 0.4 : 0,
-            willChange: "transform",
-            transform: "translate3d(0,0,0)",
-          }}
-        >
-          {/* Orb 1: Upper-Right Ocean Teal / Early Era Depth Pocket */}
-          <div
-            ref={orb1Ref}
-            id="ambient-orb-1"
-            data-testid="ambient-orb-1"
-            className="absolute -top-[12%] right-[2%] w-[380px] h-[380px] sm:w-[720px] sm:h-[720px] pointer-events-none transition-opacity duration-700 ease-out"
-            style={{
-              opacity: prefersReducedMotion ? 0.4 : 0.85,
-              willChange: "transform, opacity",
-            }}
-          >
-            <div
-              className="acmw-air-pocket-1 w-full h-full rounded-full"
-              style={{
-                background:
-                  "radial-gradient(circle, rgba(39,143,155,0.24) 0%, rgba(21,149,208,0.08) 45%, transparent 70%)",
-                willChange: "transform",
-                contain: "layout style paint",
-              }}
-            />
-          </div>
-
-          {/* Orb 2: Mid-Left ACM-W Blue / Oceanic Fluid */}
-          <div
-            ref={orb2Ref}
-            id="ambient-orb-2"
-            data-testid="ambient-orb-2"
-            className="absolute top-[28%] -left-[12%] w-[420px] h-[420px] sm:w-[840px] sm:h-[840px] pointer-events-none transition-opacity duration-700 ease-out"
-            style={{
-              opacity: prefersReducedMotion ? 0.4 : 0.2,
-              willChange: "transform, opacity",
-            }}
-          >
-            <div
-              className="acmw-air-pocket-2 w-full h-full rounded-full"
-              style={{
-                background:
-                  "radial-gradient(circle, rgba(21,149,208,0.28) 0%, rgba(21,149,208,0.08) 45%, transparent 72%)",
-                willChange: "transform",
-                contain: "layout style paint",
-              }}
-            />
-          </div>
-
-          {/* Orb 3: Mid-Right Dusty Rose / Human-Centered Warmth */}
-          <div
-            ref={orb3Ref}
-            id="ambient-orb-3"
-            data-testid="ambient-orb-3"
-            className="absolute top-[52%] -right-[10%] w-[400px] h-[400px] sm:w-[780px] sm:h-[780px] pointer-events-none transition-opacity duration-700 ease-out"
-            style={{
-              opacity: prefersReducedMotion ? 0.4 : 0.2,
-              willChange: "transform, opacity",
-            }}
-          >
-            <div
-              className="acmw-air-pocket-3 w-full h-full rounded-full"
-              style={{
-                background:
-                  "radial-gradient(circle, rgba(201,108,142,0.22) 0%, rgba(201,108,142,0.06) 48%, transparent 70%)",
-                willChange: "transform",
-                contain: "layout style paint",
-              }}
-            />
-          </div>
-
-          {/* Orb 4: Lower Center-Left ACM-W Pink / Terminal Confluence Bloom */}
-          <div
-            ref={orb4Ref}
-            id="ambient-orb-4"
-            data-testid="ambient-orb-4"
-            className="absolute bottom-[8%] left-[18%] w-[440px] h-[440px] sm:w-[880px] sm:h-[880px] pointer-events-none transition-opacity duration-700 ease-out"
-            style={{
-              opacity: prefersReducedMotion ? 0.4 : 0.2,
-              willChange: "transform, opacity",
-            }}
-          >
-            <div
-              className="acmw-air-pocket-4 w-full h-full rounded-full"
-              style={{
-                background:
-                  "radial-gradient(circle, rgba(237,36,122,0.24) 0%, rgba(245,248,250,0.08) 40%, transparent 68%)",
-                willChange: "transform",
-                contain: "layout style paint",
-              }}
-            />
-          </div>
-        {/* Subtle Organic Shimmer Sweep inside ambientLayerRef so opening void remains pure */}
-          <div
-            className="acmw-atmosphere-sweep absolute inset-0 opacity-60 pointer-events-none"
-            style={{
-              background:
-                "linear-gradient(118deg, transparent 20%, rgba(39,143,155,0.035) 42%, rgba(201,108,142,0.025) 58%, transparent 75%)",
-            }}
-          />
-        </div>
+        {/* Consolidated Ambient Depth Orbs Layer (starts pure void black at scrollY = 0, fades in on scroll) */}
+        <AmbientOrbCanvas
+          prefersReducedMotion={prefersReducedMotion}
+          weightsRef={ambientWeightsRef}
+          layerOpacityRef={ambientOpacityRef}
+          canvasRef={ambientLayerRef}
+        />
       </div>
 
       {/* Both visual stages share one page-level native-scroll progress controller. */}

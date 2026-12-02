@@ -1,9 +1,9 @@
 /**
  * CANONICAL CONTENT LEDGER MAPPING
- * 
+ *
  * Formal mapping of all 47 master preservation ledger records from
- * docs/ACMW_CONTENT_LEDGER.md across the 6 narrative beats and 6 mosaic regions.
- * 
+ * docs/governance/ACMW_CONTENT_LEDGER.md across the historical journey and 6 public facets.
+ *
  * Decouples verification, council approval, and media clearance into independent
  * status gates under the fail-closed preservation policy.
  */
@@ -164,13 +164,14 @@ export const CANONICAL_LEDGER_47: CanonicalLedgerEntry[] = [
     title: 'Legacy Horizon ("...and many more")',
     category: "pioneer",
     verificationStatus: "verified-live-source",
-    councilApprovalStatus: "approved",
+    councilApprovalStatus: "pending-review",
     mediaClearanceStatus: "not-applicable",
-    publicationStatus: "published",
-    narrativeBeats: [2],
-    mosaicRegion: "about",
-    destination: "handoff",
-    preservationPriority: "P0 (Critical)",
+    publicationStatus: "gated-pending-approval",
+    narrativeBeats: [],
+    mosaicRegion: "internal-only",
+    destination: "internal-only",
+    preservationPriority: "P1 (High)",
+    notes: "Draft/provisional D-05 record; strictly excluded from public timeline and DOM.",
   },
 
   // 3. Flagship Events (4 items)
@@ -360,12 +361,13 @@ export const CANONICAL_LEDGER_47: CanonicalLedgerEntry[] = [
     category: "team",
     verificationStatus: "verified-live-source",
     councilApprovalStatus: "approved",
-    mediaClearanceStatus: "cleared-public",
+    mediaClearanceStatus: "not-applicable",
     publicationStatus: "published",
     narrativeBeats: [4, 5],
     mosaicRegion: "team",
     destination: "team",
     preservationPriority: "P0 (Critical)",
+    notes: "Published profile rendered with deterministic monogram initials fallback (PM).",
   },
 
   // 7. Gated Executive Student Officers (7 items - strictly internal-only)

@@ -1,12 +1,12 @@
 /**
  * SSN ACM-W — Historical Milestones Data Architecture
- * 
- * Sourced under ACMW_DESIGN_SPECIFICATION.md §4 and ACMW_DESIGN_DECISIONS.md (D-04, D-05).
+ *
+ * Resolved against docs/governance/ACMW_CONTENT_LEDGER.md.
  * Each milestone reveal is resolved from its measured SVG anchor on the canonical parent path.
- * 
- * NOTE: PION-04, PION-05, and PION-06 historical text, contributions, years and quotes are
- * preserved in full, but uncleared portrait, cutout, and silhouette paths are strictly omitted,
- * triggering the non-image MilestoneThematicSymbol fallback in all viewports.
+ *
+ * NOTE: Historical text, contributions, years, quotes, and cleared JPG/WebP portraits,
+ * cutouts, and silhouettes for PION-01 through PION-06 are published under public asset
+ * governance; PION-07 remains gated/draft and strictly excluded from public presentation.
  */
 
 export interface HistoricalMilestone {

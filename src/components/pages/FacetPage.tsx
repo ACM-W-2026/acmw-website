@@ -868,13 +868,11 @@ export const FacetPage: React.FC<FacetPageProps> = ({
                   </p>
                 </div>
                 <a
-                  href={INTEGRATIONS.find((i) => i.id === "INTG-01")?.data.googleFormUrl}
-                  target="_blank"
-                  rel="noreferrer"
+                  href={`mailto:${INTEGRATIONS.find((i) => i.id === "INTG-01")?.data.chapterEmail ?? "acm-w@ssn.edu.in"}?subject=SSN%20ACM-W%20Chapter%20Registration`}
                   className="inline-flex items-center gap-2 min-h-[44px] px-4 py-2.5 rounded-lg bg-[#1595D0]/20 text-[#1595D0] border border-[#1595D0]/30 hover:bg-[#1595D0]/30 hover:shadow-[0_0_16px_rgba(21,149,208,0.25)] transition-all text-xs font-mono font-semibold w-fit focus:outline-none focus-visible:ring-2 focus-visible:ring-[#1595D0]"
                 >
-                  <span>Student Application Form</span>
-                  <ExternalLink className="w-3.5 h-3.5" />
+                  <span>Chapter Registration Inquiry</span>
+                  <Mail className="w-3.5 h-3.5" />
                 </a>
               </div>
 

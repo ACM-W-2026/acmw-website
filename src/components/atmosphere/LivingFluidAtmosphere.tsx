@@ -112,15 +112,63 @@ export const LivingFluidAtmosphere: React.FC<LivingFluidAtmosphereProps> = ({
     const ctx = canvas.getContext("2d", { alpha: true });
     if (!ctx) return;
 
-    const SCALE = 0.8;
+    const isMobile = window.innerWidth < 640;
+    const SCALE = isMobile ? 0.5 : 0.6;
+    const visualScale = SCALE / 0.8;
     let width = (canvas.width = Math.round(window.innerWidth * SCALE));
     let height = (canvas.height = Math.round(window.innerHeight * SCALE));
     let animFrame = 0;
     let nextId = 1;
     let isTabVisible = !document.hidden;
 
-    const isMobile = window.innerWidth < 640;
-    const baseRadiusRange = isMobile ? { min: 70, max: 140 } : { min: 140, max: 250 };
+    // Cache radial-gradient offscreen sprites so runtime frames do zero createRadialGradient allocations
+    const glowSpriteCache = new Map<string, HTMLCanvasElement>();
+    const getGlowSprite = (
+      r: number,
+      g: number,
+      b: number,
+      variant: "pocket" | "confluence" | "core"
+    ): HTMLCanvasElement => {
+      const key = `${r},${g},${b},${variant}`;
+      const existing = glowSpriteCache.get(key);
+      if (existing) return existing;
+      if (glowSpriteCache.size >= 64) {
+        const firstKey = glowSpriteCache.keys().next().value;
+        if (firstKey !== undefined) glowSpriteCache.delete(firstKey);
+      }
+      const size = 128;
+      const half = size / 2;
+      const off = document.createElement("canvas");
+      off.width = size;
+      off.height = size;
+      const octx = off.getContext("2d");
+      if (octx) {
+        const grad = octx.createRadialGradient(half, half, 0, half, half, half);
+        if (variant === "core") {
+          grad.addColorStop(0, "rgba(255, 248, 235, 1)");
+          grad.addColorStop(1, "rgba(255, 248, 235, 0)");
+        } else if (variant === "confluence") {
+          grad.addColorStop(0, `rgba(${r}, ${g}, ${b}, 1)`);
+          grad.addColorStop(0.35, `rgba(${r}, ${g}, ${b}, 0.55)`);
+          grad.addColorStop(0.7, `rgba(${r}, ${g}, ${b}, 0.15)`);
+          grad.addColorStop(1, `rgba(${r}, ${g}, ${b}, 0)`);
+        } else {
+          grad.addColorStop(0, `rgba(${r}, ${g}, ${b}, 1)`);
+          grad.addColorStop(0.26, `rgba(${r}, ${g}, ${b}, 0.68)`);
+          grad.addColorStop(0.56, `rgba(${r}, ${g}, ${b}, 0.26)`);
+          grad.addColorStop(0.82, `rgba(${r}, ${g}, ${b}, 0.06)`);
+          grad.addColorStop(1, `rgba(${r}, ${g}, ${b}, 0)`);
+        }
+        octx.fillStyle = grad;
+        octx.fillRect(0, 0, size, size);
+      }
+      glowSpriteCache.set(key, off);
+      return off;
+    };
+
+    const baseRadiusRange = isMobile
+      ? { min: 70 * visualScale, max: 140 * visualScale }
+      : { min: 140 * visualScale, max: 250 * visualScale };
     const maxPockets = isMobile ? 6 : 8;
     const minPockets = isMobile ? 4 : 5;
     const maxFlecks = 32;
@@ -136,7 +184,7 @@ export const LivingFluidAtmosphere: React.FC<LivingFluidAtmosphereProps> = ({
       celestialMotes.push({
         x: Math.random() * width,
         y: Math.random() * height,
-        radius: 0.7 + Math.random() * 1.4,
+        radius: (0.7 + Math.random() * 1.4) * visualScale,
         baseAlpha: 0.22 + Math.random() * 0.42,
         phase: Math.random() * Math.PI * 2,
         speed: 0.28 + Math.random() * 0.55,
@@ -283,16 +331,11 @@ export const LivingFluidAtmosphere: React.FC<LivingFluidAtmosphereProps> = ({
         ctx.fill();
       });
       pockets.forEach((p) => {
-        const grad = ctx.createRadialGradient(p.x, p.y, 0, p.x, p.y, p.radius);
-        grad.addColorStop(0, `rgba(${p.r}, ${p.g}, ${p.b}, ${p.alpha})`);
-        grad.addColorStop(0.26, `rgba(${p.r}, ${p.g}, ${p.b}, ${p.alpha * 0.68})`);
-        grad.addColorStop(0.56, `rgba(${p.r}, ${p.g}, ${p.b}, ${p.alpha * 0.26})`);
-        grad.addColorStop(0.82, `rgba(${p.r}, ${p.g}, ${p.b}, ${p.alpha * 0.06})`);
-        grad.addColorStop(1, `rgba(${p.r}, ${p.g}, ${p.b}, 0)`);
-        ctx.fillStyle = grad;
-        ctx.beginPath();
-        ctx.arc(p.x, p.y, p.radius, 0, Math.PI * 2);
-        ctx.fill();
+        const sprite = getGlowSprite(p.r, p.g, p.b, "pocket");
+        ctx.save();
+        ctx.globalAlpha = p.alpha;
+        ctx.drawImage(sprite, p.x - p.radius, p.y - p.radius, p.radius * 2, p.radius * 2);
+        ctx.restore();
       });
       return () => {
         window.removeEventListener("resize", handleResize);
@@ -335,16 +378,17 @@ export const LivingFluidAtmosphere: React.FC<LivingFluidAtmosphereProps> = ({
         ((pA.alpha * pA.opacityFactor + pB.alpha * pB.opacityFactor) * 0.5) * (overlap * 0.85)
       );
 
-      const grad = ctx.createRadialGradient(midX, midY, 0, midX, midY, bridgeRadius);
-      grad.addColorStop(0, `rgba(${blendR}, ${blendG}, ${blendB}, ${peakAlpha})`);
-      grad.addColorStop(0.35, `rgba(${blendR}, ${blendG}, ${blendB}, ${peakAlpha * 0.55})`);
-      grad.addColorStop(0.70, `rgba(${blendR}, ${blendG}, ${blendB}, ${peakAlpha * 0.15})`);
-      grad.addColorStop(1, `rgba(${blendR}, ${blendG}, ${blendB}, 0)`);
-
-      ctx.fillStyle = grad;
-      ctx.beginPath();
-      ctx.arc(midX, midY, bridgeRadius, 0, Math.PI * 2);
-      ctx.fill();
+      const gradSprite = getGlowSprite(blendR, blendG, blendB, "confluence");
+      const prevAlpha = ctx.globalAlpha;
+      ctx.globalAlpha = prevAlpha * peakAlpha;
+      ctx.drawImage(
+        gradSprite,
+        midX - bridgeRadius,
+        midY - bridgeRadius,
+        bridgeRadius * 2,
+        bridgeRadius * 2
+      );
+      ctx.globalAlpha = prevAlpha;
     };
 
     // Main 60fps Organic Physics Simulation Loop
@@ -756,41 +800,27 @@ export const LivingFluidAtmosphere: React.FC<LivingFluidAtmosphereProps> = ({
           }
         }
 
-        // Render Fluid Air Pockets (Soft Volumetric Bioluminescent Auras)
+        // Render Fluid Air Pockets (Soft Volumetric Bioluminescent Auras via Cached Gradient Sprites)
         for (let i = 0; i < pockets.length; i++) {
           const p = pockets[i];
           const pulse = 1 + Math.sin(p.pulsePhase) * 0.06;
           const currentR = Math.max(10, p.radius * pulse);
+          const peakAlpha = Math.min(0.38, (p.alpha + p.burstFlash * 0.20) * p.opacityFactor);
+          const pocketSprite = getGlowSprite(p.r, p.g, p.b, "pocket");
 
           ctx.save();
           ctx.translate(p.x, p.y);
           ctx.rotate(p.rotation);
           ctx.scale(p.scaleX, p.scaleY);
-
-          // Ultra-smooth multi-stop Gaussian falloff: zero harsh boundaries or polygon cuts
-          const grad = ctx.createRadialGradient(0, 0, 0, 0, 0, currentR);
-          const peakAlpha = Math.min(0.38, (p.alpha + p.burstFlash * 0.20) * p.opacityFactor);
-
-          grad.addColorStop(0, `rgba(${p.r}, ${p.g}, ${p.b}, ${peakAlpha})`);
-          grad.addColorStop(0.26, `rgba(${p.r}, ${p.g}, ${p.b}, ${peakAlpha * 0.68})`);
-          grad.addColorStop(0.56, `rgba(${p.r}, ${p.g}, ${p.b}, ${peakAlpha * 0.26})`);
-          grad.addColorStop(0.82, `rgba(${p.r}, ${p.g}, ${p.b}, ${peakAlpha * 0.06})`);
-          grad.addColorStop(1, `rgba(${p.r}, ${p.g}, ${p.b}, 0)`);
-
-          ctx.fillStyle = grad;
-          ctx.beginPath();
-          ctx.arc(0, 0, currentR, 0, Math.PI * 2);
-          ctx.fill();
+          ctx.globalAlpha = nebulaReveal * peakAlpha;
+          ctx.drawImage(pocketSprite, -currentR, -currentR, currentR * 2, currentR * 2);
 
           // Delicate luminous core on fusion / split flash
           if (p.burstFlash > 0.05) {
-            const coreGrad = ctx.createRadialGradient(0, 0, 0, 0, 0, currentR * 0.35);
-            coreGrad.addColorStop(0, `rgba(255, 248, 235, ${p.burstFlash * 0.35 * p.opacityFactor})`);
-            coreGrad.addColorStop(1, "rgba(255, 248, 235, 0)");
-            ctx.fillStyle = coreGrad;
-            ctx.beginPath();
-            ctx.arc(0, 0, currentR * 0.35, 0, Math.PI * 2);
-            ctx.fill();
+            const coreR = currentR * 0.35;
+            const coreSprite = getGlowSprite(255, 248, 235, "core");
+            ctx.globalAlpha = nebulaReveal * p.burstFlash * 0.35 * p.opacityFactor;
+            ctx.drawImage(coreSprite, -coreR, -coreR, coreR * 2, coreR * 2);
           }
 
           ctx.restore();

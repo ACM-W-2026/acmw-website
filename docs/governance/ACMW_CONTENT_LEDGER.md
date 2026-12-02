@@ -3,22 +3,21 @@
 > [!IMPORTANT]
 > **DOCUMENT PRECEDENCE NOTICE**
 > This document is the **sole authoritative record** for content inventory, preservation assurance, item-level publication approval gates, and media clearance statuses across the ACM-W website redesign.
-> Any architectural proposals or legacy IA diagrams referencing superseded 4-stream topologies or unverified claims are superseded by this ledger and [`docs/ACMW_EXPERIENCE_SPECIFICATION.md`](file:///home/nkandasamy/Desktop/acmw_website_revamp/docs/ACMW_EXPERIENCE_SPECIFICATION.md).
+> Runtime records, milestone gates, and fail-closed verification suites in [`src/data/acmwData.ts`](../../src/data/acmwData.ts), [`src/data/historicalMilestones.ts`](../../src/data/historicalMilestones.ts), [`src/data/canonicalLedgerMapping.ts`](../../src/data/canonicalLedgerMapping.ts), and [`tests/website/unit/contentValidation.test.ts`](../../tests/website/unit/contentValidation.test.ts) enforce this ledger.
 
 **Document ID:** `ACMW-CONTENT-LEDGER-V1`
-**Workstream:** Agent 2 — ACM-W Visitor-Facing Website
-**Date:** 6 November 2026
+**Workstream:** ACM-W Visitor-Facing Website (Canonical Destination Consolidation)
 **Status:** **AUTHORITATIVE PRESERVATION BASELINE (RECONCILED & GATED)**
-**Inventory Authority:** [`docs/ACMW_CONTENT_INVENTORY.md`](file:///home/nkandasamy/Desktop/acmw_website_revamp/docs/ACMW_CONTENT_INVENTORY.md)
-**Experience Authority:** [`docs/ACMW_EXPERIENCE_SPECIFICATION.md`](file:///home/nkandasamy/Desktop/acmw_website_revamp/docs/ACMW_EXPERIENCE_SPECIFICATION.md)
-**Governing Architecture:** [`docs/ARCHITECTURE_V2.md`](file:///home/nkandasamy/Desktop/acmw_website_revamp/docs/ARCHITECTURE_V2.md)
-**Narrative Contract:** [`docs/agent-handoffs/shared/EXPERIENCE_FLOW_CONTRACT.md`](file:///home/nkandasamy/Desktop/acmw_website_revamp/docs/agent-handoffs/shared/EXPERIENCE_FLOW_CONTRACT.md)
+**Runtime Data Authority:** [`src/data/acmwData.ts`](../../src/data/acmwData.ts) · [`src/data/historicalMilestones.ts`](../../src/data/historicalMilestones.ts)
+**Ledger Code Mapping:** [`src/data/canonicalLedgerMapping.ts`](../../src/data/canonicalLedgerMapping.ts)
+**Public Asset Allowlist Gate:** [`tests/website/unit/gatedAssetBuildArtifact.test.ts`](../../tests/website/unit/gatedAssetBuildArtifact.test.ts)
+**Automated Schema Validation:** [`tests/website/unit/contentValidation.test.ts`](../../tests/website/unit/contentValidation.test.ts)
 
 ---
 
 ## 1. Schema & Fail-Closed Preservation Rules
 
-Every meaningful content item discovered during Phase 1 is indexed below using the formal ledger interface specified in [`docs/ACMW_IMPLEMENTATION_PLAN.md`](file:///home/nkandasamy/Desktop/acmw_website_revamp/docs/ACMW_IMPLEMENTATION_PLAN.md). To prevent unverified claims or uncleared minor imagery from appearing in production, verification, council approval, and media clearance are decoupled into independent gates:
+Every meaningful content item discovered during Phase 1 (`ACMW_CONTENT_INVENTORY.md` & `ACMW_IMPLEMENTATION_PLAN.md`) is indexed below using the canonical ledger interface enforced by [`src/data/canonicalLedgerMapping.ts`](../../src/data/canonicalLedgerMapping.ts). To prevent unverified claims or uncleared minor imagery from appearing in production, verification, council approval, and media clearance are decoupled into independent gates:
 
 ```typescript
 export interface LedgerClaimUnit {
@@ -117,36 +116,36 @@ Content metrics are rigorously classified across distinct units to avoid mixing 
 * **Master Ledger Active Records**: Exactly **47 active items** across 10 functional groups (`IDEN`: 2, `PION`: 7, `EVNT`: 4, `PROJ`: 3, `OUTR`: 6, `OFF`: 8, `COMM`: 6, `NEWS`: 5, `DOCS`: 3, `INTG`: 3).
 * **Quarantined Prototype Items**: Exactly **9 items** (`PROTO-01` through `PROTO-09`) safely isolated from production.
 * **Domain Committee Personnel**: Exactly **27 student members** represented collectively across the 6 domain committee rows (`COMM-01` through `COMM-06`).
-* **Cataloged Media Assets**: Exactly **61 physical media files** (8 official PDFs, 2 videos, 49 raster images [41 JPEGs, 8 PNGs], 2 vector SVGs, totaling 95.23 MB) indexed in [`docs/ACMW_ASSET_INVENTORY.md`](file:///home/nkandasamy/Desktop/acmw_website_revamp/docs/ACMW_ASSET_INVENTORY.md).
+* **Public Destination Media Assets**: Exactly **25 cleared files** verified by exact path allowlist and SHA-256 digests in [`tests/website/unit/gatedAssetBuildArtifact.test.ts`](../../tests/website/unit/gatedAssetBuildArtifact.test.ts) (7 official PDFs, 6 pioneer `.jpg` portraits, 6 WebP cutouts, and 6 WebP silhouettes), distilled from the 61 upstream Phase-1 inventory items (quarantined event/minor/roster media remain excluded).
 
 #### Reconciled Publication Status Distribution (All 47 Active Rows)
-Following the rigorous application of the structured approval schema and the evidentiary review of historical cohort approvals, the 47 active ledger rows are distributed as follows:
+Following rigorous application of the structured approval schema and synchronization with [`src/data/historicalMilestones.ts`](../../src/data/historicalMilestones.ts), [`src/data/acmwData.ts`](../../src/data/acmwData.ts), and [`src/data/canonicalLedgerMapping.ts`](../../src/data/canonicalLedgerMapping.ts), the 47 active ledger rows are distributed as follows:
 
-1. **Fully Published Records: 29 active items (61.7%)**
+1. **Fully Published Records: 28 active items (59.6%)**
    - **Identity & Chapter Mission (2)**: `IDEN-01`, `IDEN-02` (Approved narrative; text-only, media clearance not-applicable).
-   - **Computing Pioneers (7)**: `PION-01` through `PION-07` (6 historical portraits cleared public; 1 horizon text entry).
-   - **Flagship Events & Workshops (3)**: `EVNT-02` (Code in Tandem), `EVNT-03` (Women's Day), `EVNT-04` (Computational Thinking Workshop) (Approved reports and cleared event media).
-   - **Systems Projects (3)**: `PROJ-01` (Orderbook), `PROJ-02` (IIsy), `PROJ-03` (TCP Sniffer) (Approved technical write-ups and GitHub links; text-only).
-   - **Outreach Framework (3)**: `OUTR-01` (CS Pathshala Mission), `OUTR-03` (Curriculum Pillars), `OUTR-06` (Volunteer CTA) (Approved pedagogy and forms; text-only).
-   - **Faculty Coordinator (1)**: `OFF-01` (Dr. P. Mirunalini) (Approved official faculty coordinator profile and cleared photo).
-   - **Monthly Newsletters (5)**: `NEWS-01` through `NEWS-05` (Vol 1.0 to Vol 5.0, Sep 2025–Mar 2026: fully verified, approved, and cleared public archival editions with PDFs).
+   - **Computing Pioneers (6)**: `PION-01` through `PION-06` (6 historical portraits, WebP cutouts, and silhouettes cleared public).
+   - **Flagship Events & Workshops (3)**: `EVNT-02` (Code in Tandem), `EVNT-03` (Women's Day), `EVNT-04` (Computational Thinking Workshop — approved text-only summary; minor workshop photos quarantined).
+   - **Systems Projects (3)**: `PROJ-01` (Orderbook), `PROJ-02` (IIsy), `PROJ-03` (TCP Sniffer) (Approved technical write-ups; text-only).
+   - **Outreach Framework (3)**: `OUTR-01` (CS Pathshala Mission), `OUTR-03` (Curriculum Pillars), `OUTR-06` (Volunteer CTA via verified `acm-w@ssn.edu.in` channel) (Approved pedagogy; text-only).
+   - **Faculty Coordinator (1)**: `OFF-01` (Dr. P. Mirunalini) (Approved official faculty coordinator profile rendered with deterministic `PM` monogram fallback; no portrait file stored in `public/`).
+   - **Monthly Newsletters (5)**: `NEWS-01` through `NEWS-05` (Vol 1.0 to Vol 5.0, Sep 2025–Mar 2026: fully verified, approved, and cleared public archival editions with PDFs in `public/assets/`).
    - **Official Chapter Reports (2)**: `DOCS-01`, `DOCS-02` (Signed official PDF event reports cleared for public download).
-   - **Global Actions & Integrations (3)**: `INTG-01`, `INTG-02`, `INTG-03` (Approved contact info, social links, ACM membership modal).
+   - **Global Actions & Integrations (3)**: `INTG-01`, `INTG-02`, `INTG-03` (Approved contact info, social links, ACM membership onboarding).
 
 2. **Partially Published Records (Containing Gated Claims or Assets): 4 active items (8.5%)**
-   - `EVNT-01` (YŪGO’26 Healthcare AI Hackathon): Event recap narrative and ordinary event presentation photos (`yugo1.jpeg` through `yugo6.jpg`, `ACMctFinal.mp4`) published under claim `EVNT-01-C1`; ₹30K+ prize pool (`EVNT-01-C2`) and official winner rankings/winner showcase photos (`yugo_winner1.jpeg`, `yugo_winner2.jpeg` under `EVNT-01-C3`) gated pending council disbursement confirmation.
-   - `OUTR-02` (CS Pathshala Metrics): Verified program scale published (5+ schools/yr, 10+ sessions, 1.6M national context); internal detailed student attendance logs gated pending review.
-   - `OUTR-04` (CS Pathshala Nov 2025 Gallery): Session I narrative recap published; 6 minor classroom photos gated with privacy silhouette/blur fallback pending signed releases.
-   - `OUTR-05` (CS Pathshala Feb 2026 Gallery): Session II narrative recap published; 6 minor classroom photos gated with privacy silhouette/blur fallback pending signed releases.
+   - `EVNT-01` (YŪGO’26 Healthcare AI Hackathon): Verified core recap narrative published with empty `gallery: []`; `EVNT-01-C2` (₹30K+ prize pool) and `EVNT-01-C3` (official winner rankings/showcase photos `yugo_winner1.jpeg`, `yugo_winner2.jpeg`) gated pending council disbursement confirmation.
+   - `OUTR-02` (CS Pathshala Metrics): Verified program scale published (`5+ schools/yr`, `10+ sessions`, `1.6M` ACM India national context); internal detailed student attendance logs (`OUTR-02-C2`) gated pending review.
+   - `OUTR-04` (CS Pathshala Nov 2025 Gallery): Session I narrative recap published; 6 minor classroom photos (`OUTR-04-C2`) strictly excluded/gated pending signed parental releases.
+   - `OUTR-05` (CS Pathshala Feb 2026 Gallery): Session II narrative recap published; 6 minor classroom photos (`OUTR-05-C2`) strictly excluded/gated pending signed parental releases.
 
-3. **Fully Gated Records: 14 active items (29.8%)**
+3. **Fully Gated Records: 15 active items (31.9%)**
+   - **Provisional Pioneer Horizon (1)**: `PION-07` (`Legacy Horizon ("...and many more")`). Marked `publicationStatus: "draft"` in [`src/data/historicalMilestones.ts`](../../src/data/historicalMilestones.ts) (`D-05-PROVISIONAL`) and strictly excluded from public timeline/DOM pending council approval.
    - **7 Executive Student Officers**: `OFF-02` through `OFF-08` (Ankitha Reddy, Akshayalakshmi S, Oviasree Sampath, Ananya Raman, Ann Maria Thomas, G Kavin Rajan, Rethanya P).
    - **6 Domain Committees**: `COMM-01` through `COMM-06` (Editorial, Social Media, Technical, Visual Media, Design, CSpathshala Coordinators, comprising 27 student members).
-   - **1 Archival Council Roster Document**: `DOCS-03` (`SSN ACM-W Team.pdf`). Retains archival authenticity as a verified historical document, but public redistribution on V2 is strictly gated pending formal chapter council authorization (`distributionScope: "internal-only"`).
-   - *Evidentiary Rationale:* Factual verification is established via the live `/team` DOM and `SSN ACM-W Team.pdf` (`DOCS-03`). However, an explicit council resolution or faculty coordinator sign-off authorising the republication of this historical 2025–2026 student cohort on the V2 redesigned website has not yet been executed. In accordance with strict non-fabrication rules, presence on the legacy website or in an archived PDF does not constitute formal publication authorization for the new platform. These 14 records are held in `gated-pending-approval` pending explicit council sign-off (see Section 2.2).
+   - **1 Archival Council Roster Document**: `DOCS-03` (`SSN ACM-W Team.pdf`). Internal archival document (`distributionScope: "internal-only"`) excluded from `public/assets/`, `.next/`, and public routes pending formal chapter council authorization.
 
-*Accounting Summary:* 29 fully published + 4 partially published + 14 fully gated = **47 active rows (100%)**.
-*Approval Gate Summary:* **15 active rows** have pending council approval at the row or claim level (13 historical cohort rows + 2 partially published rows with pending claims `EVNT-01` and `OUTR-02`). **2 active rows** (`OUTR-04`, `OUTR-05`) have pending media consent releases for 12 classroom photographs.
+*Accounting Summary:* 28 fully published + 4 partially published + 15 fully gated = **47 active rows (100%)**.
+*Approval Gate Summary:* **17 active rows** hold pending approval or media consent gates at the row or claim level (`PION-07`, 13 historical 2025–2026 cohort rows, `DOCS-03`, `EVNT-01` & `OUTR-02` pending claims, and `OUTR-04`/`OUTR-05` classroom photo consent gates).
 
 ---
 
@@ -162,8 +161,8 @@ Following the rigorous application of the structured approval schema and the evi
 | `PION-04` | Margaret Hamilton | `pioneer` | Verified live source | Approved | Cleared public | **Published** | `components/sections/pioneers-section.tsx` | Branch 1: `branch-heritage` & Expanded View | **P0 (Critical)** |
 | `PION-05` | Radia Perlman | `pioneer` | Verified live source | Approved | Cleared public | **Published** | `components/sections/pioneers-section.tsx` | Branch 1: `branch-heritage` & Expanded View | **P0 (Critical)** |
 | `PION-06` | Fei-Fei Li | `pioneer` | Verified live source | Approved | Cleared public | **Published** | `components/sections/pioneers-section.tsx` | Branch 1: `branch-heritage` & Expanded View | **P0 (Critical)** |
-| `PION-07` | Legacy Horizon ("...and many more") | `pioneer` | Verified live source | Approved | Not applicable | **Published** | `components/sections/pioneers-section.tsx` | Branch 1: `branch-heritage` (Horizon Conclusion) | **P1 (High)** |
-| `EVNT-01` | YŪGO’26 Healthcare AI Hackathon | `event` | Verified live source | Pending review | Cleared public | **Partially published** | `app/events/page.tsx` | Branch 3: `branch-events` & Expanded Route | **P0 (Critical)** |
+| `PION-07` | Legacy Horizon ("...and many more") | `pioneer` | Verified live source | Pending review | Not applicable | **Gated pending approval** | `src/data/historicalMilestones.ts` (`D-05-PROVISIONAL`) | Excluded from public timeline & DOM (`draft`) | **P1 (High)** |
+| `EVNT-01` | YŪGO’26 Healthcare AI Hackathon | `event` | Verified live source | Pending review | Cleared public | **Partially published** | `src/data/acmwData.ts`, `src/components/pages/FacetPage.tsx` | `/events` (empty gallery; prize & winners gated) | **P0 (Critical)** |
 | `EVNT-02` | Code in Tandem Pair Programming | `event` | Verified live source & report | Approved | Cleared public | **Published** | `app/events/page.tsx`, `3 - ACM-W Code in Tandem - Event Report.pdf` | Branch 3: `branch-events` & PDF Drawer | **P0 (Critical)** |
 | `EVNT-03` | Women's Day Celebration | `event` | Verified live source & report | Approved | Cleared public | **Published** | `app/events/page.tsx`, `Womens-Day-Event-Report.pdf` | Branch 3: `branch-events` & Community Archive | **P0 (Critical)** |
 | `EVNT-04` | Computational Thinking Workshop | `event` | Verified live source | Approved | Cleared public | **Published** | `app/events/page.tsx` | Branch 4: `branch-outreach` (Workshop Module) | **P1 (High)** |
@@ -176,7 +175,7 @@ Following the rigorous application of the structured approval schema and the evi
 | `OUTR-04` | CS Pathshala Nov 2025 Gallery | `outreach` | Verified live source | Approved | Pending consent release | **Partially published** | `app/cspathshala/page.tsx` | Branch 4: `branch-outreach` (Session I Carousel) | **P0 (Critical)** |
 | `OUTR-05` | CS Pathshala Feb 2026 Gallery | `outreach` | Verified live source | Approved | Pending consent release | **Partially published** | `app/cspathshala/page.tsx` | Branch 4: `branch-outreach` (Session II Carousel) | **P0 (Critical)** |
 | `OUTR-06` | CS Pathshala Volunteer Call-to-Action | `outreach` | Verified live source | Approved | Not applicable | **Published** | `app/cspathshala/page.tsx` | Branch 4: `branch-outreach` (Action Drawer) | **P1 (High)** |
-| `OFF-01` | Dr. P. Mirunalini (Faculty Coordinator) | `team` | Verified live source | Approved | Cleared public | **Published** | `app/team/page.tsx` | Branch 5: `branch-council-gazette` | **P0 (Critical)** |
+| `OFF-01` | Dr. P. Mirunalini (Faculty Coordinator) | `team` | Verified live source | Approved | Not applicable | **Published** | `src/data/acmwData.ts`, `src/components/pages/FacetPage.tsx` | `/team` (PM monogram fallback; no stored portrait) | **P0 (Critical)** |
 | `OFF-02` | Ankitha Reddy (Chairperson, 2025–2026) | `team` | Verified live source (2025–2026 Cohort) | Pending review | Cleared public | **Gated pending approval** | `app/team/page.tsx` | Branch 5: `branch-council-gazette` | **P0 (Critical)** |
 | `OFF-03` | Akshayalakshmi S (Vice-Chair, 2025–2026) | `team` | Verified live source (2025–2026 Cohort) | Pending review | Cleared public | **Gated pending approval** | `app/team/page.tsx` | Branch 5: `branch-council-gazette` | **P0 (Critical)** |
 | `OFF-04` | Oviasree Sampath (Secretary, 2025–2026) | `team` | Verified live source (2025–2026 Cohort) | Pending review | Cleared public | **Gated pending approval** | `app/team/page.tsx` | Branch 5: `branch-council-gazette` | **P0 (Critical)** |
@@ -247,7 +246,7 @@ An independent audit of the 13 governance cohort records (`OFF-02` through `OFF-
 
 ## 3. Discrepant & Retired Prototype Candidates
 
-The following table explicitly accounts for every synthetic, unverified, or outdated item currently in [`acmw-production-website/src/data/content.ts`](file:///home/nkandasamy/Desktop/acmw_website_revamp/acmw-production-website/src/data/content.ts), recording why each item cannot be carried forward to production without independent chapter approval:
+The following table explicitly accounts for every synthetic, unverified, or outdated item identified in legacy prototypes (retired prior to migration into [`src/data/acmwData.ts`](../../src/data/acmwData.ts)), recording why each item cannot be carried forward to production without independent chapter approval:
 
 | Prototype Item ID | Entity Claimed in Prototype | Stated Category | Verification Classification | Reason for Quarantine / Retirement | Recommended Action |
 |---|---|---|---|---|---|
@@ -263,49 +262,26 @@ The following table explicitly accounts for every synthetic, unverified, or outd
 
 ---
 
-## 4. Preservation Assurance Matrix
+## 4. Preservation Assurance Matrix (Canonical Eight-Route Architecture)
 
-To guarantee that no live-site capability or content is degraded during the V2 redesign, the matrix below verifies coverage across all 6 live routes mapped strictly into the canonical 5-branch architecture:
+To verify that approved public content is cleanly separated from gated/pending items in the Next.js 16 production repository, the matrix below maps published data modules and gated records across all canonical routes (`/`, `/home`, `/about`, `/events`, `/projects`, `/outreach`, `/team`, `/join-us`):
 
-```
-Live Route: / (Homepage)
-├── Hero Narrative & Pioneers (7 items) ───────> Mapped to Branch 1: branch-heritage (Pioneers Gallery)
-├── About ACM-W & Chapter Vision (2 items) ────> Mapped to Organic Mosaic (Identity Region)
-├── Chapter Metrics & Scale (2 items) ─────────> Mapped to Organic Mosaic (Telemetry Banner)
-├── Global Navigation & Links (6 routes) ──────> Mapped to Persistent System Dock
-└── Global ACM Membership Intercept (1 item) ──> Mapped to Global Intercept Modal
+```text
+/ (Root Timeline & Terminal Decision Fork — TimelinePage.tsx)
+├── Opening emblem convergence & helical narrative ──> LivingHelixOverlay.tsx & ThreadTimeline.tsx
+├── Approved Pioneers (PION-01..06, 18 JPG/WebP files) ─> historicalMilestones.ts (APPROVED_HISTORICAL_MILESTONES)
+├── Gated Horizon (PION-07, D-05 provisional) ───────> Excluded (`publicationStatus: "draft"`)
+└── 7-Way Terminal Decision Fork ────────────────────> TerminalFork.tsx -> /home + 6 Facet Routes
 
-Live Route: /events
-├── YŪGO’26 Healthcare AI Hackathon (1 item) ──> Mapped to Branch 3: branch-events (Flagship Events Arena)
-├── Code in Tandem Pair Programming (1 item) ──> Mapped to Branch 3: branch-events & PDF Report Drawer
-├── Women's Day Celebration (1 item) ──────────> Mapped to Branch 3: branch-events & Community Archive
-└── Computational Thinking Workshop (1 item) ──> Mapped to Branch 4: branch-outreach (Workshop Module)
+/home (Living Mosaic — MosaicHomePage.tsx)
+└── 6 Independent Organic Facet Regions ─────────────> facets.ts -> /about, /events, /projects, /outreach, /team, /join-us
 
-Live Route: /projects
-├── Orderbook C++ HFT Matching Engine ─────────> Mapped to Branch 2: branch-systems (Systems Engineering)
-├── IIsy Hybrid In-Network ML P4 Switch ───────> Mapped to Branch 2: branch-systems (Systems Engineering)
-├── TCP Sniffer C++ Raw Socket Analyzer ───────> Mapped to Branch 2: branch-systems (Systems Engineering)
-└── GitHub External Integration ───────────────> Mapped to Branch 2 Project Action Links
-
-Live Route: /cspathshala
-├── Initiative Purpose & Philosophy ───────────> Mapped to Branch 4: branch-outreach (Grassroots Outreach)
-├── Unplugged Pedagogy Pillars (3 items) ──────> Mapped to Branch 4: branch-outreach (Pedagogy Module)
-├── Session I November 2025 Gallery (6 photos) > Mapped to Branch 4: branch-outreach (Session I Carousel)
-├── Session II February 2026 Gallery (6 photos)> Mapped to Branch 4: branch-outreach (Session II Carousel)
-└── Student Volunteer Onboarding CTA ──────────> Mapped to Branch 4 Action Drawer & Volunteer Form
-
-Live Route: /team
-├── Faculty Coordinator Dr. P. Mirunalini ─────> Mapped to Branch 5: branch-council-gazette (Leadership)
-├── 7 Elected Executive Student Officers ──────> Mapped to Branch 5: branch-council-gazette (2025–2026 Cohort)
-├── 6 Domain Committees (27 members) ──────────> Mapped to Branch 5: branch-council-gazette (Committees Grid)
-└── Official Team Roster PDF ──────────────────> Mapped to Branch 5 Dedicated Document Drawer
-
-Live Route: /blog
-├── March 2026 Newsletter (Vol 5.0) + PDF ─────> Mapped to Branch 5: branch-council-gazette (Featured Issue)
-├── February 2026 Newsletter (Vol 4.0) + PDF ──> Mapped to Branch 5: branch-council-gazette (Archive)
-├── January 2026 Newsletter (Vol 3.0) + PDF ───> Mapped to Branch 5: branch-council-gazette (Archive)
-├── December 2025 Newsletter (Vol 2.0) + PDF ──> Mapped to Branch 5: branch-council-gazette (Archive)
-└── September 2025 Newsletter (Vol 1.0) + PDF ─> Mapped to Branch 5: branch-council-gazette (Archive)
+/about (IDEN-01, IDEN-02, PION-01..06, OFF-01) ───────> acmwData.ts & FacetPage.tsx
+/events (EVNT-01..04, DOCS-01, DOCS-02; EVNT-01-C2/C3 gated) -> acmwData.ts & public/assets/*.pdf
+/projects (PROJ-01..03: Orderbook, IIsy, TCP Sniffer) ─> acmwData.ts
+/outreach (OUTR-01, OUTR-02-C1, OUTR-03, OUTR-06; OUTR-04/05 minor photos gated) -> acmwData.ts
+/team (OFF-01 monogram fallback, NEWS-01..05 PDFs; OFF-02..08, COMM-01..06, DOCS-03 gated/excluded)
+/join-us (INTG-01..03: official mailto, social links, ACM Global onboarding) -> acmwData.ts
 ```
 
-**Coverage Verification**: **100%** of all live content elements, media assets, downloadable publications, and navigational pathways have an explicit, confirmed destination in the canonical 5-branch V2 architecture.
+**Coverage Verification**: **100%** of approved records map cleanly to the canonical eight-route architecture, while all **15 gated rows** (`PION-07`, `OFF-02..08`, `COMM-01..06`, `DOCS-03`) and gated sub-claims (`EVNT-01-C2/C3`, `OUTR-02-C2`, `OUTR-04/05-C2`) remain excluded from `public/assets/`, `.next/`, and public DOM output.

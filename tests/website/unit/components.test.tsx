@@ -2,7 +2,7 @@ import { describe, it, expect } from "vitest";
 import { renderToStaticMarkup } from "react-dom/server";
 import React from "react";
 import { TerminalFork } from "@/components/fork/TerminalFork";
-import { ThreadTimeline } from "@/components/timeline/ThreadTimeline";
+import { ThreadTimeline, EXHIBITION_MIN_VIEWPORT_WIDTH } from "@/components/timeline/ThreadTimeline";
 import { MilestoneThematicSymbol } from "@/components/timeline/MilestoneThematicSymbols";
 import { LivingMosaic } from "@/components/mosaic/LivingMosaic";
 import { ObsidianExhibit, getPioneerTheme } from "@/components/exhibit/ObsidianExhibit";
@@ -247,5 +247,75 @@ describe("Component Rendering & Visual Hierarchy Suite", () => {
     const feifeiTheme = getPioneerTheme("PION-06");
     expect(feifeiTheme.accentColor).toBe("#ED247A");
     expect(feifeiTheme.goldTrim).toBe("#ED247A");
+  });
+
+  it("enforces exclusive timeline animation ownership when ObsidianExhibit renders inside ThreadTimeline", () => {
+    const ada = HISTORICAL_MILESTONES[0];
+    const timelineOwnedHtml = renderToStaticMarkup(
+      <ObsidianExhibit
+        milestone={ada}
+        progress={0}
+        interactive={false}
+        variant="spatial-artifact"
+        layoutMode="monument-only"
+      />
+    );
+    expect(timelineOwnedHtml).toContain('data-exhibit-ownership="timeline"');
+    expect(timelineOwnedHtml).toContain('data-exhibit-state="closed"');
+    expect(timelineOwnedHtml).not.toContain('tabindex="0"');
+
+    const threadHtml = renderToStaticMarkup(
+      <ThreadTimeline
+        journeyProgressRef={{ current: { history: null, fork: null, sync: null, historyMap: null } }}
+      />
+    );
+    expect(threadHtml).toContain('data-exhibit-ownership="timeline"');
+    expect(threadHtml).not.toContain('data-exhibit-ownership="interactive"');
+  });
+
+  it("enforces unified 1024px breakpoint source of truth and removes undefined cardTraceGlow filter", () => {
+    expect(EXHIBITION_MIN_VIEWPORT_WIDTH).toBe(1024);
+
+    const html = renderToStaticMarkup(
+      <ThreadTimeline
+        journeyProgressRef={{ current: { history: null, fork: null, sync: null, historyMap: null } }}
+      />
+    );
+
+    expect(html).toContain('min-[1024px]:block');
+    expect(html).toContain('data-testid="mobile-milestone-lane" class="absolute inset-0 min-[1024px]:hidden');
+    expect(html).not.toContain('min-[1200px]:block');
+    expect(html).not.toContain('min-[1200px]:hidden');
+    expect(html).not.toContain('cardTraceGlow');
+  });
+
+  it("applies compact exhibition class and scaled artifact footprint only when compactFactor > 0", () => {
+    const ada = HISTORICAL_MILESTONES[0];
+    const normalHtml = renderToStaticMarkup(
+      <ObsidianExhibit
+        milestone={ada}
+        progress={0}
+        interactive={false}
+        variant="spatial-artifact"
+        layoutMode="monument-only"
+      />
+    );
+    expect(normalHtml).not.toContain("obsidian-monument-compact");
+    expect(normalHtml).not.toContain("--obs-c");
+
+    const compactHtml = renderToStaticMarkup(
+      <ObsidianExhibit
+        milestone={ada}
+        progress={0}
+        interactive={false}
+        variant="spatial-artifact"
+        layoutMode="monument-only"
+        compactFactor={1}
+        artifactScale={0.9}
+      />
+    );
+    expect(compactHtml).toContain("obsidian-monument-compact");
+    expect(compactHtml).toContain("--obs-c:1.000");
+    expect(compactHtml).toContain("height:468px");
   });
 });
