@@ -1,0 +1,120 @@
+{
+  "phase": "2A",
+  "environment": {
+    "desktopGpu": {
+      "viewport": "1440x900",
+      "dpr": 1,
+      "renderer": "ANGLE (AMD, AMD Radeon Graphics (radeonsi renoir ACO), OpenGL ES 3.2)"
+    },
+    "physicalAndroid": {
+      "device": "Xiaomi Redmi 13 5G (2406ERN9CI)",
+      "viewport": "392x753",
+      "dpr": 2.75,
+      "browser": "Chrome/158.0.0.0 Mobile",
+      "displayRefreshHz": 120.00001
+    }
+  },
+  "desktop": {
+    "baseline": {
+      "idleRafFps": 60,
+      "scrollRafFps": 17.4,
+      "scrollMeanMs": 57.41,
+      "pctOver34ms": 86.9,
+      "scrollLongTasks": [59],
+      "rasterWorkerMs": 795.0,
+      "commandBufferFlushMs": 829.8,
+      "jsHeapUsedMB": 8.7
+    },
+    "stage2": {
+      "scrollRafFps": 19.9,
+      "scrollMeanMs": 50.27,
+      "pctOver34ms": 80.0,
+      "scrollLongTasks": [],
+      "rasterWorkerMs": 743.1,
+      "commandBufferFlushMs": 777.8,
+      "jsHeapUsedMB": 11.5
+    },
+    "stage3": {
+      "scrollRafFps": 22.0,
+      "scrollMeanMs": 45.48,
+      "pctOver34ms": 66.2,
+      "scrollLongTasks": [],
+      "rasterWorkerMs": 534.0,
+      "commandBufferFlushMs": 533.6,
+      "jsHeapUsedMB": 11.8
+    },
+    "stage4": {
+      "scrollRafFps": 20.9,
+      "scrollMeanMs": 47.78,
+      "pctOver34ms": 70.3,
+      "scrollLongTasks": [],
+      "rasterWorkerMs": 701.4,
+      "commandBufferFlushMs": 700.8,
+      "jsHeapUsedMB": 9.1
+    },
+    "final": {
+      "idleRafFps": 60.0,
+      "scrollRafFps": 30.7,
+      "scrollMeanMs": 32.58,
+      "pctOver34ms": 9.3,
+      "scrollLongTasks": [],
+      "rasterWorkerMs": 27.9,
+      "commandBufferFlushMs": 27.9,
+      "jsHeapUsedMB": 9.9
+    },
+    "finalRepeat": {
+      "idleRafFps": 60.0,
+      "scrollRafFps": 33.3,
+      "scrollMeanMs": 30.05,
+      "pctOver34ms": 4.3,
+      "scrollLongTasks": [],
+      "rasterWorkerMs": 52.1,
+      "commandBufferFlushMs": 82.6,
+      "jsHeapUsedMB": 9.1
+    }
+  },
+  "redmi13_5g": {
+    "baseline": {
+      "idleRafFps": 26.3,
+      "idleMeanMs": 38.07,
+      "touchScrollRafFps": 13.1,
+      "touchScrollMeanMs": 76.51,
+      "touchScrollP95Ms": 117.0,
+      "touchScrollMaxMs": 200.5,
+      "touchLongTasks": [93],
+      "jsHeapUsedMB": 14.5,
+      "chromeFrameTimelineMissedPct": 100.0,
+      "allSurfaceFrameTimelineMissedPct": 94.26,
+      "allSurfaceP95DurMs": 130.88
+    },
+    "final": {
+      "idleRafFps": 59.9,
+      "idleMeanMs": 16.71,
+      "touchScrollRafFps": 54.9,
+      "touchScrollMeanMs": 18.23,
+      "touchScrollP95Ms": 33.4,
+      "touchScrollMaxMs": 116.9,
+      "touchLongTasks": [73],
+      "jsHeapUsedMB": 7.5,
+      "chromeFrameTimelineMissedPct": 56.23,
+      "allSurfaceFrameTimelineMissedPct": 27.65,
+      "allSurfaceP95DurMs": 18.23
+    },
+    "finalRepeat": {
+      "idleRafFps": 59.9,
+      "idleMeanMs": 16.71,
+      "touchScrollRafFps": 47.9,
+      "touchScrollMeanMs": 20.87,
+      "touchScrollP95Ms": 33.5,
+      "touchScrollMaxMs": 83.5,
+      "touchLongTasks": [66],
+      "jsHeapUsedMB": 10.9,
+      "chromeFrameTimelineMissedPct": 50.16,
+      "allSurfaceFrameTimelineMissedPct": 24.34,
+      "allSurfaceP95DurMs": 21.92,
+      "genuineAppDeadlineMissedCount": 12,
+      "earlyNoJankNotOnTimeCount": 142
+    }
+  },
+  "untestedPlatforms": ["Physical iOS Safari"]
+}

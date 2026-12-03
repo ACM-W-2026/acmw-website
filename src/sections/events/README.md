@@ -60,7 +60,11 @@ What visitors get automatically:
 ## Photos and reports
 
 - Photos: put them in `public/assets/events/<slug>/`, as `.webp` around 1200px wide, and add
-  them to `gallery` (and optionally `cover`). **Only use photos the people in them agreed to.**
+  them to `gallery`. **Only use photos the people in them agreed to.**
+  The team's asset gate (`npm run test:gated`) only allows approved files, so each new photo
+  also needs its path and SHA-256 added to `APPROVED_PUBLIC_ASSETS` in
+  `tests/website/unit/gatedAssetBuildArtifact.test.ts`. Get the hash with
+  `Get-FileHash <file> -Algorithm SHA256` (PowerShell) and lowercase it.
 - Reports: put the PDF in `public/assets/` and add `report: { title, href, meta: "PDF · 231 KB" }`.
 
 ## If the build stops with an `[events]` error

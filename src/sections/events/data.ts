@@ -62,32 +62,9 @@ export const EVENTS = defineEvents([
       "The AdZap challenge",
       "Organised with IEEE Women in Engineering, SSN",
     ],
-    cover: {
-      src: "/assets/events/womens-day-2026/speaker.webp",
-      alt: "Maria Subi Rajan speaking into a microphone in front of a projected slide",
-      width: 1200,
-      height: 1600,
-      caption: "Maria Subi Rajan at WISE",
-      focus: "60% 30%",
-    },
-    gallery: [
-      {
-        src: "/assets/events/womens-day-2026/speaker.webp",
-        alt: "Maria Subi Rajan speaking into a microphone in front of a projected slide",
-        width: 1200,
-        height: 1600,
-        caption: "Trailblazers in Tech",
-        focus: "60% 30%",
-      },
-      {
-        src: "/assets/events/womens-day-2026/token-of-honour.webp",
-        alt: "Maria Subi Rajan receiving a token of honour plaque in the seminar hall",
-        width: 1100,
-        height: 1954,
-        caption: "A token of honour for the speaker",
-        focus: "50% 55%",
-      },
-    ],
+    // Photos from the official report are waiting on consent; they also have to be
+    // added to the approved list in tests/website/unit/gatedAssetBuildArtifact.test.ts.
+    gallery: [],
     report: {
       title: "Official WISE event report",
       href: "/assets/Womens-Day-Event-Report.pdf",
@@ -118,24 +95,9 @@ export const EVENTS = defineEvents([
       "A DSA problem and a dev task in every team",
       "One final slot to work together",
     ],
-    cover: {
-      src: "/assets/events/code-in-tandem-2026/seminar-hall.webp",
-      alt: "Participants working on laptops across the rows of the CSE Seminar Hall",
-      width: 1280,
-      height: 720,
-      caption: "Heads down in the CSE Seminar Hall",
-      focus: "50% 70%",
-    },
-    gallery: [
-      {
-        src: "/assets/events/code-in-tandem-2026/seminar-hall.webp",
-        alt: "Participants working on laptops across the rows of the CSE Seminar Hall",
-        width: 1280,
-        height: 720,
-        caption: "Heads down in the CSE Seminar Hall",
-        focus: "50% 70%",
-      },
-    ],
+    // Photos from the official report are waiting on consent; they also have to be
+    // added to the approved list in tests/website/unit/gatedAssetBuildArtifact.test.ts.
+    gallery: [],
     report: {
       title: "Official Code in Tandem event report",
       href: "/assets/3 - ACM-W Code in Tandem - Event Report.pdf",
