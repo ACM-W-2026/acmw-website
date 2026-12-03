@@ -4,9 +4,9 @@ import { useEffect, useRef } from "react";
 
 /*
  * Dot-matrix reveal: an LED-style panel that sweeps out from the pointer and
- * spells a short label (e.g. "09 MAR") in lit dots. Uses a hand-defined 5x7
- * LED font, so every character is crisp at any size, and sizes the dots to
- * the label. Triggered by hovering the nearest [data-dm-host] ancestor, or by
+ * spells a short label (e.g. "09 MAR") in fine lit dots. Letters come from a
+ * hand-defined 5x7 LED font; each font pixel is drawn as a solid block of
+ * small dots, so the shapes stay crisp while the texture stays fine. Triggered by hovering the nearest [data-dm-host] ancestor, or by
  * the `active` prop (the reel sets it while it's being dragged). Decorative
  * only; the same text is in the page as real HTML. Off for reduced motion
  * and touch-only hover.
@@ -57,7 +57,9 @@ const glyph = (ch: string) => FONT[ch === "’" ? "'" : ch.toUpperCase()] ?? FON
 
 const GW = 5; // glyph width in dots
 const GH = 7; // glyph height in dots
-const LINE_GAP = 2; // empty dot rows between lines
+const LINE_GAP = 2; // empty font rows between lines
+const MAX_PITCH = 9; // spacing of the fine dot grid, in CSS px
+const MIN_PITCH = 5;
 
 type Dot = { x: number; y: number; on: boolean };
 
@@ -87,7 +89,7 @@ export function DotMatrix({ label, active = false, band = [0.08, 0.92] }: { labe
     const lines = label.split("\n");
     const host = (canvas.closest("[data-dm-host]") as HTMLElement | null) ?? canvas.parentElement!;
 
-    let w = 0, h = 0, dpr = 1, pitch = 10;
+    let w = 0, h = 0, dpr = 1, pitch = MAX_PITCH;
     let dots: Dot[] = [];
     let p = 0;
     let hovering = false;
@@ -113,25 +115,41 @@ export function DotMatrix({ label, active = false, band = [0.08, 0.92] }: { labe
       });
       if (bottom - top < h * 0.18) bottom = Math.min(h, top + h * 0.18);
 
-      // Pick the layout (two lines or one) that gives the biggest dots.
+      // Pick the layout (two lines or one) and the dot spacing that give the
+      // biggest letters. k = how many fine dots make up one pixel of the 5x7
+      // font; strokes stay at least 2 dots thick when there's room, so the
+      // letters read bold rather than as a thin outline.
+      const fitH = (bottom - top) * 0.92;
+      const fitW = w * 0.88;
       const layouts = lines.length > 1 ? [lines, [lines.join(" ")]] : [lines];
-      const measure = (ls: string[]) => {
+      let best = { ls: lines, cols: 1, rows: 1, k: 1, pitch: MIN_PITCH, size: 0 };
+      for (const ls of layouts) {
         const cols = Math.max(...ls.map((l) => l.length)) * (GW + 1) - 1;
         const rows = ls.length * GH + (ls.length - 1) * LINE_GAP;
-        return { ls, cols, rows, pitch: Math.min(((bottom - top) * 0.92) / rows, (w * 0.86) / cols, 26) };
-      };
-      const best = layouts.map(measure).reduce((a, b) => (b.pitch > a.pitch ? b : a));
-      pitch = Math.max(4, best.pitch);
+        for (let k = 1; k <= 6; k++) {
+          const fit = Math.min(MAX_PITCH, fitH / (rows * k), fitW / (cols * k));
+          if (fit < MIN_PITCH) break;
+          const size = k * fit + (k >= 2 ? 1000 : 0); // prefer 2+ dot strokes
+          if (size > best.size) best = { ls, cols, rows, k, pitch: fit, size };
+        }
+      }
+      const k = best.k;
+      pitch = best.pitch;
 
-      // Text block position, then one grid at the same pitch across the panel.
-      const ox = (w - best.cols * pitch) / 2 + pitch / 2;
-      const oy = (top + bottom) / 2 - (best.rows * pitch) / 2 + pitch / 2;
+      // Text block position snapped to the grid, then one grid across the panel.
+      const blockW = best.cols * k * pitch;
+      const blockH = best.rows * k * pitch;
+      const ox = Math.round((w - blockW) / 2 / pitch) * pitch + pitch / 2;
+      const oy = Math.round(((top + bottom) / 2 - blockH / 2) / pitch) * pitch + pitch / 2;
       const lit = new Set<string>();
       best.ls.forEach((line, li) => {
         [...line].forEach((ch, ci) => {
           glyph(ch).forEach((row, gy) => {
             for (let gx = 0; gx < GW; gx++) {
-              if (row[gx] === "1") lit.add(`${ci * (GW + 1) + gx},${li * (GH + LINE_GAP) + gy}`);
+              if (row[gx] !== "1") continue;
+              const fx = (ci * (GW + 1) + gx) * k;
+              const fy = (li * (GH + LINE_GAP) + gy) * k;
+              for (let dy = 0; dy < k; dy++) for (let dx = 0; dx < k; dx++) lit.add(`${fx + dx},${fy + dy}`);
             }
           });
         });
@@ -159,12 +177,12 @@ export function DotMatrix({ label, active = false, band = [0.08, 0.92] }: { labe
         const reach = p * Math.hypot(w, h) * 1.05;
         ctx.fillStyle = `rgba(11,17,25,${0.74 * Math.min(1, p * 1.4)})`;
         ctx.fillRect(0, 0, w, h);
-        const litR = pitch * 0.4;
-        const offR = Math.max(0.8, pitch * 0.11);
+        const litR = pitch * 0.27;
+        const offR = Math.max(0.7, pitch * 0.11);
         for (const d of dots) {
           const dist = Math.hypot(d.x - origin.x, d.y - origin.y);
           if (dist > reach) continue;
-          const edge = reach - dist < pitch * 2.5;
+          const edge = reach - dist < pitch * 3;
           if (d.on) {
             ctx.fillStyle = edge ? "#F5F8FA" : "#F4609D";
             ctx.beginPath();

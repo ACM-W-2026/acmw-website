@@ -28,7 +28,7 @@ export function EventsSection({ onMinimize }: SectionShellProps) {
   ];
 
   return (
-    <EventsShell>
+    <EventsShell arrive>
       <SectionBar crumbs={[{ label: "Events & Experiences" }]} onMinimize={onMinimize} />
       <main id="main-content">
         {/* ---------- Hero ---------- */}

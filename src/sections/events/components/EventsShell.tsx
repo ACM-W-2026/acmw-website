@@ -26,9 +26,15 @@ const mono = JetBrains_Mono({
   display: "swap",
 });
 
-export function EventsShell({ children }: { children: ReactNode }) {
+/**
+ * `arrive`: play the short "settle" of the dot lattice on load. Used on the
+ * /events landing, where visitors come in from the Loom, so the timeline's
+ * starfield seems to carry over and settle into the page.
+ */
+export function EventsShell({ children, arrive = false }: { children: ReactNode; arrive?: boolean }) {
   return (
-    <div className={`ev-root ${display.variable} ${sans.variable} ${mono.variable} relative isolate min-h-screen overflow-x-clip`}>
+    <div className={`ev-root ${display.variable} ${sans.variable} ${mono.variable} relative isolate min-h-screen overflow-x-clip`} data-arrive={arrive || undefined}>
+      <div aria-hidden className="ev-stars pointer-events-none fixed -inset-12 -z-20" />
       <ColorField />
       {children}
     </div>
