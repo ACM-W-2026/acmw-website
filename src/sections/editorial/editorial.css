@@ -1,0 +1,135 @@
+/*
+ * Editorial & Gazette: motion and print textures.
+ * Every class starts with "ed-" so nothing clashes with other sections.
+ * All movement is switched off for visitors who ask for reduced motion.
+ */
+
+/* Halftone dots, drawn in the element's text colour. */
+.ed-halftone {
+  background-image: radial-gradient(currentColor 1.1px, transparent 1.6px);
+  background-size: 8px 8px;
+}
+
+/* ---------- Headline ticker ---------- */
+.ed-ticker-track {
+  display: flex;
+  width: max-content;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .ed-ticker-track {
+    animation: ed-ticker 70s linear infinite;
+  }
+  .ed-ticker:hover .ed-ticker-track {
+    animation-play-state: paused;
+  }
+}
+@keyframes ed-ticker {
+  to {
+    transform: translate3d(-50%, 0, 0);
+  }
+}
+
+/* ---------- Entrances ---------- */
+@keyframes ed-rise {
+  from {
+    opacity: 0;
+    transform: translate3d(0, 18px, 0);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+/* On page load (top of the page), optionally staggered with --ed-delay. */
+@media (prefers-reduced-motion: no-preference) {
+  .ed-in {
+    animation: ed-rise 0.8s cubic-bezier(0.2, 0.7, 0.2, 1) both;
+    animation-delay: var(--ed-delay, 0s);
+  }
+}
+
+/* As it scrolls into view. Browsers without scroll-driven animations
+   simply show the content straight away. */
+@supports (animation-timeline: view()) {
+  @media (prefers-reduced-motion: no-preference) {
+    .ed-reveal {
+      animation: ed-rise linear both;
+      animation-timeline: view();
+      animation-range: entry 5% entry 75%;
+    }
+  }
+}
+
+/* ---------- Reading progress bar (article pages) ---------- */
+.ed-progress {
+  display: none;
+  transform-origin: 0 50%;
+}
+@supports (animation-timeline: scroll()) {
+  .ed-progress {
+    display: block;
+    animation: ed-grow linear both;
+    animation-timeline: scroll(root);
+  }
+}
+@keyframes ed-grow {
+  from {
+    transform: scaleX(0);
+  }
+  to {
+    transform: scaleX(1);
+  }
+}
+
+/* ---------- Title underline that draws in on hover/focus ---------- */
+.ed-draw {
+  /* globals.css sets every span to the sans font; keep the heading's font. */
+  font-family: inherit;
+  background-image: linear-gradient(currentColor, currentColor);
+  background-repeat: no-repeat;
+  background-position: 0 100%;
+  background-size: 0% 1px;
+  transition: background-size 0.6s cubic-bezier(0.65, 0, 0.35, 1);
+}
+.group:hover .ed-draw,
+.group:focus-within .ed-draw {
+  background-size: 100% 1px;
+}
+
+/* ---------- Printed Gazette covers ---------- */
+.ed-paper {
+  background-color: #efe9e0;
+  color: #0d131c;
+  container-type: inline-size;
+}
+/* Sheets of paper stacked behind the cover, plus a soft drop shadow. */
+.ed-paper-stack {
+  box-shadow:
+    3px 3px 0 -1px #d6cdbf,
+    6px 6px 0 -2px #a99f91,
+    0 28px 50px -18px rgba(0, 0, 0, 0.75);
+}
+/* Fold/binding shading along the left edge. */
+.ed-binding {
+  background: linear-gradient(90deg, rgba(13, 19, 28, 0.22), rgba(13, 19, 28, 0.04) 6%, transparent 12%);
+}
+
+/* 3D tilt for the featured issue (values set by TiltCover.tsx). */
+.ed-tilt {
+  transform: perspective(1100px) rotateX(var(--ed-rx, 0deg)) rotateY(var(--ed-ry, 0deg));
+  transition: transform 0.5s cubic-bezier(0.2, 0.7, 0.2, 1);
+  transform-style: preserve-3d;
+}
+.ed-tilt[data-active] {
+  transition-duration: 0.08s;
+}
+.ed-glare {
+  background: radial-gradient(circle at var(--ed-gx, 50%) var(--ed-gy, 0%), rgba(255, 255, 255, 0.45), transparent 55%);
+  opacity: 0;
+  transition: opacity 0.4s ease;
+  mix-blend-mode: soft-light;
+}
+.ed-tilt[data-active] .ed-glare {
+  opacity: 1;
+}

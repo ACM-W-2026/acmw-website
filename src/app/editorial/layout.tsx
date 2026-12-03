@@ -1,4 +1,5 @@
 import { Cormorant_Garamond, DM_Sans, JetBrains_Mono } from "next/font/google";
+import "@/sections/editorial/editorial.css";
 
 // Fonts from the handbook's typography direction (p. 7), scoped to the
 // editorial pages. The header, navigation and footer come from the shared
@@ -21,7 +22,7 @@ const mono = JetBrains_Mono({
 
 export default function EditorialLayout({ children }: { children: React.ReactNode }) {
   return (
-    <div className={`${display.variable} ${body.variable} ${mono.variable} font-[family-name:var(--font-editorial-body)]`}>
+    <div className={`${display.variable} ${body.variable} ${mono.variable} font-[family-name:var(--font-editorial-body)] [font-variant-numeric:lining-nums]`}>
       {children}
     </div>
   );
