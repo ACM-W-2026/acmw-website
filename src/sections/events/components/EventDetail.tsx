@@ -1,10 +1,13 @@
 import Link from "next/link";
-import { formatEventDate, formatLongDate, getAdjacentEvents, KIND_LABEL } from "../lib";
+import { formatEventDate, formatLongDate, getAdjacentEvents, KIND_LABEL, matrixLabel } from "../lib";
 import type { EventRecord } from "../types";
 import { CopyLinkButton } from "./CopyLinkButton";
 import { EventGallery } from "./EventGallery";
 import { EventsShell } from "./EventsShell";
-import { EventTile, StatusChip } from "./EventTile";
+import { calendarHref, formEmbedUrl, registrationState } from "../define";
+import { DotMatrix } from "./DotMatrix";
+import { StatusChip } from "./StatusChip";
+import { ThreadArt } from "./ThreadArt";
 import { Icon } from "./Icon";
 import { focusRing, KIND_DOT, ReportLink } from "./primitives";
 import { SectionBar } from "./SectionBar";
@@ -22,9 +25,9 @@ export function EventDetail({ event }: { event: EventRecord }) {
         <article className="grid gap-10 md:grid-cols-[minmax(0,20rem)_1fr] md:gap-14">
           {/* ---------- Left: cover + who + share ---------- */}
           <aside className="space-y-5 md:sticky md:top-24 md:self-start">
-            <div className="ev-in mx-auto max-w-xs md:max-w-none">
-              <EventTile event={event} size="lg" priority />
-              {event.cover?.caption && <p className="mt-2 text-[0.85rem] text-(--ev-faint)">{event.cover.caption}</p>}
+            <div data-dm-host className="ev-in relative mx-auto aspect-square max-w-xs overflow-hidden rounded-3xl ring-1 ring-(--ev-rule) md:max-w-none">
+              <ThreadArt seed={event.slug} kind={event.kind} className="absolute inset-0" />
+              <DotMatrix label={matrixLabel(event)} />
             </div>
             <div className="hidden md:block">
               <Organiser event={event} />
@@ -73,6 +76,7 @@ export function EventDetail({ event }: { event: EventRecord }) {
               </div>
             </section>
 
+{(event.highlights.length > 0 || event.relatedRegion) && (
             <section aria-labelledby="ev-highlights" className="mt-10">
               <h2 id="ev-highlights" className="ev-mono flex items-center gap-3 text-[0.75rem] tracking-[0.14em] text-(--ev-muted) uppercase">Highlights<span aria-hidden className="h-px flex-1 bg-(--ev-rule)" /></h2>
               <ul className="mt-2">
@@ -89,6 +93,7 @@ export function EventDetail({ event }: { event: EventRecord }) {
                 </p>
               )}
             </section>
+            )}
 
             <section aria-labelledby="ev-photos" className="mt-10">
               <h2 id="ev-photos" className="mb-4 ev-mono flex items-center gap-3 text-[0.75rem] tracking-[0.14em] text-(--ev-muted) uppercase">Photos<span aria-hidden className="h-px flex-1 bg-(--ev-rule)" /></h2>
@@ -151,29 +156,61 @@ function FactRow({ icon, primary, secondary }: { icon: "pin" | "people"; primary
 /** One card, one clear action, depending on where the event is in its life. */
 function ActionCard({ event }: { event: EventRecord }) {
   const box = "mt-8 overflow-hidden rounded-3xl bg-(--ev-surface)/70 ring-1 ring-(--ev-rule) ring-inset";
-  const head = "ev-mono border-b border-(--ev-rule) px-6 py-3 text-[0.72rem] tracking-[0.12em] text-(--ev-muted) uppercase";
+  const head = "ev-mono flex items-center justify-between gap-4 border-b border-(--ev-rule) px-6 py-3 text-[0.72rem] tracking-[0.12em] text-(--ev-muted) uppercase";
 
   if (event.status === "upcoming") {
+    const state = registrationState(event);
+    const embed = state === "open" ? formEmbedUrl(event) : null;
+    const ics = calendarHref(event);
+    const closes = event.registration?.closes;
     return (
-      <div className={box}>
-        <p className={head}>Registration</p>
-        <div className="flex flex-col gap-4 p-5 sm:flex-row sm:items-center sm:justify-between">
-          <p className="text-[0.95rem]">
-            {event.registrationUrl ? "Registration is through a Google Form." : "Registration opens soon. Watch our Instagram and LinkedIn."}
+      <div id="register" className={`scroll-mt-24 ${box}`}>
+        <p className={head}>
+          Registration
+          {state === "open" && closes && <span className="text-(--ev-pink-soft)">Closes {formatIsoDay(closes)}</span>}
+        </p>
+        <div className="flex flex-col gap-4 p-6 sm:flex-row sm:items-center sm:justify-between">
+          <p className="text-[0.95rem] text-(--ev-muted)">
+            {state === "open"
+              ? "Sign up through the Google Form. It only takes a minute."
+              : state === "closed"
+                ? "Registrations have closed. See you there!"
+                : "Registration opens soon. Watch our Instagram and LinkedIn."}
           </p>
-          {event.registrationUrl && (
-            <a
-              href={event.registrationUrl}
-              target="_blank"
-              rel="noopener noreferrer"
-              className={`inline-flex min-h-12 items-center justify-center gap-2 rounded-full bg-(--ev-pink-strong) px-7 font-medium text-white transition-colors hover:bg-(--ev-accent-strong) ${focusRing}`}
-            >
-              Register
-              <Icon name="arrow-up-right" size={16} />
-              <span className="sr-only">(opens Google Form in a new tab)</span>
-            </a>
-          )}
+          <div className="flex flex-wrap items-center gap-x-5 gap-y-2">
+            {ics && (
+              <a href={ics} download={`${event.slug}.ics`} className={`ev-underline rounded-sm text-[0.95rem] text-(--ev-muted) hover:text-(--ev-accent) ${focusRing}`}>
+                Add to calendar
+              </a>
+            )}
+            {state === "open" && event.registration && (
+              <a
+                href={event.registration.formUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                className={`inline-flex min-h-12 items-center justify-center gap-2 rounded-full bg-(--ev-pink-strong) px-7 font-medium text-white transition-colors hover:bg-(--ev-accent-strong) ${focusRing}`}
+              >
+                Register
+                <Icon name="arrow-up-right" size={16} />
+                <span className="sr-only">(opens Google Form in a new tab)</span>
+              </a>
+            )}
+          </div>
         </div>
+        {embed && (
+          <details className="group border-t border-(--ev-rule)">
+            <summary className={`ev-mono flex min-h-12 cursor-pointer list-none items-center justify-between px-6 text-[0.72rem] tracking-[0.12em] text-(--ev-muted) uppercase hover:text-(--ev-accent) ${focusRing}`}>
+              Or fill the form right here
+              <Icon name="arrow-right" size={16} className="rotate-90 transition-transform group-open:-rotate-90" />
+            </summary>
+            <iframe
+              src={embed}
+              title={`${event.title} registration form`}
+              loading="lazy"
+              className="block h-[42rem] w-full bg-white"
+            />
+          </details>
+        )}
       </div>
     );
   }
@@ -181,7 +218,7 @@ function ActionCard({ event }: { event: EventRecord }) {
   return (
     <div className={box}>
       <p className={head}>{event.status === "ongoing" ? "Runs periodically" : "This event has ended"}</p>
-      <div className="flex flex-col gap-2 p-5 sm:flex-row sm:items-center sm:justify-between">
+      <div className="flex flex-col gap-2 p-6 sm:flex-row sm:items-center sm:justify-between">
         <p className="text-[0.95rem] text-(--ev-muted)">
           {event.report ? "The official report has the full write-up." : event.status === "ongoing" ? event.schedule ?? "Held periodically." : "No public report for this one yet."}
         </p>
@@ -189,6 +226,14 @@ function ActionCard({ event }: { event: EventRecord }) {
       </div>
     </div>
   );
+}
+
+const MONTH_NAMES = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
+
+/** "2027-02-10" → "10 February" */
+function formatIsoDay(iso: string) {
+  const [, m, d] = iso.split("-").map(Number);
+  return `${d} ${MONTH_NAMES[m - 1]}`;
 }
 
 function Adjacent({ event, label, alignRight }: { event?: EventRecord; label: string; alignRight?: boolean }) {

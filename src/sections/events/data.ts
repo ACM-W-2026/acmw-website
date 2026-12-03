@@ -1,7 +1,9 @@
-import type { EventRecord } from "./types";
+import { defineEvents } from "./define";
 
 /**
- * Interim event records — to be replaced by Sanity content.
+ * Every event on the site lives here. To add one, copy the template in
+ * README.md (same folder) into this list. Status (upcoming/past) is worked
+ * out from the date; you don't set it.
  *
  * Sources:
  * - EVNT-02 (Code in Tandem) and EVNT-03 (WISE): the official event reports
@@ -13,7 +15,7 @@ import type { EventRecord } from "./types";
  * Student coordinators named in the reports are left out on purpose.
  * Do not add dates, venues or numbers that aren't in a source above.
  */
-export const EVENTS: EventRecord[] = [
+export const EVENTS = defineEvents([
   {
     id: "EVNT-01",
     slug: "yugo-2026",
@@ -22,8 +24,7 @@ export const EVENTS: EventRecord[] = [
     kind: "flagship",
     format: "24-hour hackathon",
     scale: "National",
-    status: "past",
-    date: { year: 2026, month: 2 },
+    date: "2026-02",
     summary:
       "Our flagship 24-hour national hackathon, bringing students from across the country together to solve real-world problems in Healthcare and AI for Accessibility.",
     body: [
@@ -47,8 +48,7 @@ export const EVENTS: EventRecord[] = [
     kind: "celebration",
     format: "Talk and AdZap challenge",
     partner: "IEEE WIE SSN",
-    status: "past",
-    date: { year: 2026, month: 3, day: 9 },
+    date: "2026-03-09",
     time: "From 11 AM",
     venue: "CSE Seminar Hall",
     summary:
@@ -102,8 +102,7 @@ export const EVENTS: EventRecord[] = [
     kind: "contest",
     format: "Pair coding contest",
     scale: "All years and departments",
-    status: "past",
-    date: { year: 2026, month: 1, day: 12 },
+    date: "2026-01-12",
     time: "1:30 – 3:30 PM",
     venue: "CSE Seminar Hall",
     summary:
@@ -151,7 +150,6 @@ export const EVENTS: EventRecord[] = [
     kind: "workshop",
     format: "Hands-on, unplugged workshop",
     scale: "Regional school network",
-    status: "ongoing",
     date: null,
     schedule: "Held periodically",
     summary:
@@ -171,7 +169,7 @@ export const EVENTS: EventRecord[] = [
       note: "Photographs from school sessions are never published without consent, in line with the chapter’s child-privacy policy.",
     },
   },
-];
+]);
 
 /** Official channels where new events are announced (ledger INTG-02). */
 export const ANNOUNCEMENT_CHANNELS = [

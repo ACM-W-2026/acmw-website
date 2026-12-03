@@ -3,10 +3,11 @@
 import Link from "next/link";
 import { useId, useState, type ReactNode } from "react";
 import { ANNOUNCEMENT_CHANNELS } from "../data";
-import { formatEventDate, KIND_LABEL } from "../lib";
+import { formatEventDate, KIND_LABEL, matrixLabel } from "../lib";
 import type { EventRecord } from "../types";
-import { EventMedia } from "./EventMedia";
-import { StatusChip } from "./EventTile";
+import { DotMatrix } from "./DotMatrix";
+import { StatusChip } from "./StatusChip";
+import { ThreadArt } from "./ThreadArt";
 import { Icon } from "./Icon";
 import { focusRing, KIND_DOT, OutLink, ReportLink } from "./primitives";
 
@@ -16,7 +17,7 @@ type Filter = "all" | "upcoming" | "past" | "ongoing";
  * The archive, in clear groups: Upcoming → Past (newest first) → Ongoing.
  * Filters narrow to one group; "All" shows each under its own label.
  */
-export function EventCards({ upcoming, past, ongoing }: { upcoming: EventRecord[]; past: EventRecord[]; ongoing: EventRecord[] }) {
+export function EventCards({ upcoming, past, ongoing, openIds }: { upcoming: EventRecord[]; past: EventRecord[]; ongoing: EventRecord[]; openIds: string[] }) {
   const [filter, setFilter] = useState<Filter>("all");
   const statusId = useId();
   const counts = { all: upcoming.length + past.length + ongoing.length, upcoming: upcoming.length, past: past.length, ongoing: ongoing.length };
@@ -61,11 +62,11 @@ export function EventCards({ upcoming, past, ongoing }: { upcoming: EventRecord[
 
       <div className="space-y-16 pt-12">
         {show("upcoming") && (
-          <Group label="Upcoming" count={upcoming.length}>
+          <Group id="ev-upcoming" label="Upcoming" count={upcoming.length}>
             {upcoming.length ? (
               <ul className="grid gap-5 lg:grid-cols-2">
                 {upcoming.map((e) => (
-                  <WideCard key={e.id} event={e} />
+                  <WideCard key={e.id} event={e} open={openIds.includes(e.id)} />
                 ))}
               </ul>
             ) : (
@@ -89,7 +90,7 @@ export function EventCards({ upcoming, past, ongoing }: { upcoming: EventRecord[
           <Group label="Past" count={past.length}>
             <ul className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
               {past.map((e) => (
-                <EventCard key={e.id} event={e} />
+                <EventCard key={e.id} event={e} open={openIds.includes(e.id)} />
               ))}
             </ul>
           </Group>
@@ -99,7 +100,7 @@ export function EventCards({ upcoming, past, ongoing }: { upcoming: EventRecord[
           <Group label="Ongoing" count={ongoing.length}>
             <ul className="grid gap-5">
               {ongoing.map((e) => (
-                <WideCard key={e.id} event={e} />
+                <WideCard key={e.id} event={e} open={openIds.includes(e.id)} />
               ))}
             </ul>
           </Group>
@@ -109,9 +110,9 @@ export function EventCards({ upcoming, past, ongoing }: { upcoming: EventRecord[
   );
 }
 
-function Group({ label, count, children }: { label: string; count: number; children: ReactNode }) {
+function Group({ id, label, count, children }: { id?: string; label: string; count: number; children: ReactNode }) {
   return (
-    <section>
+    <section id={id} className="scroll-mt-24">
       <h3 className="ev-mono mb-5 flex items-center gap-3 text-[0.75rem] tracking-[0.14em] text-(--ev-muted) uppercase">
         {label}
         <span className="text-(--ev-faint)">{String(count).padStart(2, "0")}</span>
@@ -144,10 +145,21 @@ function TitleLink({ event }: { event: EventRecord }) {
   );
 }
 
-function Footer({ event }: { event: EventRecord }) {
+function Footer({ event, open }: { event: EventRecord; open: boolean }) {
   return (
     <div className="mt-auto flex items-center justify-between gap-4 border-t border-(--ev-rule) pt-4">
-      {event.report ? (
+      {open && event.registration ? (
+        <a
+          href={event.registration.formUrl}
+          target="_blank"
+          rel="noopener noreferrer"
+          className={`relative z-10 inline-flex min-h-10 items-center gap-2 rounded-full bg-(--ev-pink-strong) px-4 text-[0.9rem] font-medium text-white transition-colors hover:bg-(--ev-accent-strong) ${focusRing}`}
+        >
+          Register
+          <Icon name="arrow-up-right" size={14} />
+          <span className="sr-only">for {event.title} (opens Google Form in a new tab)</span>
+        </a>
+      ) : event.report ? (
         <span className="relative z-10">
           <ReportLink report={event.report} label="Report" />
         </span>
@@ -164,11 +176,11 @@ function Footer({ event }: { event: EventRecord }) {
 const cardShell =
   "group relative overflow-hidden rounded-3xl border border-(--ev-rule) bg-(--ev-surface)/60 transition-[border-color,transform] duration-500 hover:-translate-y-1 hover:border-(--ev-accent)/50 motion-reduce:hover:translate-y-0";
 
-function EventCard({ event }: { event: EventRecord }) {
+function EventCard({ event, open }: { event: EventRecord; open: boolean }) {
   return (
-    <li data-pixel-host className={`flex flex-col ${cardShell}`}>
+    <li data-dm-host className={`flex flex-col ${cardShell}`}>
       <div className="relative aspect-[4/3] overflow-hidden">
-        <EventMedia event={event} sizes="(min-width: 1024px) 23rem, (min-width: 640px) 45vw, 100vw" />
+        <ArtMedia event={event} />
         <span className="absolute top-4 right-4 z-10 rounded-full bg-(--ev-bg)/75 backdrop-blur-sm">
           <StatusChip status={event.status} />
         </span>
@@ -179,18 +191,18 @@ function EventCard({ event }: { event: EventRecord }) {
           <TitleLink event={event} />
         </h4>
         <p className="line-clamp-3 text-[0.95rem] leading-relaxed text-(--ev-muted)">{event.summary}</p>
-        <Footer event={event} />
+        <Footer event={event} open={open} />
       </div>
     </li>
   );
 }
 
 /** Horizontal card for upcoming events and ongoing programmes. */
-function WideCard({ event }: { event: EventRecord }) {
+function WideCard({ event, open }: { event: EventRecord; open: boolean }) {
   return (
-    <li data-pixel-host className={`grid sm:grid-cols-[minmax(0,2fr)_3fr] ${cardShell}`}>
+    <li data-dm-host className={`grid sm:grid-cols-[minmax(0,2fr)_3fr] ${cardShell}`}>
       <div className="relative aspect-[16/10] overflow-hidden sm:aspect-auto sm:min-h-[15rem]">
-        <EventMedia event={event} sizes="(min-width: 640px) 28rem, 100vw" />
+        <ArtMedia event={event} />
       </div>
       <div className="flex flex-col gap-3 p-6 sm:p-8">
         <div className="flex items-center justify-between gap-4">
@@ -201,8 +213,19 @@ function WideCard({ event }: { event: EventRecord }) {
           <TitleLink event={event} />
         </h4>
         <p className="max-w-[60ch] text-[0.95rem] leading-relaxed text-(--ev-muted)">{event.summary}</p>
-        <Footer event={event} />
+        <Footer event={event} open={open} />
       </div>
     </li>
+  );
+}
+
+
+/** Card visual: the event's woven-thread art with the dot-matrix date on hover. */
+function ArtMedia({ event }: { event: EventRecord }) {
+  return (
+    <>
+      <ThreadArt seed={event.slug} kind={event.kind} className="absolute inset-0 transition-transform duration-700 group-hover:scale-[1.04]" />
+      <DotMatrix label={matrixLabel(event)} />
+    </>
   );
 }

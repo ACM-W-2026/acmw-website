@@ -95,6 +95,16 @@ export const KIND_LABEL: Record<EventKind, string> = {
   workshop: "Workshop",
 };
 
+const MON = ["JAN", "FEB", "MAR", "APR", "MAY", "JUN", "JUL", "AUG", "SEP", "OCT", "NOV", "DEC"];
+
+/** Short two-line label for the dot-matrix reveal: "12\nJAN", "FEB\n’26", or "ON\nGOING". */
+export function matrixLabel(event: EventRecord): string {
+  const d = event.date;
+  if (!d) return "ON\nGOING";
+  if (d.day) return `${String(d.day).padStart(2, "0")}\n${MON[d.month - 1]}`;
+  return `${MON[d.month - 1]}\n’${String(d.year).slice(2)}`;
+}
+
 /** Every report href contains spaces in at least one case; encode once, here. */
 export function assetHref(path: string): string {
   return encodeURI(path);

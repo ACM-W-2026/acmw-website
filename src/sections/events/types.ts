@@ -3,7 +3,7 @@
  *
  * Mirrors the starter Sanity schema in the design handbook (p. 14):
  * title, slug, date, status, poster, summary, body, venue,
- * registrationUrl, gallery, eventYear. When Sanity is wired up, the CMS
+ * registration (Google Form), gallery, eventYear. When Sanity is wired up, the CMS
  * adapter only has to return objects of this shape; no component changes.
  */
 
@@ -19,6 +19,15 @@ export interface EventImage {
   caption?: string;
   /** CSS object-position used when the photo is cropped, e.g. "50% 20%". */
   focus?: string;
+}
+
+export interface Registration {
+  /** Google Form link: https://forms.gle/… or https://docs.google.com/forms/… */
+  formUrl: string;
+  /** Last day to sign up, "YYYY-MM-DD". After it, the Register button turns off by itself. */
+  closes?: string;
+  /** Also show the form inside the event page (needs the docs.google.com link). Default: on. */
+  embed?: boolean;
 }
 
 export interface EventDocument {
@@ -58,8 +67,8 @@ export interface EventRecord {
   venue?: string;
   /** Theme tracks, e.g. ["Healthcare", "AI for Accessibility"]. */
   focus?: string[];
-  /** Google Forms link; only rendered while the event is upcoming. */
-  registrationUrl?: string;
+  /** Sign-ups through a Google Form. See README.md. */
+  registration?: Registration;
   poster?: EventImage;
   /** Lead photograph; when absent, the generated poster is used instead. */
   cover?: EventImage;

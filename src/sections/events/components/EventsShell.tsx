@@ -1,13 +1,12 @@
-import { Cormorant_Garamond, DM_Sans, JetBrains_Mono } from "next/font/google";
+import { Bodoni_Moda, DM_Sans, JetBrains_Mono } from "next/font/google";
 import type { ReactNode } from "react";
 import "../events.css";
 import { ColorField } from "./ColorField";
 
-// Handbook p. 7: Cormorant Garamond for display (the handbook's named
-// candidate, and what the timeline/mosaic branch uses), DM Sans for text.
-const display = Cormorant_Garamond({
+// Display: Bodoni Moda, a sharp high-contrast editorial serif (handbook p. 7
+// asks for an expressive editorial serif). DM Sans for text.
+const display = Bodoni_Moda({
   subsets: ["latin", "latin-ext"],
-  weight: ["500", "600"],
   style: ["normal", "italic"],
   variable: "--ev-font-display",
   display: "swap",
