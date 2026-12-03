@@ -1,0 +1,139 @@
+/*
+ * Events section styles, scoped under .ev-root.
+ * Tokens follow the handbook palette (p. 6); extra shades are muted variants (p. 12).
+ */
+
+.ev-root {
+  --ev-bg: #0d131c; /* Graphite Midnight */
+  --ev-surface: #121b27;
+  --ev-raised: #172233;
+  --ev-rule: rgba(245, 248, 250, 0.09);
+  --ev-rule-strong: rgba(245, 248, 250, 0.18);
+  --ev-text: #f5f8fa; /* Soft Pearl */
+  --ev-muted: #a9b5c3;
+  --ev-faint: #7f8ea1;
+  --ev-blue: #1595d0;
+  --ev-pink: #ed247a;
+  --ev-pink-soft: #f4609d;
+  /* Filled buttons only: white on brand pink is 4.09:1 (fails AA); this is 4.98:1. */
+  --ev-pink-strong: #d61a6a;
+  /* Hover for filled pink buttons: 5.61:1 with white. */
+  --ev-pink-deep: #c8175f;
+  --ev-rose: #c96c8e;
+  --ev-teal: #278f9b;
+  --ev-teal-soft: #4fb3bf;
+  --ev-gutter: clamp(1.25rem, 4vw, 3rem);
+
+  background-color: var(--ev-bg);
+  color: var(--ev-text);
+  font-family: var(--ev-font-sans), ui-sans-serif, system-ui, sans-serif;
+  font-size: 1rem;
+  line-height: 1.6;
+  -webkit-font-smoothing: antialiased;
+}
+
+.ev-root ::selection {
+  background: rgba(237, 36, 122, 0.4);
+  color: #fff;
+}
+
+.ev-display {
+  font-family: var(--ev-font-display), "Cormorant Garamond", Georgia, serif;
+  /* Cormorant's 400 is too thin on dark backgrounds; 500 holds up. */
+  font-weight: 500;
+  letter-spacing: -0.01em;
+  font-variant-numeric: lining-nums;
+}
+
+/* ---------- Cursor-driven colour (see ColorField.tsx) ----------
+   --ev-mix slides from 0% (pointer at left) to 100% (right). The accent
+   moves from ACM-W blue to ACM-W pink; both ends pass AA on --ev-bg, and so
+   does every blend between them. */
+.ev-root {
+  --ev-mix: 70%;
+  --ev-mx: 70vw;
+  --ev-my: 20vh;
+  --ev-blue-soft: #3aa9dd;
+  --ev-accent: color-mix(in oklab, var(--ev-blue-soft), var(--ev-pink-soft) var(--ev-mix));
+  --ev-accent-strong: color-mix(in oklab, #1679b0, var(--ev-pink-strong) var(--ev-mix));
+}
+.ev-field {
+  opacity: 0;
+  transition: opacity 0.6s ease;
+  background:
+    radial-gradient(34rem 34rem at var(--ev-mx) var(--ev-my), color-mix(in oklab, var(--ev-accent) 16%, transparent), transparent 70%),
+    radial-gradient(70rem 50rem at var(--ev-mx) var(--ev-my), color-mix(in oklab, var(--ev-accent) 6%, transparent), transparent 75%);
+}
+.ev-root[data-lit="true"] .ev-field {
+  opacity: 1;
+}
+
+/* Labels: the same small monospace voice as the rest of the site. */
+.ev-mono {
+  font-family: var(--ev-font-mono), ui-monospace, "SFMono-Regular", Consolas, monospace;
+}
+
+/* Pixel dot-grid: the "no photo yet" surface. Drifts on hover of its card. */
+.ev-dotgrid {
+  background-color: var(--ev-surface);
+  background-image: radial-gradient(rgba(245, 248, 250, 0.13) 1px, transparent 1.3px),
+    radial-gradient(60% 70% at 80% 10%, rgba(237, 36, 122, 0.14), transparent 70%);
+  background-size: 14px 14px, 100% 100%;
+}
+/* Quieter version for large panels. */
+.ev-dotgrid-faint {
+  background-image: radial-gradient(rgba(245, 248, 250, 0.05) 1px, transparent 1.3px);
+  background-size: 16px 16px;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .ev-dotgrid {
+    transition: background-position 1.2s cubic-bezier(0.2, 0.7, 0.2, 1);
+  }
+  [data-pixel-host]:hover .ev-dotgrid {
+    background-position: 14px -28px, 0 0;
+  }
+}
+
+.ev-wrap {
+  width: 100%;
+  margin-inline: auto;
+  max-width: 72rem;
+  padding-inline: var(--ev-gutter);
+}
+
+/* Text link with an underline that retracts on hover. */
+.ev-underline {
+  background-image: linear-gradient(currentColor, currentColor);
+  background-size: 100% 1px;
+  background-position: 0 100%;
+  background-repeat: no-repeat;
+  padding-bottom: 1px;
+  transition: background-size 0.35s cubic-bezier(0.65, 0, 0.35, 1);
+}
+.ev-underline:hover {
+  background-size: 0% 1px;
+  background-position: 100% 100%;
+}
+
+.ev-root dialog::backdrop {
+  background: rgba(4, 7, 12, 0.88);
+}
+
+/* One quiet entrance, used sparingly. */
+@keyframes ev-rise {
+  from {
+    opacity: 0;
+    transform: translate3d(0, 0.5rem, 0);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .ev-in {
+    animation: ev-rise 0.6s cubic-bezier(0.2, 0.7, 0.2, 1) both;
+    animation-delay: var(--ev-delay, 0s);
+  }
+}
