@@ -3,16 +3,72 @@
 import { useEffect, useRef } from "react";
 
 /*
- * Dot-matrix reveal: an LED-style grid that sweeps out from the pointer and
- * spells a short label (e.g. "12 / JAN") in lit dots. Triggered by hovering
- * the nearest [data-dm-host] ancestor, or by the `active` prop (the reel sets
- * it while it's being dragged). Decorative only; the same text is in the
- * page as real HTML. Off for reduced motion and touch-only hover.
+ * Dot-matrix reveal: an LED-style panel that sweeps out from the pointer and
+ * spells a short label (e.g. "09 MAR") in lit dots. Uses a hand-defined 5x7
+ * LED font, so every character is crisp at any size, and sizes the dots to
+ * the label. Triggered by hovering the nearest [data-dm-host] ancestor, or by
+ * the `active` prop (the reel sets it while it's being dragged). Decorative
+ * only; the same text is in the page as real HTML. Off for reduced motion
+ * and touch-only hover.
  */
-/** `label`: short text, lines separated by "
-", e.g. "12
-JAN". */
-export function DotMatrix({ label, active = false }: { label: string; active?: boolean }) {
+
+/* Classic 5x7 LED glyphs: 7 rows of 5 columns, "1" = lit. */
+const FONT: Record<string, string[]> = {
+  "0": ["01110", "10001", "10011", "10101", "11001", "10001", "01110"],
+  "1": ["00100", "01100", "00100", "00100", "00100", "00100", "01110"],
+  "2": ["01110", "10001", "00001", "00010", "00100", "01000", "11111"],
+  "3": ["11110", "00001", "00001", "01110", "00001", "00001", "11110"],
+  "4": ["00010", "00110", "01010", "10010", "11111", "00010", "00010"],
+  "5": ["11111", "10000", "11110", "00001", "00001", "10001", "01110"],
+  "6": ["00110", "01000", "10000", "11110", "10001", "10001", "01110"],
+  "7": ["11111", "00001", "00010", "00100", "01000", "01000", "01000"],
+  "8": ["01110", "10001", "10001", "01110", "10001", "10001", "01110"],
+  "9": ["01110", "10001", "10001", "01111", "00001", "00010", "01100"],
+  A: ["01110", "10001", "10001", "11111", "10001", "10001", "10001"],
+  B: ["11110", "10001", "10001", "11110", "10001", "10001", "11110"],
+  C: ["01110", "10001", "10000", "10000", "10000", "10001", "01110"],
+  D: ["11100", "10010", "10001", "10001", "10001", "10010", "11100"],
+  E: ["11111", "10000", "10000", "11110", "10000", "10000", "11111"],
+  F: ["11111", "10000", "10000", "11110", "10000", "10000", "10000"],
+  G: ["01110", "10001", "10000", "10111", "10001", "10001", "01111"],
+  H: ["10001", "10001", "10001", "11111", "10001", "10001", "10001"],
+  I: ["01110", "00100", "00100", "00100", "00100", "00100", "01110"],
+  J: ["00111", "00010", "00010", "00010", "00010", "10010", "01100"],
+  K: ["10001", "10010", "10100", "11000", "10100", "10010", "10001"],
+  L: ["10000", "10000", "10000", "10000", "10000", "10000", "11111"],
+  M: ["10001", "11011", "10101", "10101", "10001", "10001", "10001"],
+  N: ["10001", "10001", "11001", "10101", "10011", "10001", "10001"],
+  O: ["01110", "10001", "10001", "10001", "10001", "10001", "01110"],
+  P: ["11110", "10001", "10001", "11110", "10000", "10000", "10000"],
+  Q: ["01110", "10001", "10001", "10001", "10101", "10010", "01101"],
+  R: ["11110", "10001", "10001", "11110", "10100", "10010", "10001"],
+  S: ["01111", "10000", "10000", "01110", "00001", "00001", "11110"],
+  T: ["11111", "00100", "00100", "00100", "00100", "00100", "00100"],
+  U: ["10001", "10001", "10001", "10001", "10001", "10001", "01110"],
+  V: ["10001", "10001", "10001", "10001", "10001", "01010", "00100"],
+  W: ["10001", "10001", "10001", "10101", "10101", "10101", "01010"],
+  X: ["10001", "10001", "01010", "00100", "01010", "10001", "10001"],
+  Y: ["10001", "10001", "01010", "00100", "00100", "00100", "00100"],
+  Z: ["11111", "00001", "00010", "00100", "01000", "10000", "11111"],
+  "'": ["00100", "00100", "01000", "00000", "00000", "00000", "00000"],
+  " ": ["00000", "00000", "00000", "00000", "00000", "00000", "00000"],
+};
+const glyph = (ch: string) => FONT[ch === "’" ? "'" : ch.toUpperCase()] ?? FONT[" "];
+
+const GW = 5; // glyph width in dots
+const GH = 7; // glyph height in dots
+const LINE_GAP = 2; // empty dot rows between lines
+
+type Dot = { x: number; y: number; on: boolean };
+
+/**
+ * `label`: short text, lines separated by a newline, e.g. "09" + newline + "MAR".
+ * `band`: the vertical slice (0–1) the label must stay inside. Elements inside
+ * the host marked data-dm-avoid="top" / "bottom" narrow it further, so the
+ * label never covers text laid over the art.
+ */
+export function DotMatrix({ label, active = false, band = [0.08, 0.92] }: { label: string; active?: boolean; band?: [number, number] }) {
+  const [bandTop, bandBottom] = band;
   const ref = useRef<HTMLCanvasElement>(null);
   const activeRef = useRef(active);
   const wakeRef = useRef<() => void>(() => {});
@@ -31,9 +87,8 @@ export function DotMatrix({ label, active = false }: { label: string; active?: b
     const lines = label.split("\n");
     const host = (canvas.closest("[data-dm-host]") as HTMLElement | null) ?? canvas.parentElement!;
 
-    const GAP = 9;
-    let w = 0, h = 0, dpr = 1, cols = 0, rows = 0;
-    let mask: Uint8Array = new Uint8Array(0);
+    let w = 0, h = 0, dpr = 1, pitch = 10;
+    let dots: Dot[] = [];
     let p = 0;
     let hovering = false;
     const origin = { x: 0, y: 0 };
@@ -43,33 +98,57 @@ export function DotMatrix({ label, active = false }: { label: string; active?: b
       const r = canvas.getBoundingClientRect();
       w = r.width;
       h = r.height;
+      if (!w || !h) return;
       dpr = Math.min(window.devicePixelRatio || 1, 2);
       canvas.width = Math.max(1, Math.round(w * dpr));
       canvas.height = Math.max(1, Math.round(h * dpr));
-      cols = Math.floor(w / GAP);
-      rows = Math.floor(h / GAP);
-      // Render the label at one pixel per dot, then read which dots are "on".
-      const off = document.createElement("canvas");
-      off.width = cols;
-      off.height = rows;
-      const o = off.getContext("2d", { willReadFrequently: true });
-      if (!o) return;
-      const longest = Math.max(...lines.map((l) => l.length), 1);
-      const size = Math.min((rows * 0.62) / lines.length, (cols * 0.92) / (longest * 0.62));
-      o.fillStyle = "#fff";
-      o.textAlign = "center";
-      o.textBaseline = "middle";
-      o.font = `800 ${size}px ui-monospace, "JetBrains Mono", Consolas, monospace`;
-      // Sit a little above centre, clear of the title text at the bottom of panels.
-      lines.forEach((line, i) => o.fillText(line, cols / 2, rows * 0.4 + (i - (lines.length - 1) / 2) * size * 1.02));
-      const data = o.getImageData(0, 0, cols, rows).data;
-      mask = new Uint8Array(cols * rows);
-      for (let i = 0; i < cols * rows; i++) mask[i] = data[i * 4 + 3] > 110 ? 1 : 0;
+
+      // The free band between text laid over the art.
+      let top = bandTop * h;
+      let bottom = bandBottom * h;
+      host.querySelectorAll<HTMLElement>("[data-dm-avoid]").forEach((el) => {
+        const er = el.getBoundingClientRect();
+        if (el.dataset.dmAvoid === "bottom") bottom = Math.min(bottom, er.top - r.top - 10);
+        else top = Math.max(top, er.bottom - r.top + 10);
+      });
+      if (bottom - top < h * 0.18) bottom = Math.min(h, top + h * 0.18);
+
+      // Pick the layout (two lines or one) that gives the biggest dots.
+      const layouts = lines.length > 1 ? [lines, [lines.join(" ")]] : [lines];
+      const measure = (ls: string[]) => {
+        const cols = Math.max(...ls.map((l) => l.length)) * (GW + 1) - 1;
+        const rows = ls.length * GH + (ls.length - 1) * LINE_GAP;
+        return { ls, cols, rows, pitch: Math.min(((bottom - top) * 0.92) / rows, (w * 0.86) / cols, 26) };
+      };
+      const best = layouts.map(measure).reduce((a, b) => (b.pitch > a.pitch ? b : a));
+      pitch = Math.max(4, best.pitch);
+
+      // Text block position, then one grid at the same pitch across the panel.
+      const ox = (w - best.cols * pitch) / 2 + pitch / 2;
+      const oy = (top + bottom) / 2 - (best.rows * pitch) / 2 + pitch / 2;
+      const lit = new Set<string>();
+      best.ls.forEach((line, li) => {
+        [...line].forEach((ch, ci) => {
+          glyph(ch).forEach((row, gy) => {
+            for (let gx = 0; gx < GW; gx++) {
+              if (row[gx] === "1") lit.add(`${ci * (GW + 1) + gx},${li * (GH + LINE_GAP) + gy}`);
+            }
+          });
+        });
+      });
+      const c0 = -Math.ceil(ox / pitch);
+      const r0 = -Math.ceil(oy / pitch);
+      dots = [];
+      for (let gy = r0; oy + gy * pitch < h + pitch; gy++) {
+        for (let gx = c0; ox + gx * pitch < w + pitch; gx++) {
+          dots.push({ x: ox + gx * pitch, y: oy + gy * pitch, on: lit.has(`${gx},${gy}`) });
+        }
+      }
     };
 
     const draw = () => {
       const target = hovering || activeRef.current ? 1 : 0;
-      p += (target - p) * 0.09;
+      p += (target - p) * 0.1;
       if (activeRef.current && !hovering) {
         origin.x = w / 2;
         origin.y = h / 2;
@@ -78,25 +157,24 @@ export function DotMatrix({ label, active = false }: { label: string; active?: b
       ctx.clearRect(0, 0, w, h);
       if (p > 0.004) {
         const reach = p * Math.hypot(w, h) * 1.05;
-        ctx.fillStyle = `rgba(11,17,25,${0.62 * Math.min(1, p * 1.4)})`;
+        ctx.fillStyle = `rgba(11,17,25,${0.74 * Math.min(1, p * 1.4)})`;
         ctx.fillRect(0, 0, w, h);
-        for (let r = 0; r < rows; r++) {
-          for (let c = 0; c < cols; c++) {
-            const x = c * GAP + GAP / 2 + (w - cols * GAP) / 2;
-            const y = r * GAP + GAP / 2 + (h - rows * GAP) / 2;
-            const d = Math.hypot(x - origin.x, y - origin.y);
-            if (d > reach) continue;
-            const on = mask[r * cols + c] === 1;
-            const edge = reach - d < 28;
-            if (on) {
-              ctx.fillStyle = edge ? "#F5F8FA" : "#F4609D";
-              ctx.beginPath();
-              ctx.arc(x, y, 2.1, 0, Math.PI * 2);
-              ctx.fill();
-            } else {
-              ctx.fillStyle = edge ? "rgba(21,149,208,0.75)" : "rgba(245,248,250,0.09)";
-              ctx.fillRect(x - 0.9, y - 0.9, 1.8, 1.8);
-            }
+        const litR = pitch * 0.4;
+        const offR = Math.max(0.8, pitch * 0.11);
+        for (const d of dots) {
+          const dist = Math.hypot(d.x - origin.x, d.y - origin.y);
+          if (dist > reach) continue;
+          const edge = reach - dist < pitch * 2.5;
+          if (d.on) {
+            ctx.fillStyle = edge ? "#F5F8FA" : "#F4609D";
+            ctx.beginPath();
+            ctx.arc(d.x, d.y, litR, 0, Math.PI * 2);
+            ctx.fill();
+          } else {
+            ctx.fillStyle = edge ? "rgba(21,149,208,0.8)" : "rgba(245,248,250,0.1)";
+            ctx.beginPath();
+            ctx.arc(d.x, d.y, offR, 0, Math.PI * 2);
+            ctx.fill();
           }
         }
       }
@@ -115,6 +193,7 @@ export function DotMatrix({ label, active = false }: { label: string; active?: b
     };
     const enter = (e: PointerEvent) => {
       if (e.pointerType !== "mouse") return;
+      build(); // re-measure: the text it avoids may have changed size
       local(e);
       hovering = true;
       wake();
@@ -130,6 +209,8 @@ export function DotMatrix({ label, active = false }: { label: string; active?: b
     const ro = new ResizeObserver(build);
     ro.observe(canvas);
     build();
+    // Titles change height once web fonts load; measure again then.
+    document.fonts?.ready.then(build);
     host.addEventListener("pointerenter", enter);
     host.addEventListener("pointermove", move);
     host.addEventListener("pointerleave", leave);
@@ -141,7 +222,7 @@ export function DotMatrix({ label, active = false }: { label: string; active?: b
       host.removeEventListener("pointermove", move);
       host.removeEventListener("pointerleave", leave);
     };
-  }, [label]);
+  }, [label, bandTop, bandBottom]);
 
   return <canvas ref={ref} aria-hidden className="pointer-events-none absolute inset-0 size-full" />;
 }

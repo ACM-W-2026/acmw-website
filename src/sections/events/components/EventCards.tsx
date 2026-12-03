@@ -181,7 +181,7 @@ function EventCard({ event, open }: { event: EventRecord; open: boolean }) {
     <li data-dm-host className={`flex flex-col ${cardShell}`}>
       <div className="relative aspect-[4/3] overflow-hidden">
         <ArtMedia event={event} />
-        <span className="absolute top-4 right-4 z-10 rounded-full bg-(--ev-bg)/75 backdrop-blur-sm">
+        <span data-dm-avoid="top" className="absolute top-4 right-4 z-10 rounded-full bg-(--ev-bg)/75 backdrop-blur-sm">
           <StatusChip status={event.status} />
         </span>
       </div>

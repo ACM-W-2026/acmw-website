@@ -140,13 +140,13 @@ function Panel({ item, pulling }: { item: Extract<ReelItem, { event: EventRecord
         <ThreadArt seed={e.slug} kind={e.kind} className="absolute inset-0 transition-transform duration-700 group-hover:scale-[1.04]" />
         <DotMatrix label={matrixLabel(e)} active={pulling} />
         <div className="absolute inset-0 flex flex-col justify-between bg-linear-to-t from-[#0b1119] via-[#0b1119]/20 to-transparent p-6 sm:p-8">
-          <div className="flex items-center justify-between gap-3 pt-6">
+          <div data-dm-avoid="top" className="flex items-center justify-between gap-3 pt-6">
             <span className="rounded-full bg-[#0b1119]/70 backdrop-blur-sm">
               <StatusChip status={e.status} />
             </span>
             <span className="ev-mono text-[0.7rem] tracking-[0.14em] text-(--ev-muted) uppercase">{KIND_LABEL[e.kind]}</span>
           </div>
-          <div className="pb-6">
+          <div data-dm-avoid="bottom" className="pb-6">
             <p className="ev-mono text-[0.75rem] tracking-[0.12em] text-(--ev-pink-soft) uppercase">{formatEventDate(e)}</p>
             <h3 className="ev-display mt-2 text-[clamp(2rem,3.4vw,2.9rem)] leading-[0.95] transition-colors group-hover:text-(--ev-accent)">{e.title}</h3>
             <p className="ev-mono mt-4 inline-flex items-center gap-2 text-[0.72rem] tracking-[0.14em] uppercase">
@@ -171,10 +171,10 @@ function NextPanel({ pulling }: { pulling: boolean }) {
         <ThreadArt seed="next-knot" kind="next" className="absolute inset-0 opacity-70" />
         <DotMatrix label={"SOON"} active={pulling} />
         <div className="absolute inset-0 flex flex-col justify-between bg-linear-to-t from-[#0b1119] via-[#0b1119]/30 to-transparent p-6 sm:p-8">
-          <span className="pt-6">
+          <span data-dm-avoid="top" className="pt-6">
             <StatusChip status="upcoming" />
           </span>
-          <div className="pb-6">
+          <div data-dm-avoid="bottom" className="pb-6">
             <p className="ev-mono text-[0.75rem] tracking-[0.12em] text-(--ev-faint) uppercase">Not announced yet</p>
             <h3 className="ev-display mt-2 text-[clamp(2rem,3.4vw,2.9rem)] leading-[0.95] italic">What’s next?</h3>
             <p className="ev-mono mt-4 text-[0.72rem] tracking-[0.14em] text-(--ev-muted) uppercase">How to hear first →</p>
