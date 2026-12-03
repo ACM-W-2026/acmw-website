@@ -2361,6 +2361,7 @@ export const ObsidianExhibit = forwardRef<ObsidianExhibitHandle, ObsidianExhibit
     const centralCleavageSeamRef = useRef<HTMLDivElement>(null);
 
     const animTimeline = useRef<gsap.core.Timeline | null>(null);
+    const entranceDelayRef = useRef<gsap.core.Tween | null>(null);
     const liveProgressRef = useRef<number>(prefersReducedMotion ? 1 : (controlledProgress ?? 0));
     const wakeFlameRef = useRef<(() => void) | null>(null);
     const lastMetricsTimeRef = useRef<number>(0);
@@ -2959,30 +2960,30 @@ export const ObsidianExhibit = forwardRef<ObsidianExhibitHandle, ObsidianExhibit
         tl.to(rightUpperRod, { scaleY: 1.0, opacity: 0.75, duration: 0.76, ease: "power3.inOut" }, 2.16);
         tl.to(rightLowerRod, { scaleY: 1.0, opacity: 0.75, duration: 0.76, ease: "power3.inOut" }, 2.16);
 
-        // Pioneer-Unique ClipPath Slab Emergence
+        // Pioneer-Unique ClipPath Slab Emergence (overlapped with disassembly so card appears smoothly mid-transform)
         tl.fromTo(
           sheet,
           { clipPath: profile.clipFrom, opacity: 0 },
-          { clipPath: profile.clipTo, opacity: 1, duration: 0.76, ease: "power3.inOut" },
-          2.24
+          { clipPath: profile.clipTo, opacity: 1, duration: 0.68, ease: "power3.inOut" },
+          1.88
         );
-        tl.to(sideRails, { scaleY: 1.0, opacity: 1, duration: 0.64, ease: "power3.out" }, 2.30);
-        tl.to(monument, { rotateY: 0, rotateX: 0, rotateZ: 0, duration: 0.76, ease: "power3.out" }, 2.24);
+        tl.to(sideRails, { scaleY: 1.0, opacity: 1, duration: 0.58, ease: "power3.out" }, 1.94);
+        tl.to(monument, { rotateY: 0, rotateX: 0, rotateZ: 0, duration: 0.68, ease: "power3.out" }, 1.88);
 
         // Disassembled artifact shells dissolve smoothly into the frame once codex locks open
         tl.to(
           [upperAssembly, lowerAssembly, hub, leftShell, rightShell, rocketRoot],
-          { opacity: 0, duration: 0.45, ease: "power2.out" },
-          2.48
+          { opacity: 0, duration: 0.42, ease: "power2.out" },
+          2.14
         );
 
-        // BEAT 4 (2.82s -> 3.45s): Editorial Typography & Archival Bloom
+        // BEAT 4 (2.18s -> 2.74s): Editorial Typography & Archival Bloom
         tl.to(
           content,
-          { opacity: 1, y: 0, duration: 0.55, ease: "power2.out" },
-          2.82
+          { opacity: 1, y: 0, duration: 0.54, ease: "power2.out" },
+          2.18
         );
-        tl.set({}, {}, 3.45);
+        tl.set({}, {}, 2.85);
       } else {
         // =====================================================================
         // STANDARD FOLIO POD UNROLLING (Ada Lovelace, Grace Hopper, etc.)
@@ -3128,6 +3129,8 @@ export const ObsidianExhibit = forwardRef<ObsidianExhibitHandle, ObsidianExhibit
       monument.classList.remove("obsidian-closed-init");
 
       return () => {
+        entranceDelayRef.current?.kill();
+        entranceDelayRef.current = null;
         tl.kill();
       };
     }, [milestone, variant, prefersReducedMotion, onStateChange, Math.round(compactFactor * 20)]);
@@ -3150,11 +3153,17 @@ export const ObsidianExhibit = forwardRef<ObsidianExhibitHandle, ObsidianExhibit
     // Imperative API
     useImperativeHandle(ref, () => ({
       playEntrance: () => {
-        if (animTimeline.current) {
-          animTimeline.current.timeScale(1).play(0);
-        }
+        entranceDelayRef.current?.kill();
+        entranceDelayRef.current = gsap.delayedCall(0.12, () => {
+          entranceDelayRef.current = null;
+          if (animTimeline.current) {
+            animTimeline.current.timeScale(2.9).play(0);
+          }
+        });
       },
       playExit: () => {
+        entranceDelayRef.current?.kill();
+        entranceDelayRef.current = null;
         const tl = animTimeline.current;
         if (!tl) return;
         if (tl.progress() > 0) {
@@ -3168,14 +3177,20 @@ export const ObsidianExhibit = forwardRef<ObsidianExhibitHandle, ObsidianExhibit
         }
       },
       setProgress: (p: number) => {
+        entranceDelayRef.current?.kill();
+        entranceDelayRef.current = null;
         liveProgressRef.current = p;
         syncMonumentStateAttributes(monumentWrapperRef.current, p);
+        onProgressChangeRef.current?.(p);
         if (p > 0.05) wakeFlameRef.current?.();
         if (animTimeline.current) animTimeline.current.pause().progress(p, true);
       },
       reset: () => {
+        entranceDelayRef.current?.kill();
+        entranceDelayRef.current = null;
         liveProgressRef.current = 0;
         syncMonumentStateAttributes(monumentWrapperRef.current, 0);
+        onProgressChangeRef.current?.(0);
         if (animTimeline.current) animTimeline.current.pause(0);
       },
     }));

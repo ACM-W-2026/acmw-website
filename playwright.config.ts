@@ -1,5 +1,9 @@
 import { defineConfig, devices } from "@playwright/test";
 
+const explicitBaseUrl = process.env.PLAYWRIGHT_BASE_URL;
+const e2ePort = Number(process.env.PLAYWRIGHT_PORT || 3100);
+const baseURL = explicitBaseUrl || `http://127.0.0.1:${e2ePort}`;
+
 export default defineConfig({
   testDir: "./tests/website/e2e",
   fullyParallel: false,
@@ -8,7 +12,7 @@ export default defineConfig({
   workers: 1,
   reporter: "list",
   use: {
-    baseURL: process.env.PLAYWRIGHT_BASE_URL || "http://127.0.0.1:3000",
+    baseURL,
     trace: "on-first-retry",
   },
   projects: [
@@ -17,10 +21,22 @@ export default defineConfig({
       use: { ...devices["Desktop Chrome"] },
     },
   ],
-  webServer: {
-    command: "npm run start",
-    url: "http://127.0.0.1:3000",
-    reuseExistingServer: !process.env.CI,
-    timeout: 120000,
-  },
+  webServer: explicitBaseUrl
+    ? {
+        command: "npm run start",
+        url: explicitBaseUrl,
+        reuseExistingServer: true,
+        timeout: 120000,
+      }
+    : {
+        command: "npm run start",
+        url: baseURL,
+        env: {
+          ...process.env,
+          PORT: String(e2ePort),
+        },
+        // Never reuse an external/stale server so E2E always runs against the fresh build.
+        reuseExistingServer: false,
+        timeout: 120000,
+      },
 });

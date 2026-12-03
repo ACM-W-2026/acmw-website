@@ -1,12 +1,14 @@
 "use client";
 
 import React, { useRef, useState, useEffect, useLayoutEffect, useMemo } from "react";
+import Image from "next/image";
 import gsap from "gsap";
 import { MotionPathPlugin } from "gsap/MotionPathPlugin";
 import { useGSAP } from "@gsap/react";
 import { APPROVED_HISTORICAL_MILESTONES } from "../../data/historicalMilestones";
 import {
-  buildCameraDwellMap,
+  buildJourneyChapterPlan,
+  type JourneyChapterStop,
   type JourneyProgressMapPoint,
   type JourneyProgressRegistry,
 } from "../../state/journeyScroll";
@@ -29,8 +31,6 @@ interface ThreadTimelineProps {
   onForkReached?: () => void;
   journeyProgressRef: React.MutableRefObject<JourneyProgressRegistry>;
   historyProgressRef?: React.MutableRefObject<number>;
-  onSkipToFork?: () => void;
-  onSkipToHome?: () => void;
 }
 
 interface MilestoneGeometry {
@@ -66,8 +66,8 @@ const TRUNK_START_PROGRESS = 0.048;
 const TRUNK_PROGRESS_SPAN = 1 - TRUNK_START_PROGRESS;
 const WORLD_STAGE_HEIGHT = 11200;
 const RESPONSIVE_WORLD_STAGE_HEIGHT = 10400;
-const TIMELINE_STAGE_HEIGHT = 21600;
-const RESPONSIVE_TIMELINE_STAGE_HEIGHT = 16800;
+const TIMELINE_STAGE_HEIGHT = 16000;
+const RESPONSIVE_TIMELINE_STAGE_HEIGHT = 14800;
 const DESKTOP_VIEWBOX_HEIGHT = 10980.3922;
 const RESPONSIVE_VIEWBOX_HEIGHT = 11269.6;
 const RESPONSIVE_MILESTONE_ANCHORS = [1250, 2900, 4550, 6200, 7850, 9500];
@@ -258,6 +258,32 @@ function sampleCenterline(
   return samples;
 }
 
+function interpolateCenterlineAtY(
+  samples: CenterlineSample[],
+  targetY: number
+): { progress: number; x: number; y: number } | null {
+  if (samples.length === 0) return null;
+  if (targetY <= samples[0].y) return samples[0];
+  const last = samples[samples.length - 1];
+  if (targetY >= last.y) return last;
+  let lo = 0;
+  let hi = samples.length - 1;
+  while (hi - lo > 1) {
+    const mid = (lo + hi) >> 1;
+    if (samples[mid].y < targetY) lo = mid;
+    else hi = mid;
+  }
+  const a = samples[lo];
+  const b = samples[hi];
+  const dy = b.y - a.y;
+  const t = dy <= 0 ? 0 : (targetY - a.y) / dy;
+  return {
+    progress: a.progress + (b.progress - a.progress) * t,
+    x: a.x + (b.x - a.x) * t,
+    y: a.y + (b.y - a.y) * t,
+  };
+}
+
 const PARTICLE_COLORS = [
   "#F5F8FA",
   "#1595D0",
@@ -268,11 +294,7 @@ const PARTICLE_COLORS = [
 
 function getExhibitionGeometry(
   base: MilestoneGeometry,
-  viewportWidth: number,
-  _viewportHeight: number,
-  _pathLength: number,
-  _anchorProgress: number,
-  _formationLeadUnits: number
+  viewportWidth: number
 ): MilestoneGeometry {
   const panelWidthCss = Math.min(1260, Math.max(960, viewportWidth * 0.90));
   const panelHeightCss = Math.min(540, Math.max(440, viewportWidth * 0.36));
@@ -294,11 +316,10 @@ function getExhibitionGeometry(
   // Terminate right connector gracefully inside the Right Wing exhibit cavity so closed artifacts connect seamlessly
   const entryX = typoX + Math.round(typoWidth * 0.28);
 
-  // Terminate outer curved branch cleanly at left card dock edge (typoX, anchorY); innerConnector
-  // bridges to closed artifact center and smoothly erases back to typoX during card transformation.
-  const connectorD = `M 500 ${anchorY - 36} C 500 ${anchorY - 6}, ${Math.round(500 + (typoX - 500) * 0.45)} ${anchorY + 12}, ${typoX} ${anchorY}`;
+  // Emerge both left and right branches cleanly from the exact anchor center (500, anchorY) so dot, branches, and spark coincide.
+  const connectorD = `M 500 ${anchorY} C ${Math.round(500 + (typoX - 500) * 0.45)} ${anchorY + 8}, ${Math.round(500 + (typoX - 500) * 0.72)} ${anchorY + 4}, ${typoX} ${anchorY}`;
   const innerConnectorD = `M ${typoX} ${anchorY} L ${entryX} ${anchorY}`;
-  const leftConnectorD = `M 500 ${anchorY - 36} C 500 ${anchorY - 6}, 476 ${anchorY + 14}, ${cutoutTargetX} ${anchorY}`;
+  const leftConnectorD = `M 500 ${anchorY} C 476 ${anchorY + 8}, ${Math.round(500 + (cutoutTargetX - 500) * 0.65)} ${anchorY + 4}, ${cutoutTargetX} ${anchorY}`;
   const frameTraceD = getRightCardPerimeterPath(typoX, cardY, typoWidth, cardHeight, entryY);
   return {
     ...base,
@@ -365,8 +386,6 @@ export const ThreadTimeline: React.FC<ThreadTimelineProps> = ({
   onForkReached,
   journeyProgressRef,
   historyProgressRef,
-  onSkipToFork,
-  onSkipToHome,
 }) => {
   const localHistoryProgressRef = useRef(0);
   const effectiveHistoryProgressRef = historyProgressRef ?? localHistoryProgressRef;
@@ -401,6 +420,8 @@ export const ThreadTimeline: React.FC<ThreadTimelineProps> = ({
   const leftConnectorRefs = useRef<Record<string, SVGPathElement | null>>({});
   const exhibitProgressRef = useRef<Record<string, number>>({});
   const milestoneRefs = useRef<Record<string, HTMLElement | null>>({});
+  const stationGroupRefs = useRef<Record<string, SVGGElement | null>>({});
+  const stationDisplacementRef = useRef<Record<string, number>>({});
   const mobileMilestoneRefs = useRef<Record<string, HTMLElement | null>>({});
   const frameTraceRefs = useRef<Record<string, SVGPathElement | null>>({});
   const responsiveFrameTraceRefs = useRef<Record<string, SVGPathElement | null>>({});
@@ -414,6 +435,7 @@ export const ThreadTimeline: React.FC<ThreadTimelineProps> = ({
 
   const handleExhibitProgress = (mId: string, prog: number) => {
     exhibitProgressRef.current[mId] = prog;
+    journeyProgressRef.current.onExhibitProgress?.(mId, prog);
     const inner = innerConnectorRefs.current[mId];
     if (!inner || !revealedStationsRef.current[mId] || prefersReducedMotion) return;
     // Erase the inner stub from artifact tip back to the card dock (prog: 0.04 -> 0.24)
@@ -423,17 +445,6 @@ export const ThreadTimeline: React.FC<ThreadTimelineProps> = ({
     inner.style.strokeDasharray = `${len}`;
     inner.style.strokeDashoffset = `${len * eraseFrac}`;
     inner.style.opacity = `${(0.98 * (1 - eraseFrac)).toFixed(3)}`;
-  };
-
-  const _handleScrollToggle = (milestoneId: string, isOpen: boolean) => {
-    const frame = frameTraceRefs.current[milestoneId];
-    if (frame) {
-      gsap.to(frame, {
-        strokeOpacity: isOpen ? 0.25 : 0,
-        duration: 0.35,
-        ease: "power2.inOut",
-      });
-    }
   };
 
   const [prefersReducedMotion, setPrefersReducedMotion] = useState(false);
@@ -620,9 +631,12 @@ export const ThreadTimeline: React.FC<ThreadTimelineProps> = ({
   // Map native document scroll smoothly into camera world Y + timeline progress,
   // giving the opening SSN ACM-W birth and all 6 pioneer encounters temporary dwell
   // windows while keeping trunk, branches, cutouts, and cards locked as one unit.
-  const historyProgressMap = useMemo<JourneyProgressMapPoint[] | null>(() => {
+  const { historyProgressMap, historyChapters } = useMemo<{
+    historyProgressMap: JourneyProgressMapPoint[] | null;
+    historyChapters: JourneyChapterStop[] | null;
+  }>(() => {
     if (!pathMetrics || pathMetrics.pathLength <= 0) {
-      return null;
+      return { historyProgressMap: null, historyChapters: null };
     }
     if (isResponsiveComposition) {
       const worldScrollRange = Math.max(
@@ -642,18 +656,21 @@ export const ThreadTimeline: React.FC<ThreadTimelineProps> = ({
         Math.max(minCenter, viewportSize.height * 0.34)
       );
 
-      return buildCameraDwellMap({
+      const plan = buildJourneyChapterPlan({
         worldScrollRangePx: worldScrollRange,
         targetCenterPx: targetCenter,
         trunkStartProgress: TRUNK_START_PROGRESS,
         openingDwellFraction: 0.032,
-        stationDwellFraction: 0.046,
-        stationDriftPx: 148,
+        stationDwellFraction: 0.002,
+        stationDriftPx: 0,
         stations: APPROVED_HISTORICAL_MILESTONES.map((milestone, index) => ({
+          id: milestone.id,
+          label: milestone.person,
           anchorWorldPx: RESPONSIVE_MILESTONE_ANCHORS[index] * stageScale,
           anchorTimelineProgress: pathMetrics.anchorProgresses[milestone.id] ?? 0,
         })),
       });
+      return { historyProgressMap: plan.points, historyChapters: plan.chapters };
     }
 
     const worldScrollRange = Math.max(1, WORLD_STAGE_HEIGHT - viewportSize.height);
@@ -679,21 +696,24 @@ export const ThreadTimeline: React.FC<ThreadTimelineProps> = ({
             )
           );
 
-    return buildCameraDwellMap({
+    const plan = buildJourneyChapterPlan({
       worldScrollRangePx: worldScrollRange,
       targetCenterPx: targetCenter,
       trunkStartProgress: TRUNK_START_PROGRESS,
       openingDwellFraction: 0.028,
-      stationDwellFraction: 0.056,
-      stationDriftPx: 184,
+      stationDwellFraction: 0.002,
+      stationDriftPx: 0,
       stations: APPROVED_HISTORICAL_MILESTONES.map((milestone) => {
         const base = MILESTONE_GEOMETRIES[milestone.id];
         return {
+          id: milestone.id,
+          label: milestone.person,
           anchorWorldPx: (base?.anchorY ?? 0) * TIMELINE_SVG_SCALE,
           anchorTimelineProgress: pathMetrics.anchorProgresses[milestone.id] ?? 0,
         };
       }),
     });
+    return { historyProgressMap: plan.points, historyChapters: plan.chapters };
   }, [
     isResponsiveComposition,
     pathMetrics,
@@ -704,95 +724,91 @@ export const ThreadTimeline: React.FC<ThreadTimelineProps> = ({
     measuredStationHalfPx,
   ]);
 
-  const milestoneGeometries: Record<string, MilestoneGeometry> =
-    isResponsiveComposition
-      ? Object.fromEntries(
-          APPROVED_HISTORICAL_MILESTONES.map((milestone, index) => {
-            const base = MILESTONE_GEOMETRIES[milestone.id];
-            const anchorY = RESPONSIVE_MILESTONE_ANCHORS[index];
-            const isLeft = index % 2 === 0;
-
-            let cardWidth: number;
-            let cardHeight: number;
-            let cardX: number;
-            let entryX: number;
-            let connectorD: string;
-            let frameTraceD: string;
-
-            if (viewportSize.width < 640) {
-              // Mobile phones (<640px): cards alternate on either side of the center thread
-              const edgeMargin = Math.max(8, Math.min(14, responsiveStageWidth * 0.025));
-              const connectorGap = Math.max(10, Math.min(16, responsiveStageWidth * 0.03));
-              const availableHalf = centerRailX - edgeMargin - connectorGap;
-              cardWidth = Math.max(140, Math.floor(availableHalf));
-              cardHeight = 320;
-
-              if (isLeft) {
-                cardX = Math.floor(centerRailX - connectorGap - cardWidth);
-                entryX = cardX + cardWidth;
-                connectorD = `M ${centerRailX} ${anchorY} C ${centerRailX - 4} ${anchorY}, ${entryX + 4} ${anchorY}, ${entryX} ${anchorY}`;
-                frameTraceD = getLeftCardPerimeterPath(0, 0, cardWidth, cardHeight, cardHeight / 2);
-              } else {
-                cardX = Math.floor(centerRailX + connectorGap);
-                entryX = cardX;
-                connectorD = `M ${centerRailX} ${anchorY} C ${centerRailX + 4} ${anchorY}, ${entryX - 4} ${anchorY}, ${entryX} ${anchorY}`;
-                frameTraceD = getRightCardPerimeterPath(0, 0, cardWidth, cardHeight, cardHeight / 2);
-              }
-            } else {
-              // Tablets and medium viewports (640px to 1199px)
-              const connectorGap = 24;
-              cardWidth = Math.min(420, Math.max(260, centerRailX - 48));
-              cardHeight = 340;
-
-              if (isLeft) {
-                cardX = Math.floor(centerRailX - connectorGap - cardWidth);
-                entryX = cardX + cardWidth;
-                connectorD = `M ${centerRailX} ${anchorY} C ${centerRailX - 8} ${anchorY}, ${entryX + 8} ${anchorY}, ${entryX} ${anchorY}`;
-                frameTraceD = getLeftCardPerimeterPath(0, 0, cardWidth, cardHeight, cardHeight / 2);
-              } else {
-                cardX = Math.floor(centerRailX + connectorGap);
-                entryX = cardX;
-                connectorD = `M ${centerRailX} ${anchorY} C ${centerRailX + 8} ${anchorY}, ${entryX - 8} ${anchorY}, ${entryX} ${anchorY}`;
-                frameTraceD = getRightCardPerimeterPath(0, 0, cardWidth, cardHeight, cardHeight / 2);
-              }
-            }
-
-            return [
-              milestone.id,
-              {
-                ...base,
-                anchorY,
-                cardX,
-                cardY: anchorY - cardHeight / 2,
-                cardWidth,
-                cardHeight,
-                entryX,
-                entryY: anchorY,
-                connectorD,
-                frameTraceD,
-                isLeft,
-              },
-            ];
-          })
-        ) as Record<string, MilestoneGeometry>
-      : isExhibitionViewport
+  const milestoneGeometries: Record<string, MilestoneGeometry> = useMemo(
+    () =>
+      isResponsiveComposition
         ? Object.fromEntries(
-            APPROVED_HISTORICAL_MILESTONES.map((milestone) => {
+            APPROVED_HISTORICAL_MILESTONES.map((milestone, index) => {
               const base = MILESTONE_GEOMETRIES[milestone.id];
+              const anchorY = RESPONSIVE_MILESTONE_ANCHORS[index];
+              const isLeft = index % 2 === 0;
+
+              let cardWidth: number;
+              let cardHeight: number;
+              let cardX: number;
+              let entryX: number;
+              let connectorD: string;
+              let frameTraceD: string;
+
+              if (viewportSize.width < 640) {
+                // Mobile phones (<640px): cards alternate on either side of the center thread
+                const edgeMargin = Math.max(8, Math.min(14, responsiveStageWidth * 0.025));
+                const connectorGap = Math.max(10, Math.min(16, responsiveStageWidth * 0.03));
+                const availableHalf = centerRailX - edgeMargin - connectorGap;
+                cardWidth = Math.max(140, Math.floor(availableHalf));
+                cardHeight = 320;
+
+                if (isLeft) {
+                  cardX = Math.floor(centerRailX - connectorGap - cardWidth);
+                  entryX = cardX + cardWidth;
+                  connectorD = `M ${centerRailX} ${anchorY} C ${centerRailX - 4} ${anchorY}, ${entryX + 4} ${anchorY}, ${entryX} ${anchorY}`;
+                  frameTraceD = getLeftCardPerimeterPath(0, 0, cardWidth, cardHeight, cardHeight / 2);
+                } else {
+                  cardX = Math.floor(centerRailX + connectorGap);
+                  entryX = cardX;
+                  connectorD = `M ${centerRailX} ${anchorY} C ${centerRailX + 4} ${anchorY}, ${entryX - 4} ${anchorY}, ${entryX} ${anchorY}`;
+                  frameTraceD = getRightCardPerimeterPath(0, 0, cardWidth, cardHeight, cardHeight / 2);
+                }
+              } else {
+                // Tablets and medium viewports (640px to 1199px)
+                const connectorGap = 24;
+                cardWidth = Math.min(420, Math.max(260, centerRailX - 48));
+                cardHeight = 340;
+
+                if (isLeft) {
+                  cardX = Math.floor(centerRailX - connectorGap - cardWidth);
+                  entryX = cardX + cardWidth;
+                  connectorD = `M ${centerRailX} ${anchorY} C ${centerRailX - 8} ${anchorY}, ${entryX + 8} ${anchorY}, ${entryX} ${anchorY}`;
+                  frameTraceD = getLeftCardPerimeterPath(0, 0, cardWidth, cardHeight, cardHeight / 2);
+                } else {
+                  cardX = Math.floor(centerRailX + connectorGap);
+                  entryX = cardX;
+                  connectorD = `M ${centerRailX} ${anchorY} C ${centerRailX + 8} ${anchorY}, ${entryX - 8} ${anchorY}, ${entryX} ${anchorY}`;
+                  frameTraceD = getRightCardPerimeterPath(0, 0, cardWidth, cardHeight, cardHeight / 2);
+                }
+              }
+
               return [
                 milestone.id,
-                getExhibitionGeometry(
-                  base,
-                  viewportSize.width,
-                  viewportSize.height,
-                  pathMetrics?.pathLength ?? 0,
-                  pathMetrics?.anchorProgresses[milestone.id] ?? 0,
-                  exhibitionFormationLeadUnits
-                ),
+                {
+                  ...base,
+                  anchorY,
+                  cardX,
+                  cardY: anchorY - cardHeight / 2,
+                  cardWidth,
+                  cardHeight,
+                  entryX,
+                  entryY: anchorY,
+                  connectorD,
+                  frameTraceD,
+                  isLeft,
+                },
               ];
             })
-          ) as Record<string, MilestoneGeometry>
-        : MILESTONE_GEOMETRIES;
+          )
+        : isExhibitionViewport
+          ? Object.fromEntries(
+              APPROVED_HISTORICAL_MILESTONES.map((milestone) => {
+                const base = MILESTONE_GEOMETRIES[milestone.id];
+                return [
+                  milestone.id,
+                  getExhibitionGeometry(base, viewportSize.width),
+                ];
+              })
+            )
+          : MILESTONE_GEOMETRIES,
+    [isResponsiveComposition, isExhibitionViewport, viewportSize.width, responsiveStageWidth, centerRailX]
+  );
 
   useLayoutEffect(() => {
     const path = pathRef.current;
@@ -810,7 +826,7 @@ export const ThreadTimeline: React.FC<ThreadTimelineProps> = ({
     const particles = sampleTemporalParticles(path, 24, pathLength);
     const centerlineSamples = sampleCenterline(path, pathLength, 200);
     setPathMetrics({ pathLength, anchorProgresses, particles, centerlineSamples, anchorYs });
-  }, [parentPathD, viewportSize.width]);
+  }, [parentPathD, viewportSize.width, milestoneGeometries]);
 
   useEffect(() => {
     const mq = window.matchMedia("(prefers-reduced-motion: reduce)");
@@ -825,7 +841,7 @@ export const ThreadTimeline: React.FC<ThreadTimelineProps> = ({
     const first = APPROVED_HISTORICAL_MILESTONES[0];
     const url = first?.cutoutUrl || first?.silhouetteUrl;
     if (url && typeof window !== "undefined") {
-      const img = new Image();
+      const img = new window.Image();
       img.src = url;
     }
   }, []);
@@ -1377,17 +1393,19 @@ export const ThreadTimeline: React.FC<ThreadTimelineProps> = ({
       if (!geo) return;
       const totalLen = pathMetrics?.pathLength || 10500;
       const anchorP = pathMetrics?.anchorProgresses?.[mId] ?? geo.anchorY / WORLD_STAGE_HEIGHT;
+      const dropFrac = (stationDisplacementRef.current[mId] ?? 0) / totalLen;
+      const effectiveAnchorP = Math.min(1, anchorP + dropFrac);
       const leadP = (isExhibitionViewport ? exhibitionFormationLeadUnits : responsiveFormationLeadUnits) / totalLen;
-      const approachP = Math.max(0, anchorP - leadP);
+      const approachP = Math.max(0, effectiveAnchorP - leadP);
       const trunkProgress = Math.max(0, (progress - TRUNK_START_PROGRESS) / TRUNK_PROGRESS_SPAN);
 
       const revealThreshold = isExhibitionViewport
-        ? Math.max(0, anchorP - leadP * 0.55)
+        ? Math.max(0, effectiveAnchorP - leadP * 0.55)
         : approachP + leadP * 0.42;
 
       if (trunkProgress >= revealThreshold) {
         if (!revealedStationsRef.current[mId]) {
-          const passedWellPast = trunkProgress > anchorP + leadP * 1.15;
+          const passedWellPast = trunkProgress > effectiveAnchorP + leadP * 1.15;
           setStationRevealed(mId, true, passedWellPast);
         }
       } else {
@@ -1402,23 +1420,26 @@ export const ThreadTimeline: React.FC<ThreadTimelineProps> = ({
         return;
       }
 
-      const enterThreshold = isExhibitionViewport ? (anchorP - leadP * 0.36) : (approachP + leadP * 0.40);
-      const exitThreshold = isExhibitionViewport ? (anchorP + leadP * 1.45) : Math.min(1, anchorP + leadP * 0.95);
-      const isInside = trunkProgress >= enterThreshold && trunkProgress <= exitThreshold;
-      const wasActive = !!stationActivatedRef.current[mId];
+      const chapterStop = historyChapters?.find((ch) => ch.id === mId);
+      const baseFocusStart = chapterStop?.timelineFocusStart ?? (TRUNK_START_PROGRESS + anchorP * TRUNK_PROGRESS_SPAN - 0.004);
+      const focusStart = Math.min(1, baseFocusStart + dropFrac * TRUNK_PROGRESS_SPAN);
+      const exhibitionExit = TRUNK_START_PROGRESS + Math.min(1, effectiveAnchorP + leadP * 1.65) * TRUNK_PROGRESS_SPAN;
 
       if (isExhibitionViewport) {
-        // Trigger self-completing 4-beat disassembly once in the focus window so
-        // cards always finish unfolding cleanly even if the user stops scrolling.
-        if (isInside && !wasActive) {
+        const isInsidePin = progress >= focusStart - 0.012 && progress <= exhibitionExit;
+        if (isInsidePin && !stationActivatedRef.current[mId]) {
           stationActivatedRef.current[mId] = true;
           scrollRefs.current[mId]?.playEntrance();
-        } else if (!isInside && wasActive) {
+        } else if (!isInsidePin && stationActivatedRef.current[mId]) {
           stationActivatedRef.current[mId] = false;
           scrollRefs.current[mId]?.playExit();
         }
         return;
       }
+
+      const enterThreshold = approachP + leadP * 0.40;
+      const exitThreshold = Math.min(1, anchorP + leadP * 0.95);
+      const isInside = trunkProgress >= enterThreshold && trunkProgress <= exitThreshold;
 
       stationActivatedRef.current[mId] = isInside;
     };
@@ -1441,31 +1462,85 @@ export const ThreadTimeline: React.FC<ThreadTimelineProps> = ({
       });
     };
 
-    journeyProgressRef.current.historyMap = historyProgressMap;
-    journeyProgressRef.current.history = setHistoryProgress;
-    journeyProgressRef.current.sync?.();
+    const registry = journeyProgressRef.current;
+    registry.historyMap = historyProgressMap;
+    registry.chapters = historyChapters;
+    registry.history = setHistoryProgress;
+    registry.setStationDisplacement = (id: string, dropCssPx: number) => {
+      const clampedCss = Math.max(0, Math.min(520, dropCssPx));
+      const dropUnits = isExhibitionViewport ? clampedCss / TIMELINE_SVG_SCALE : clampedCss;
+      stationDisplacementRef.current[id] = dropUnits;
+      const geo = milestoneGeometries[id];
+      const group = stationGroupRefs.current[id];
+      const samples = pathMetrics?.centerlineSamples;
+      let tipProgress: number;
+      let tipX: number;
+      let tipY: number;
+
+      if (geo && samples && samples.length >= 2) {
+        const pt = interpolateCenterlineAtY(samples, geo.anchorY + dropUnits)!;
+        tipProgress = pt.progress;
+        tipX = pt.x;
+        tipY = pt.y;
+      } else {
+        const path = pathRef.current;
+        const totalLen = pathMetrics?.pathLength ?? (path ? path.getTotalLength() : 0);
+        if (!geo || !path || totalLen <= 0) {
+          if (group) {
+            group.style.transform =
+              dropUnits > 0.1 ? `translate3d(0, ${dropUnits.toFixed(2)}px, 0)` : "";
+          }
+          return null;
+        }
+        tipProgress = getPathProgressAtY(path, geo.anchorY + dropUnits, totalLen);
+        const pt = path.getPointAtLength(tipProgress * totalLen);
+        tipX = pt.x;
+        tipY = pt.y;
+      }
+
+      const dxUnits = dropUnits > 0.1 ? tipX - threadX : 0;
+      const dyUnits = dropUnits > 0.1 ? tipY - geo.anchorY : 0;
+      if (group) {
+        group.style.transform =
+          dropUnits > 0.1
+            ? `translate3d(${dxUnits.toFixed(2)}px, ${dyUnits.toFixed(2)}px, 0)`
+            : "";
+      }
+      return Math.min(1, TRUNK_START_PROGRESS + tipProgress * TRUNK_PROGRESS_SPAN);
+    };
+    registry.sync?.();
 
     APPROVED_HISTORICAL_MILESTONES.forEach((m) => {
       syncMilestoneExhibit(m.id, timeline.progress());
     });
 
     return () => {
-      if (journeyProgressRef.current.history === setHistoryProgress) {
-        journeyProgressRef.current.history = null;
-        journeyProgressRef.current.historyMap = null;
+      if (registry.history === setHistoryProgress) {
+        registry.history = null;
+        registry.historyMap = null;
+        registry.chapters = null;
+        registry.setStationDisplacement = null;
       }
     };
   }, [
     prefersReducedMotion,
     journeyProgressRef,
+    effectiveHistoryProgressRef,
     onForkReached,
     isExhibitionViewport,
+    isResponsiveComposition,
     viewportSize.width,
     viewportSize.height,
     exhibitionFormationLeadUnits,
     responsiveFormationLeadUnits,
+    milestoneGeometries,
+    pathMetrics?.anchorProgresses,
+    pathMetrics?.centerlineSamples,
+    pathMetrics?.pathLength,
     historyProgressMap,
+    historyChapters,
     useCanvasStrobe,
+    threadX,
   ]);
 
   const outerStageHeight = prefersReducedMotion
@@ -1487,26 +1562,6 @@ export const ThreadTimeline: React.FC<ThreadTimelineProps> = ({
     >
       {/* Sticky Camera Frame: pins during opening logo birth & per-station dwell windows */}
       <div className={prefersReducedMotion ? "relative w-full" : "sticky top-0 h-screen w-full overflow-hidden"}>
-        {/* Quick Skip Controls (Keyboard accessible) */}
-        <div className="absolute top-4 right-4 z-30 pointer-events-auto flex items-center gap-2">
-          {onSkipToFork && (
-            <button
-              onClick={onSkipToFork}
-              className="text-xs font-mono px-3.5 py-2.5 min-h-[44px] rounded-lg bg-[#0D131C]/80 border border-[#1595D0]/30 text-[#1595D0] hover:bg-[#1595D0]/10 transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-[#1595D0] focus-visible:ring-offset-2 focus-visible:ring-offset-[#0D131C]"
-            >
-              Skip to Fork →
-            </button>
-          )}
-          {onSkipToHome && (
-            <button
-              onClick={onSkipToHome}
-              className="text-xs font-mono px-3.5 py-2.5 min-h-[44px] rounded-lg bg-[#0D131C]/80 border border-[#ED247A]/30 text-[#ED247A] hover:bg-[#ED247A]/10 transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-[#ED247A] focus-visible:ring-offset-2 focus-visible:ring-offset-[#0D131C]"
-            >
-              Living Mosaic →
-            </button>
-          )}
-        </div>
-
         {/* Viewport 1: Deep-space Void Opening Copy */}
         <div className="absolute top-0 left-0 w-full h-screen flex flex-col items-center justify-start pt-48 sm:pt-56 pointer-events-none z-10">
           {/* Warm Golden Spark Header — Pure Darkness-First Atmosphere */}
@@ -1820,6 +1875,9 @@ export const ThreadTimeline: React.FC<ThreadTimelineProps> = ({
             return (
               <g
                 key={`milestone-encounter-${m.id}`}
+                ref={(el) => {
+                  stationGroupRefs.current[m.id] = el;
+                }}
                 id={`milestone-encounter-${m.id}`}
                 data-testid={`milestone-encounter-${m.id}`}
                 data-formation-lead-viewbox-units={
@@ -1972,9 +2030,11 @@ export const ThreadTimeline: React.FC<ThreadTimelineProps> = ({
                           }
                         >
                           {m.cutoutUrl || m.silhouetteUrl || m.portraitUrl ? (
-                            <img
-                              src={m.cutoutUrl || m.silhouetteUrl || m.portraitUrl}
+                            <Image
+                              src={m.cutoutUrl || m.silhouetteUrl || m.portraitUrl || ""}
                               alt={`Archival cutout of ${m.person}`}
+                              width={520}
+                              height={640}
                               className="max-h-[480px] xl:max-h-[520px] w-auto max-w-full object-contain transition-[transform,filter] duration-300 ease-out [@media(hover:hover)]:group-hover/portrait:scale-[1.04] [@media(hover:hover)]:group-hover/portrait:-translate-y-1"
                               style={{
                                 ...(portraitMaxHeightPx !== undefined
@@ -1984,6 +2044,7 @@ export const ThreadTimeline: React.FC<ThreadTimelineProps> = ({
                               }}
                               loading={m.id === "PION-01" ? "eager" : "lazy"}
                               decoding="async"
+                              unoptimized
                             />
                           ) : (
                             <div className="flex flex-col items-center justify-center p-6 text-center">
@@ -2075,12 +2136,15 @@ export const ThreadTimeline: React.FC<ThreadTimelineProps> = ({
                         <div className="relative w-20 h-20 sm:w-24 sm:h-24 flex items-center justify-center shrink-0">
                           <div className="absolute inset-0 rounded-full bg-[radial-gradient(ellipse_at_50%_50%,rgba(229,169,60,0.22),transparent_70%)] pointer-events-none" />
                           {m.cutoutUrl || m.silhouetteUrl || m.portraitUrl ? (
-                            <img
-                              src={m.cutoutUrl || m.silhouetteUrl || m.portraitUrl}
+                            <Image
+                              src={m.cutoutUrl || m.silhouetteUrl || m.portraitUrl || ""}
                               alt={`Archival cutout of ${m.person}`}
-                              className="max-h-full max-w-full object-contain transition-transform duration-300 [@media(hover:hover)]:hover:scale-105"
+                              width={96}
+                              height={96}
+                              className="max-h-full max-w-full w-auto h-auto object-contain transition-transform duration-300 [@media(hover:hover)]:hover:scale-105"
                               loading="lazy"
                               decoding="async"
+                              unoptimized
                             />
                           ) : (
                             <MilestoneThematicSymbol
@@ -2341,12 +2405,15 @@ export const ThreadTimeline: React.FC<ThreadTimelineProps> = ({
                             }}
                           />
                           {m.cutoutUrl || m.silhouetteUrl || m.portraitUrl ? (
-                            <img
-                              src={m.cutoutUrl || m.silhouetteUrl || m.portraitUrl}
+                            <Image
+                              src={m.cutoutUrl || m.silhouetteUrl || m.portraitUrl || ""}
                               alt={`Archival silhouette of ${m.person}`}
-                              className="max-h-full max-w-full object-contain"
+                              width={80}
+                              height={80}
+                              className="max-h-full max-w-full w-auto h-auto object-contain"
                               loading={m.id === "PION-01" ? "eager" : "lazy"}
                               decoding="async"
+                              unoptimized
                             />
                           ) : (
                             <MilestoneThematicSymbol
@@ -2402,12 +2469,15 @@ export const ThreadTimeline: React.FC<ThreadTimelineProps> = ({
                             }}
                           />
                           {m.cutoutUrl || m.silhouetteUrl || m.portraitUrl ? (
-                            <img
-                              src={m.cutoutUrl || m.silhouetteUrl || m.portraitUrl}
+                            <Image
+                              src={m.cutoutUrl || m.silhouetteUrl || m.portraitUrl || ""}
                               alt={`Archival silhouette of ${m.person}`}
-                              className="max-h-full max-w-full object-contain"
+                              width={80}
+                              height={80}
+                              className="max-h-full max-w-full w-auto h-auto object-contain"
                               loading={m.id === "PION-01" ? "eager" : "lazy"}
                               decoding="async"
+                              unoptimized
                             />
                           ) : (
                             <MilestoneThematicSymbol

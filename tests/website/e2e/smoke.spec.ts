@@ -333,4 +333,38 @@ test.describe("Governance, Safety & Quarantine Invariants", () => {
       expect(openMetrics.exBottom).toBeLessThanOrEqual(vp.height);
     }
   });
+
+  test("supports direct Skip to Fork, Living Mosaic navigation, and interactive atmosphere without errors", async ({
+    page,
+  }) => {
+    const errors: string[] = [];
+    page.on("pageerror", (err) => errors.push(err.message));
+
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await page.goto("/", { waitUntil: "networkidle" });
+    await page.waitForTimeout(300);
+
+    // Interactive pointermove + background pointerdown ripples should not error
+    await page.mouse.move(720, 420);
+    await page.mouse.click(240, 420);
+    await page.waitForTimeout(150);
+
+    // Direct Skip to Fork jumps straight to Terminal Fork without snapping back
+    const skipForkBtn = page.getByTestId("skip-to-fork-button");
+    await expect(skipForkBtn).toBeVisible();
+    await skipForkBtn.click();
+    await expect
+      .poll(
+        () => page.locator('[data-testid="journey-page"]').getAttribute("data-fork-progress"),
+        { timeout: 6000 }
+      )
+      .not.toBe("0.0000");
+
+    // Living Mosaic button navigates directly to /home
+    const mosaicBtn = page.getByTestId("skip-to-mosaic-button");
+    await expect(mosaicBtn).toBeVisible();
+    await mosaicBtn.click();
+    await expect(page).toHaveURL(/\/home$/, { timeout: 10000 });
+    expect(errors).toEqual([]);
+  });
 });

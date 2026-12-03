@@ -70,7 +70,7 @@ function smoothStationCorners(
   // Replace sharp piecewise corners after the opening hold with non-overlapping
   // quadratic Bezier fillets (r = 0.28 <= 0.5) so camera speed glides smoothly
   // into and out of each pioneer focus band while remaining strictly monotonic.
-  const FILLET_FRAC = 0.28;
+  const FILLET_FRAC = 0.10;
   const SUBSTEPS = 4;
   const smoothed: JourneyProgressMapPoint[] = [];
 
@@ -129,15 +129,15 @@ function smoothStationCorners(
  * y = 0 while stars converge, then smoothly decelerates into a calm slow-motion
  * focus glide across each pioneer showcase instead of hard-braking mid-scroll.
  */
-export function buildCameraDwellMap(options: {
+export function buildJourneyChapterPlan(options: {
   worldScrollRangePx: number;
   targetCenterPx: number;
   trunkStartProgress: number;
   openingDwellFraction: number;
   stationDwellFraction: number;
   stationDriftPx?: number;
-  stations: CameraDwellStationInput[];
-}): JourneyProgressMapPoint[] {
+  stations: (CameraDwellStationInput & { id?: string; label?: string })[];
+}): JourneyChapterPlan {
   const {
     worldScrollRangePx,
     targetCenterPx,
@@ -166,7 +166,7 @@ export function buildCameraDwellMap(options: {
     Math.max(0, Math.min(maxWorld, s.anchorWorldPx - targetCenterPx))
   );
 
-  const halfDrift = Math.max(12, stationDriftPx * 0.5);
+  const halfDrift = Math.max(0, stationDriftPx * 0.5);
   const stationBands: {
     startWorld: number;
     endWorld: number;
@@ -211,6 +211,16 @@ export function buildCameraDwellMap(options: {
   let prevWorld = 0;
   let prevNative = openEndN;
 
+  const rawStations: {
+    id: string;
+    label: string;
+    arriveN: number;
+    leaveN: number;
+    arriveTP: number;
+    leaveTP: number;
+    centerWorld: number;
+  }[] = [];
+
   for (let i = 0; i < stationBands.length; i += 1) {
     const band = stationBands[i];
     const legFraction = (Math.max(0, band.startWorld - prevWorld) / safeTotalLegWorld) * travelBudget;
@@ -228,12 +238,106 @@ export function buildCameraDwellMap(options: {
       worldOffsetPx: band.endWorld,
     });
 
+    rawStations.push({
+      id: stations[i].id || `PION-0${i + 1}`,
+      label: stations[i].label || `Pioneer ${i + 1}`,
+      arriveN: arriveNative,
+      leaveN: leaveNative,
+      arriveTP: band.arriveTP,
+      leaveTP: band.leaveTP,
+      centerWorld: (band.startWorld + band.endWorld) * 0.5,
+    });
+
     prevWorld = band.endWorld;
     prevNative = leaveNative;
   }
 
   points.push({ nativeProgress: 1, timelineProgress: 1, worldOffsetPx: maxWorld });
-  return smoothStationCorners(points, pinKeepCount);
+  const smoothed = smoothStationCorners(points, pinKeepCount);
+
+  const chapters: JourneyChapterStop[] = [
+    {
+      id: "opening",
+      label: "Opening Void",
+      index: 0,
+      nativeStart: 0,
+      nativeFocusStart: 0,
+      nativeFocusCenter: 0,
+      nativeFocusEnd: openEndN,
+      nativeEnd: rawStations.length > 0 ? (openEndN + rawStations[0].arriveN) * 0.5 : 1,
+      worldCenterPx: 0,
+    },
+  ];
+
+  for (let i = 0; i < rawStations.length; i += 1) {
+    const cur = rawStations[i];
+    const prevBound = i === 0 ? openEndN : rawStations[i - 1].leaveN;
+    const nextBound = i + 1 < rawStations.length ? rawStations[i + 1].arriveN : 1;
+    chapters.push({
+      id: cur.id,
+      label: cur.label,
+      index: i + 1,
+      nativeStart: (prevBound + cur.arriveN) * 0.5,
+      nativeFocusStart: cur.arriveN,
+      nativeFocusCenter: (cur.arriveN + cur.leaveN) * 0.5,
+      nativeFocusEnd: cur.leaveN,
+      nativeEnd: (cur.leaveN + nextBound) * 0.5,
+      timelineFocusStart: cur.arriveTP,
+      timelineFocusEnd: cur.leaveTP,
+      worldCenterPx: cur.centerWorld,
+    });
+  }
+
+  chapters.push({
+    id: "fork",
+    label: "Terminal Fork",
+    index: chapters.length,
+    nativeStart: 1,
+    nativeFocusStart: 1,
+    nativeFocusCenter: 1,
+    nativeFocusEnd: 1,
+    nativeEnd: 1,
+    worldCenterPx: maxWorld,
+  });
+
+  return { points: smoothed, chapters };
+}
+
+export function buildCameraDwellMap(options: {
+  worldScrollRangePx: number;
+  targetCenterPx: number;
+  trunkStartProgress: number;
+  openingDwellFraction: number;
+  stationDwellFraction: number;
+  stationDriftPx?: number;
+  stations: CameraDwellStationInput[];
+}): JourneyProgressMapPoint[] {
+  return buildJourneyChapterPlan(options).points;
+}
+
+export function resolveChapterIndexAtProgress(
+  nativeProgress: number,
+  chapters: JourneyChapterStop[] | null | undefined
+): number {
+  if (!chapters || chapters.length === 0) return 0;
+  const clamped = Math.max(0, Math.min(1, Number.isFinite(nativeProgress) ? nativeProgress : 0));
+  for (let i = 0; i < chapters.length; i += 1) {
+    if (clamped <= chapters[i].nativeEnd || i === chapters.length - 1) {
+      return chapters[i].index;
+    }
+  }
+  return chapters[chapters.length - 1].index;
+}
+
+export function clampGestureChapterTarget(
+  rawTargetIndex: number,
+  originChapterIndex: number,
+  maxChapterIndex: number
+): number {
+  const clampedRaw = Math.max(0, Math.min(maxChapterIndex, rawTargetIndex));
+  if (clampedRaw > originChapterIndex + 1) return originChapterIndex + 1;
+  if (clampedRaw < originChapterIndex - 1) return originChapterIndex - 1;
+  return clampedRaw;
 }
 
 /**
@@ -244,11 +348,33 @@ export function buildCameraDwellMap(options: {
 export const JOURNEY_SCROLL_RESPONSE_SECONDS = 0.2;
 export const JOURNEY_SCROLL_RESPONSE_EASE = "power3.out" as const;
 
+export interface JourneyChapterStop {
+  id: string;
+  label: string;
+  index: number;
+  nativeStart: number;
+  nativeFocusStart: number;
+  nativeFocusCenter: number;
+  nativeFocusEnd: number;
+  nativeEnd: number;
+  timelineFocusStart?: number;
+  timelineFocusEnd?: number;
+  worldCenterPx: number;
+}
+
+export interface JourneyChapterPlan {
+  points: JourneyProgressMapPoint[];
+  chapters: JourneyChapterStop[];
+}
+
 export interface JourneyProgressRegistry {
   history: JourneyProgressSetter | null;
   fork: JourneyProgressSetter | null;
   sync: (() => void) | null;
   historyMap: JourneyProgressMapPoint[] | null;
+  chapters?: JourneyChapterStop[] | null;
+  onExhibitProgress?: ((id: string, progress: number) => void) | null;
+  setStationDisplacement?: ((id: string, dropCssPx: number) => number | null) | null;
 }
 
 export interface JourneyStageLayout {

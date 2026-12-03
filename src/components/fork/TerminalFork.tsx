@@ -287,9 +287,11 @@ export const TerminalFork: React.FC<TerminalForkProps> = ({
   const wakeRenderLoopRef = useRef<(() => void) | null>(null);
   const suppressNextClickRef = useRef(false);
   const pointerEventHandlersRef = useRef<{
+    down: (key: string, event: PointerEvent | React.PointerEvent, type: "handle" | "strand", nodeIndex: number, isGatewayOrigin?: boolean) => void;
     move: (event: PointerEvent) => void;
     up: (event: Pick<PointerEvent, "pointerId">) => void;
   }>({
+    down: () => undefined,
     move: () => undefined,
     up: () => undefined,
   });
@@ -309,6 +311,21 @@ export const TerminalFork: React.FC<TerminalForkProps> = ({
       }
     >
   >({});
+
+  const getBranchDomEntry = (key: string) => {
+    if (!domRefs.current[key]) {
+      domRefs.current[key] = {
+        branchGroup: null,
+        corePath: null,
+        f2Path: null,
+        f3Path: null,
+        hitPath: null,
+        handleGroup: null,
+        plaqueGroup: null,
+      };
+    }
+    return domRefs.current[key];
+  };
 
   // Physics simulation state stored in refs
   const physicsRef = useRef<{
@@ -619,12 +636,13 @@ export const TerminalFork: React.FC<TerminalForkProps> = ({
       }
     };
 
-    journeyProgressRef.current.fork = setForkProgress;
-    journeyProgressRef.current.sync?.();
+    const registry = journeyProgressRef.current;
+    registry.fork = setForkProgress;
+    registry.sync?.();
 
     return () => {
-      if (journeyProgressRef.current.fork === setForkProgress) {
-        journeyProgressRef.current.fork = null;
+      if (registry.fork === setForkProgress) {
+        registry.fork = null;
       }
     };
   }, [prefersReducedMotion, journeyProgressRef]);
@@ -1080,6 +1098,7 @@ export const TerminalFork: React.FC<TerminalForkProps> = ({
 
   // Keep one stable native listener for the entire mounted lifetime. React
   // rerenders during a drag must not tear down/reinstall pointer listeners.
+  pointerEventHandlersRef.current.down = beginDrag;
   pointerEventHandlersRef.current.move = handlePointerMove;
   pointerEventHandlersRef.current.up = handlePointerUp;
 
@@ -1103,7 +1122,7 @@ export const TerminalFork: React.FC<TerminalForkProps> = ({
       // Do not cancel or stop this native event: stationary activation must
       // still produce the button's ordinary click. Movement is tracked on the
       // window and a real drag is suppressed at click time.
-      beginDrag(key, event, "handle", nodes.length - 1, true);
+      pointerEventHandlersRef.current.down(key, event, "handle", nodes.length - 1, true);
     };
     const onMove = (event: PointerEvent) => pointerEventHandlersRef.current.move(event);
     const onUp = (event: PointerEvent) => pointerEventHandlersRef.current.up(event);
@@ -1243,8 +1262,7 @@ export const TerminalFork: React.FC<TerminalForkProps> = ({
                 key={key}
                 id={`branch-group-${key}`}
                 ref={(el) => {
-                  if (!domRefs.current[key]) domRefs.current[key] = {} as any;
-                  domRefs.current[key].branchGroup = el;
+                  getBranchDomEntry(key).branchGroup = el;
                 }}
                 className="transition-opacity duration-500 ease-out"
                 style={{
@@ -1256,8 +1274,7 @@ export const TerminalFork: React.FC<TerminalForkProps> = ({
                 <path
                   data-testid={`branch-f2-${key}`}
                   ref={(el) => {
-                    if (!domRefs.current[key]) domRefs.current[key] = {} as any;
-                    domRefs.current[key].f2Path = el;
+                    getBranchDomEntry(key).f2Path = el;
                   }}
                   d={pointsToSvgPath(offsetFilamentPoints(config.points, config.phase, 2))}
                   fill="none"
@@ -1273,8 +1290,7 @@ export const TerminalFork: React.FC<TerminalForkProps> = ({
                 <path
                   data-testid={`branch-f3-${key}`}
                   ref={(el) => {
-                    if (!domRefs.current[key]) domRefs.current[key] = {} as any;
-                    domRefs.current[key].f3Path = el;
+                    getBranchDomEntry(key).f3Path = el;
                   }}
                   d={pointsToSvgPath(offsetFilamentPoints(config.points, config.phase, 3))}
                   fill="none"
@@ -1289,8 +1305,7 @@ export const TerminalFork: React.FC<TerminalForkProps> = ({
                 {/* Core Filament */}
                 <path
                   ref={(el) => {
-                    if (!domRefs.current[key]) domRefs.current[key] = {} as any;
-                    domRefs.current[key].corePath = el;
+                    getBranchDomEntry(key).corePath = el;
                   }}
                   data-testid={`branch-core-${key}`}
                   d={pointsToSvgPath(config.points)}
@@ -1306,8 +1321,7 @@ export const TerminalFork: React.FC<TerminalForkProps> = ({
                 {/* Wide transparent hit-target for direct strand dragging */}
                 <path
                   ref={(el) => {
-                    if (!domRefs.current[key]) domRefs.current[key] = {} as any;
-                    domRefs.current[key].hitPath = el;
+                    getBranchDomEntry(key).hitPath = el;
                   }}
                   fill="none"
                   stroke="transparent"
@@ -1322,8 +1336,7 @@ export const TerminalFork: React.FC<TerminalForkProps> = ({
                 {/* Integrated Endpoint Eyelet Drag Handle */}
                 <g
                   ref={(el) => {
-                    if (!domRefs.current[key]) domRefs.current[key] = {} as any;
-                    domRefs.current[key].handleGroup = el;
+                    getBranchDomEntry(key).handleGroup = el;
                   }}
                   id={`handle-${key}`}
                   data-testid={`handle-${key}`}
@@ -1352,8 +1365,7 @@ export const TerminalFork: React.FC<TerminalForkProps> = ({
                 {/* Prominent Full-Name Plaque (Primary Navigation Destination & Focus Target) */}
                 <g
                   ref={(el) => {
-                    if (!domRefs.current[key]) domRefs.current[key] = {} as any;
-                    domRefs.current[key].plaqueGroup = el;
+                    getBranchDomEntry(key).plaqueGroup = el;
                   }}
                   id={`endpoint-group-${key}`}
                   data-testid={`endpoint-group-${key}`}

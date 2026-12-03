@@ -62,11 +62,26 @@ interface FluidFleck {
 interface CelestialMote {
   x: number;
   y: number;
+  vx: number;
+  vy: number;
   radius: number;
   baseAlpha: number;
   phase: number;
   speed: number;
   driftRange: number;
+  r: number;
+  g: number;
+  b: number;
+}
+
+interface ClickRipple {
+  active: boolean;
+  x: number;
+  y: number;
+  radius: number;
+  maxRadius: number;
+  age: number;
+  maxAge: number;
   r: number;
   g: number;
   b: number;
@@ -127,7 +142,7 @@ export const LivingFluidAtmosphere: React.FC<LivingFluidAtmosphereProps> = ({
       r: number,
       g: number,
       b: number,
-      variant: "pocket" | "confluence" | "core"
+      variant: "pocket" | "confluence" | "core" | "pointer"
     ): HTMLCanvasElement => {
       const key = `${r},${g},${b},${variant}`;
       const existing = glowSpriteCache.get(key);
@@ -147,6 +162,11 @@ export const LivingFluidAtmosphere: React.FC<LivingFluidAtmosphereProps> = ({
         if (variant === "core") {
           grad.addColorStop(0, "rgba(255, 248, 235, 1)");
           grad.addColorStop(1, "rgba(255, 248, 235, 0)");
+        } else if (variant === "pointer") {
+          grad.addColorStop(0, "rgba(245, 248, 250, 0.95)");
+          grad.addColorStop(0.28, "rgba(21, 149, 208, 0.72)");
+          grad.addColorStop(0.62, "rgba(237, 36, 122, 0.28)");
+          grad.addColorStop(1, "rgba(4, 7, 12, 0)");
         } else if (variant === "confluence") {
           grad.addColorStop(0, `rgba(${r}, ${g}, ${b}, 1)`);
           grad.addColorStop(0.35, `rgba(${r}, ${g}, ${b}, 0.55)`);
@@ -171,10 +191,26 @@ export const LivingFluidAtmosphere: React.FC<LivingFluidAtmosphereProps> = ({
       : { min: 140 * visualScale, max: 250 * visualScale };
     const maxPockets = isMobile ? 6 : 8;
     const minPockets = isMobile ? 4 : 5;
-    const maxFlecks = 32;
+    const maxFlecks = 44;
 
     // Wake fleck pool
     const flecks: FluidFleck[] = [];
+
+    // Pre-allocated click/tap ripple ring buffer (zero GC)
+    const MAX_RIPPLES = 5;
+    const ripples: ClickRipple[] = Array.from({ length: MAX_RIPPLES }, () => ({
+      active: false,
+      x: 0,
+      y: 0,
+      radius: 0,
+      maxRadius: 160 * SCALE,
+      age: 0,
+      maxAge: 0.75,
+      r: 21,
+      g: 149,
+      b: 208,
+    }));
+    let rippleCursor = 0;
 
     // Celestial starfield specks for deep-space opening clarity
     const celestialMotes: CelestialMote[] = [];
@@ -184,6 +220,8 @@ export const LivingFluidAtmosphere: React.FC<LivingFluidAtmosphereProps> = ({
       celestialMotes.push({
         x: Math.random() * width,
         y: Math.random() * height,
+        vx: 0,
+        vy: 0,
         radius: (0.7 + Math.random() * 1.4) * visualScale,
         baseAlpha: 0.22 + Math.random() * 0.42,
         phase: Math.random() * Math.PI * 2,
@@ -300,7 +338,82 @@ export const LivingFluidAtmosphere: React.FC<LivingFluidAtmosphereProps> = ({
       pointerPosRef.current.active = false;
     };
 
+    const handlePointerDown = (e: PointerEvent) => {
+      if (prefersReducedMotion || e.button > 0) return;
+      const targetEl = e.target as Element | null;
+      if (targetEl?.closest("button, a, [role='button'], input, [data-testid^='fork-branch-']")) {
+        return;
+      }
+      const rx = e.clientX * SCALE;
+      const ry = e.clientY * SCALE;
+
+      // Activate pooled ripple ring
+      const slot = ripples[rippleCursor];
+      rippleCursor = (rippleCursor + 1) % MAX_RIPPLES;
+      const isPinkAccent = rippleCursor % 2 === 0;
+      slot.active = true;
+      slot.x = rx;
+      slot.y = ry;
+      slot.radius = 6 * SCALE;
+      slot.maxRadius = (isMobile ? 130 : 170) * SCALE;
+      slot.age = 0;
+      slot.maxAge = 0.72;
+      slot.r = isPinkAccent ? 237 : 21;
+      slot.g = isPinkAccent ? 36 : 149;
+      slot.b = isPinkAccent ? 122 : 208;
+
+      // Impart subtle outward fluid impulse & flash on intersecting pockets
+      const pocketPushRadius = 150 * SCALE;
+      for (let i = 0; i < pockets.length; i++) {
+        const p = pockets[i];
+        const dx = p.x - rx;
+        const dy = p.y - ry;
+        const dist = Math.hypot(dx, dy);
+        if (dist < p.radius + pocketPushRadius && dist > 1) {
+          const factor = 1 - dist / (p.radius + pocketPushRadius);
+          p.vx += (dx / dist) * factor * 0.45;
+          p.vy += (dy / dist) * factor * 0.45;
+          p.burstFlash = Math.max(p.burstFlash, factor * 0.55);
+        }
+      }
+
+      // Displace nearby micro-dust motes
+      const motePushRadius = 140 * SCALE;
+      const motePushSq = motePushRadius * motePushRadius;
+      for (let i = 0; i < celestialMotes.length; i++) {
+        const m = celestialMotes[i];
+        const dx = m.x - rx;
+        const dy = m.y - ry;
+        const dSq = dx * dx + dy * dy;
+        if (dSq < motePushSq && dSq > 1) {
+          const d = Math.sqrt(dSq);
+          const f = (1 - d / motePushRadius) * 2.2;
+          m.vx += (dx / d) * f;
+          m.vy += (dy / d) * f;
+        }
+      }
+
+      // Emit bounded radial wake flecks
+      for (let k = 0; k < 8; k++) {
+        const ang = (Math.PI * 2 * k) / 8 + (Math.random() - 0.5) * 0.25;
+        const spd = 0.55 + Math.random() * 0.65;
+        spawnFleck(
+          rx,
+          ry,
+          Math.cos(ang) * spd,
+          Math.sin(ang) * spd,
+          slot.r,
+          slot.g,
+          slot.b,
+          (1.2 + Math.random() * 1.4) * visualScale,
+          0.95,
+          0.42
+        );
+      }
+    };
+
     window.addEventListener("pointermove", handlePointerMove, { passive: true });
+    window.addEventListener("pointerdown", handlePointerDown, { passive: true });
     document.addEventListener("mouseleave", handlePointerLeave);
 
     // Scroll burst tracker: dampens heavy O(N^2) pairwise collisions during active scroll bursts
@@ -347,6 +460,7 @@ export const LivingFluidAtmosphere: React.FC<LivingFluidAtmosphereProps> = ({
 
     let lastTime = performance.now();
     let genesisTimer = 0;
+    const smoothPtr = { x: -1000, y: -1000, vx: 0, vy: 0, glowAlpha: 0, active: false };
 
     /**
      * Soft Ethereal Luminous Confluence Bloom
@@ -400,6 +514,25 @@ export const LivingFluidAtmosphere: React.FC<LivingFluidAtmosphereProps> = ({
       lastTime = currentTime;
 
       const ptr = pointerPosRef.current;
+      const ptrFollow = Math.min(1, dt * 12);
+      if (ptr.active) {
+        if (!smoothPtr.active) {
+          smoothPtr.x = ptr.x;
+          smoothPtr.y = ptr.y;
+          smoothPtr.active = true;
+        } else {
+          smoothPtr.x += (ptr.x - smoothPtr.x) * ptrFollow;
+          smoothPtr.y += (ptr.y - smoothPtr.y) * ptrFollow;
+        }
+        smoothPtr.vx += (ptr.vx - smoothPtr.vx) * ptrFollow;
+        smoothPtr.vy += (ptr.vy - smoothPtr.vy) * ptrFollow;
+        const sinceMoveSec = (currentTime - lastPointerTime) / 1000;
+        const targetGlow = sinceMoveSec > 1.8 ? Math.max(0.25, 1 - (sinceMoveSec - 1.8) * 0.6) : 1;
+        smoothPtr.glowAlpha += (targetGlow - smoothPtr.glowAlpha) * Math.min(1, dt * 5);
+      } else {
+        smoothPtr.glowAlpha = Math.max(0, smoothPtr.glowAlpha - dt * 2.5);
+        if (smoothPtr.glowAlpha <= 0.01) smoothPtr.active = false;
+      }
       genesisTimer += dt;
 
       // 1. Continuous Deep-Water Genesis (Upwelling Cycle)
@@ -840,24 +973,69 @@ export const LivingFluidAtmosphere: React.FC<LivingFluidAtmosphereProps> = ({
         ctx.restore();
       }
 
+      // 6b. Render Local Pointer Illumination & Click/Tap Ripples (Cached Sprite + Fixed Ring Buffer)
+      if (smoothPtr.glowAlpha > 0.01) {
+        const ptrGlowR = 135 * SCALE;
+        const ptrSprite = getGlowSprite(21, 149, 208, "pointer");
+        ctx.save();
+        ctx.globalAlpha = 0.11 * smoothPtr.glowAlpha;
+        ctx.drawImage(
+          ptrSprite,
+          smoothPtr.x - ptrGlowR,
+          smoothPtr.y - ptrGlowR,
+          ptrGlowR * 2,
+          ptrGlowR * 2
+        );
+        ctx.restore();
+      }
+
+      for (let i = 0; i < MAX_RIPPLES; i++) {
+        const rip = ripples[i];
+        if (!rip.active) continue;
+        rip.age += dt;
+        if (rip.age >= rip.maxAge) {
+          rip.active = false;
+          continue;
+        }
+        const t = rip.age / rip.maxAge;
+        const easeOut = 1 - Math.pow(1 - t, 2.2);
+        rip.radius = (6 * SCALE) + (rip.maxRadius - 6 * SCALE) * easeOut;
+        const ripAlpha = Math.pow(1 - t, 1.8) * 0.28;
+        ctx.strokeStyle = `rgba(${rip.r}, ${rip.g}, ${rip.b}, ${ripAlpha.toFixed(3)})`;
+        ctx.lineWidth = Math.max(0.75, 1.4 * visualScale * (1 - t * 0.5));
+        ctx.beginPath();
+        ctx.arc(rip.x, rip.y, rip.radius, 0, Math.PI * 2);
+        ctx.stroke();
+      }
+
       // 7. Update & Render Celestial Micro-Dust Motes (Organic Suspended Particle Field)
+      const ptrMoteRadius = 160 * SCALE;
+      const ptrMoteRadiusSq = ptrMoteRadius * ptrMoteRadius;
+      const focusBandY = height * (0.18 + 0.64 * ((currentP * 6) % 1));
+
       for (let i = 0; i < celestialMotes.length; i++) {
         const m = celestialMotes[i];
         m.phase += dt * m.speed * 1.2;
-        // Gentle upward drift with harmonic lateral wave
-        m.y -= dt * 12 * m.speed;
-        m.x += Math.sin(m.phase) * (dt * 7);
+        // Gentle upward drift with harmonic lateral wave + damped velocity impulse
+        m.y -= dt * 12 * m.speed - m.vy * dt * 60;
+        m.x += Math.sin(m.phase) * (dt * 7) + m.vx * dt * 60;
+        m.vx *= 0.92;
+        m.vy *= 0.92;
 
-        // Subtle pointer displacement if cursor is moving nearby
-        if (ptr.active) {
-          const pdx = m.x - ptr.x;
-          const pdy = m.y - ptr.y;
+        // Subtle pointer swirl, displacement, and local illumination
+        let pointerLum = 0;
+        if (smoothPtr.active && smoothPtr.glowAlpha > 0.02) {
+          const pdx = m.x - smoothPtr.x;
+          const pdy = m.y - smoothPtr.y;
           const pdistSq = pdx * pdx + pdy * pdy;
-          if (pdistSq < 14400 && pdistSq > 1) { // 120px radius
+          if (pdistSq < ptrMoteRadiusSq && pdistSq > 1) {
             const pdist = Math.sqrt(pdistSq);
-            const pforce = (1 - pdist / 120) * dt * 35;
-            m.x += (pdx / pdist) * pforce;
-            m.y += (pdy / pdist) * pforce;
+            const falloff = 1 - pdist / ptrMoteRadius;
+            pointerLum = falloff * smoothPtr.glowAlpha;
+            const push = falloff * dt * 28;
+            const swirl = falloff * dt * 18;
+            m.x += ((pdx / pdist) * push) + ((-pdy / pdist) * swirl);
+            m.y += ((pdy / pdist) * push) + ((pdx / pdist) * swirl);
           }
         }
 
@@ -869,31 +1047,28 @@ export const LivingFluidAtmosphere: React.FC<LivingFluidAtmosphereProps> = ({
         if (m.x < -10) m.x = width + 10;
         if (m.x > width + 10) m.x = -10;
 
-        // Dynamic narrative spark proximity luminescence (derived from shared historyProgressRef)
-        const currentP = historyProgressRef?.current ?? 0;
-        const anchorP = 0.12;
-        const encounterRadius = 0.045;
-        const delta = Math.abs(currentP - anchorP);
-        let goldLum = 0;
-        if (delta < encounterRadius) {
-          const encounterProgress = (currentP - (anchorP - encounterRadius)) / (2 * encounterRadius);
-          const focusY = height * (0.20 + 0.50 * Math.max(0, Math.min(1, encounterProgress)));
-          const distY = Math.abs(m.y - focusY);
-          if (distY < height * 0.25) {
-            goldLum = (1 - delta / encounterRadius) * (1 - distY / (height * 0.25));
-          }
-        }
+        // Continuous narrative spark proximity luminescence along the thread
+        const distY = Math.abs(m.y - focusBandY);
+        const goldLum =
+          currentP > 0.02 && distY < height * 0.22
+            ? (1 - distY / (height * 0.22)) * 0.65
+            : 0;
 
         const flicker = Math.sin(m.phase * 1.8) * 0.32 + 0.68;
-        const alpha = Math.max(0.06, Math.min(0.74, m.baseAlpha * flicker + goldLum * 0.18));
+        const alpha = Math.max(
+          0.06,
+          Math.min(0.82, m.baseAlpha * flicker + goldLum * 0.16 + pointerLum * 0.28)
+        );
 
-        if (goldLum > 0.1) {
+        if (pointerLum > 0.18) {
+          ctx.fillStyle = i % 3 === 0 ? `rgba(237, 36, 122, ${alpha})` : `rgba(56, 189, 248, ${alpha})`;
+        } else if (goldLum > 0.1) {
           ctx.fillStyle = `rgba(244, 199, 121, ${alpha})`;
         } else {
           ctx.fillStyle = `rgba(${m.r}, ${m.g}, ${m.b}, ${alpha})`;
         }
         ctx.beginPath();
-        ctx.arc(m.x, m.y, m.radius, 0, Math.PI * 2);
+        ctx.arc(m.x, m.y, m.radius * (1 + pointerLum * 0.35), 0, Math.PI * 2);
         ctx.fill();
       }
 
@@ -907,10 +1082,11 @@ export const LivingFluidAtmosphere: React.FC<LivingFluidAtmosphereProps> = ({
       window.removeEventListener("resize", handleResize);
       window.removeEventListener("scroll", handleScroll);
       window.removeEventListener("pointermove", handlePointerMove);
+      window.removeEventListener("pointerdown", handlePointerDown);
       document.removeEventListener("mouseleave", handlePointerLeave);
       document.removeEventListener("visibilitychange", handleVisibilityChange);
     };
-  }, [prefersReducedMotion]);
+  }, [prefersReducedMotion, historyProgressRef]);
 
   return (
     <canvas

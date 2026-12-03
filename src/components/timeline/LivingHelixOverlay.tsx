@@ -31,7 +31,9 @@ interface OriginMote {
   angle: number;
   radius: number;
   size: number;
-  isGold: boolean;
+  bucket: number;
+  targetX: number;
+  targetY: number;
   alpha: number;
   speed: number;
 }
@@ -73,6 +75,53 @@ function rgbString(c: RgbColor, alpha: number): string {
 
 const GOLD_RGB: RgbColor = { r: 255, g: 215, b: 0 };
 const BLUE_RGB: RgbColor = { r: 21, g: 149, b: 208 };
+const EMBLEM_BUCKET_COLORS: readonly RgbColor[] = [
+  { r: 237, g: 36, b: 122 },  // 0: ACM-W Pink (#ED247A) — diamond ribs & inner W
+  { r: 21, g: 149, b: 208 },  // 1: ACM-W Blue (#1595D0) — upper chevron
+  { r: 56, g: 189, b: 248 },  // 2: Sky Highlight (#38BDF8) — apex crystal & chevron rim
+  { r: 39, g: 143, b: 155 },  // 3: Ocean Teal (#278F9B) — harmonic outer ring
+  { r: 245, g: 248, b: 250 }, // 4: Soft Pearl (#F5F8FA) — SSN ACM-W wordmark core
+  { r: 255, g: 215, b: 0 },   // 5: Warm Gold (#FFD700) — origin spark ignition
+];
+
+function sampleEmblemTarget(idx: number): { bucket: number; targetX: number; targetY: number } {
+  const mod = idx % 25;
+  const jitter = ((idx * 17) % 7) - 3;
+  // 9/25 (36%) Pink ribs & inner W arms
+  if (mod < 9) {
+    const t = mod / 8;
+    if (mod < 6) {
+      // Lower diamond ribs: (-31,4)->(-11,24)->(-4,16)->(4,24)->(31,4)
+      const u = mod / 5;
+      const x = -31 + u * 62;
+      const y = 4 + Math.sin(u * Math.PI) * 18;
+      return { bucket: 0, targetX: x, targetY: y + jitter * 0.4 };
+    }
+    // Crossed W arms
+    const side = mod % 2 === 0 ? -1 : 1;
+    return { bucket: 0, targetX: side * (2 + t * 8), targetY: 7 + t * 10 };
+  }
+  // 8/25 (32%) Blue chevron & apex
+  if (mod < 17) {
+    if (mod < 14) {
+      const u = (mod - 9) / 4;
+      const x = -31 + u * 62;
+      const y = -4 - (1 - Math.abs(u * 2 - 1)) * 31;
+      return { bucket: 1, targetX: x, targetY: y + jitter * 0.4 };
+    }
+    // Bottom apex crystal
+    const u = (mod - 14) / 2;
+    return { bucket: 2, targetX: (u - 0.5) * 12, targetY: 28 + (1 - Math.abs(u - 0.5)) * 10 };
+  }
+  // 3/25 (12%) Ocean Teal harmonic ring
+  if (mod < 20) {
+    const a = ((mod - 17) / 3) * Math.PI * 2 + 0.4;
+    return { bucket: 3, targetX: Math.cos(a) * 18, targetY: Math.sin(a) * 14 };
+  }
+  // 5/25 (20%) Pearl wordmark & Gold ignition core
+  const bucket = mod >= 23 ? 5 : 4;
+  return { bucket, targetX: (mod - 22) * 5, targetY: -1 + jitter * 0.5 };
+}
 
 /**
  * Viewport-scoped 2D Canvas overlay porting the LivingThreadAwakening prototype:
@@ -101,12 +150,15 @@ export const LivingHelixOverlay: React.FC<LivingHelixOverlayProps> = ({
     for (let i = 0; i < 90; i += 1) {
       const goldenRatioAngle = i * 2.39996323;
       const dist = 48 + ((i * 53) % 240);
+      const { bucket, targetX, targetY } = sampleEmblemTarget(i);
       motes.push({
         angle: goldenRatioAngle,
         radius: dist,
-        size: 0.9 + ((i * 13) % 10) * 0.16,
-        isGold: i % 2 === 0,
-        alpha: 0.35 + ((i * 19) % 10) * 0.055,
+        size: 0.95 + ((i * 13) % 10) * 0.16,
+        bucket,
+        targetX,
+        targetY,
+        alpha: 0.38 + ((i * 19) % 10) * 0.055,
         speed: 0.25 + ((i * 7) % 10) * 0.05,
       });
     }
@@ -160,9 +212,10 @@ export const LivingHelixOverlay: React.FC<LivingHelixOverlayProps> = ({
       const octx = c.getContext("2d");
       if (octx) {
         const g = octx.createRadialGradient(80, 80, 2, 80, 80, 80);
-        g.addColorStop(0, "rgba(255, 250, 220, 0.85)");
-        g.addColorStop(0.35, "rgba(56, 189, 248, 0.48)");
-        g.addColorStop(0.7, "rgba(237, 36, 122, 0.24)");
+        g.addColorStop(0, "rgba(255, 250, 232, 0.90)");
+        g.addColorStop(0.28, "rgba(237, 36, 122, 0.52)");
+        g.addColorStop(0.56, "rgba(56, 189, 248, 0.44)");
+        g.addColorStop(0.82, "rgba(39, 143, 155, 0.18)");
         g.addColorStop(1, "rgba(4, 7, 12, 0)");
         octx.fillStyle = g;
         octx.fillRect(0, 0, 160, 160);
@@ -176,9 +229,10 @@ export const LivingHelixOverlay: React.FC<LivingHelixOverlayProps> = ({
       const octx = c.getContext("2d");
       if (octx) {
         const g = octx.createRadialGradient(128, 128, 8, 128, 128, 128);
-        g.addColorStop(0, "rgba(255, 244, 214, 0.36)");
-        g.addColorStop(0.35, "rgba(21, 149, 208, 0.48)");
-        g.addColorStop(0.68, "rgba(237, 36, 122, 0.25)");
+        g.addColorStop(0, "rgba(255, 244, 224, 0.42)");
+        g.addColorStop(0.32, "rgba(237, 36, 122, 0.42)");
+        g.addColorStop(0.58, "rgba(21, 149, 208, 0.44)");
+        g.addColorStop(0.82, "rgba(39, 143, 155, 0.18)");
         g.addColorStop(1, "rgba(4, 7, 12, 0)");
         octx.fillStyle = g;
         octx.fillRect(0, 0, 256, 256);
@@ -404,26 +458,35 @@ export const LivingHelixOverlay: React.FC<LivingHelixOverlayProps> = ({
           ? 0
           : Math.max(0, Math.min(1, (progress - 0.036) / 0.016));
 
+        const emblemScale = 1.18 + birthProgress * 0.28 + birthFlare * 0.08;
+        const structSnap = Math.pow(convergence, 1.4);
+
         ctx.save();
-        for (const mote of motesRef.current) {
-          const orbitAngle =
-            mote.angle +
-            elapsedSec * mote.speed * (1 + convergence * 1.4) +
-            convergence * 1.65;
-          const dist = mote.radius * tighten * 0.96;
-          const mx = originScreenX + Math.cos(orbitAngle) * dist * 1.18;
-          const my = emblemDrawY + Math.sin(orbitAngle) * dist * 0.78;
-          const moteAlpha =
-            mote.alpha *
-            (0.65 + convergence * 0.5) *
-            (1 - moteDissipate) *
-            emblemFade;
-          if (moteAlpha > 0.02) {
-            ctx.beginPath();
-            ctx.arc(mx, my, mote.size * (1 + convergence * 0.35), 0, Math.PI * 2);
-            ctx.fillStyle = rgbString(mote.isGold ? GOLD_RGB : BLUE_RGB, Math.min(1, moteAlpha));
-            ctx.fill();
+        for (let b = 0; b < EMBLEM_BUCKET_COLORS.length; b += 1) {
+          const c = EMBLEM_BUCKET_COLORS[b];
+          const baseMoteAlpha =
+            (0.65 + convergence * 0.5) * (1 - moteDissipate) * emblemFade;
+          if (baseMoteAlpha <= 0.02) continue;
+          ctx.fillStyle = rgbString(c, Math.min(1, baseMoteAlpha * 0.85));
+          ctx.beginPath();
+          for (const mote of motesRef.current) {
+            if (mote.bucket !== b) continue;
+            const orbitAngle =
+              mote.angle +
+              elapsedSec * mote.speed * (1 + convergence * 1.4) +
+              convergence * 1.65;
+            const dist = mote.radius * tighten * 0.96;
+            const spiralX = originScreenX + Math.cos(orbitAngle) * dist * 1.18;
+            const spiralY = emblemDrawY + Math.sin(orbitAngle) * dist * 0.78;
+            const destX = originScreenX + mote.targetX * emblemScale;
+            const destY = emblemDrawY + mote.targetY * emblemScale;
+            const mx = spiralX + (destX - spiralX) * structSnap;
+            const my = spiralY + (destY - spiralY) * structSnap;
+            const r = mote.size * (1 + convergence * 0.35);
+            ctx.moveTo(mx + r, my);
+            ctx.arc(mx, my, r, 0, Math.PI * 2);
           }
+          ctx.fill();
         }
 
         // Converging stellar ignition core right as stars coalesce before/during logo birth
@@ -454,7 +517,6 @@ export const LivingHelixOverlay: React.FC<LivingHelixOverlayProps> = ({
             auraRadius * 2
           );
 
-          const emblemScale = 1.18 + birthProgress * 0.28 + birthFlare * 0.08;
           ctx.scale(emblemScale, emblemScale);
           ctx.globalAlpha = emblemAlpha;
           ctx.drawImage(emblemBaseSprite, -75, -75, 150, 150);

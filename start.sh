@@ -11,7 +11,14 @@ fi
 
 ERROR_LOG="startup-errors.txt"
 TMP_STEP_LOG="$(mktemp)"
-trap 'rm -f "$TMP_STEP_LOG"' EXIT
+RESTORE_NEXT_ENV=0
+cleanup() {
+  if [ "$RESTORE_NEXT_ENV" -eq 1 ] && [ -f "next-env.d.ts.ci-check-bak" ]; then
+    mv "next-env.d.ts.ci-check-bak" "next-env.d.ts"
+  fi
+  rm -f "$TMP_STEP_LOG"
+}
+trap cleanup EXIT
 rm -f "$ERROR_LOG"
 
 # Package manager selection:
@@ -71,6 +78,24 @@ pm_exec() {
 
 echo "==> Using package manager: $PM"
 
+SERVER_PORT="${PORT:-3000}"
+if [ "$CHECK_ONLY" -eq 0 ] && command -v node >/dev/null 2>&1; then
+  if ! node -e '
+    const net = require("net");
+    const port = Number(process.argv[1]);
+    const srv = net.createServer();
+    srv.once("error", () => process.exit(1));
+    srv.once("listening", () => srv.close(() => process.exit(0)));
+    srv.listen(port);
+  ' "$SERVER_PORT"; then
+    {
+      echo "Error: Port $SERVER_PORT is already in use."
+      echo "Stop the existing server on port $SERVER_PORT or run with a different port: PORT=$((SERVER_PORT + 1)) ./start.sh"
+    } | tee "$ERROR_LOG" >&2
+    exit 1
+  fi
+fi
+
 FAILED_STEPS=()
 
 run_check() {
@@ -93,17 +118,48 @@ run_check() {
   fi
 }
 
+run_fresh_clone_typecheck() {
+  if [ -f "next-env.d.ts" ]; then
+    mv "next-env.d.ts" "next-env.d.ts.ci-check-bak"
+    RESTORE_NEXT_ENV=1
+  fi
+  pm_exec tsc --noEmit
+  local status=$?
+  if [ "$RESTORE_NEXT_ENV" -eq 1 ] && [ -f "next-env.d.ts.ci-check-bak" ]; then
+    mv "next-env.d.ts.ci-check-bak" "next-env.d.ts"
+    RESTORE_NEXT_ENV=0
+  fi
+  return "$status"
+}
+
 BUILD_OK=1
-run_check "[1/6] Typecheck (tsc --noEmit)" pm_exec tsc --noEmit || true
-run_check "[2/6] Lint (eslint)" pm_run lint || true
+run_check "[1/6] Lint (eslint)" pm_run lint || true
+run_check "[2/6] Typecheck (tsc --noEmit, fresh-clone CI parity)" run_fresh_clone_typecheck || true
 run_check "[3/6] Unit tests" pm_run test:unit || true
 if ! run_check "[4/6] Production build" pm_run build; then
   BUILD_OK=0
 fi
 
+run_isolated_e2e() {
+  if [ -z "${PLAYWRIGHT_BASE_URL:-}" ] && [ -z "${PLAYWRIGHT_PORT:-}" ] && command -v node >/dev/null 2>&1; then
+    local free_port
+    free_port="$(node -e '
+      const net = require("net");
+      const srv = net.createServer();
+      srv.listen(0, "127.0.0.1", () => {
+        console.log(srv.address().port);
+        srv.close();
+      });
+    ')"
+    PLAYWRIGHT_PORT="$free_port" pm_run test:e2e
+  else
+    pm_run test:e2e
+  fi
+}
+
 if [ "$BUILD_OK" -eq 1 ]; then
   run_check "[5/6] Gated asset clearance check" pm_run test:gated || true
-  run_check "[6/6] E2E & Hydration suite (includes hydration.spec.ts + smoke.spec.ts)" pm_run test:e2e || true
+  run_check "[6/6] E2E & Hydration suite (includes exhibit.spec.ts + hydration.spec.ts + smoke.spec.ts)" run_isolated_e2e || true
 else
   FAILED_STEPS+=("[5/6] Gated asset clearance check (skipped: build failed)" "[6/6] E2E & Hydration suite (skipped: build failed)")
   {

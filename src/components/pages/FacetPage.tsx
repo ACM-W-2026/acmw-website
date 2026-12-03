@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useState, useEffect } from "react";
+import Image from "next/image";
 import { useRouter } from "next/navigation";
 import { FacetId, FACET_DEFINITIONS } from "../../data/facets";
 import { FacetPageShell } from "../layout/FacetPageShell";
@@ -229,12 +230,15 @@ export const FacetPage: React.FC<FacetPageProps> = ({
                 </h3>
                 <div className="grid grid-cols-2 sm:grid-cols-3 gap-4">
                   {activeEvent.media.gallery.map((img, i) => (
-                    <div key={i} className="aspect-[4/3] rounded-xl overflow-hidden border border-white/10 bg-black/40">
-                      <img
+                    <div key={i} className="relative aspect-[4/3] rounded-xl overflow-hidden border border-white/10 bg-black/40">
+                      <Image
                         src={img}
                         alt={`${activeEvent.title} photograph ${i + 1}`}
-                        className="w-full h-full object-cover"
+                        fill
+                        sizes="(max-width: 640px) 50vw, 33vw"
+                        className="object-cover"
                         loading="lazy"
+                        unoptimized
                       />
                     </div>
                   ))}
@@ -440,13 +444,16 @@ export const FacetPage: React.FC<FacetPageProps> = ({
                     </h3>
                     <div className="grid grid-cols-2 sm:grid-cols-3 gap-3 mb-6">
                       {yugo.media.gallery.map((img, i) => (
-                        <div key={i} className="aspect-[4/3] rounded-xl overflow-hidden border border-white/10 bg-black/40 shadow-inner">
-                          <img
+                        <div key={i} className="relative aspect-[4/3] rounded-xl overflow-hidden border border-white/10 bg-black/40 shadow-inner">
+                          <Image
                             src={img}
                             alt={`YŪGO'26 Event photograph ${i + 1}`}
-                            className="w-full h-full object-cover hover:scale-105 transition-transform duration-500"
+                            fill
+                            sizes="(max-width: 640px) 50vw, 33vw"
+                            className="object-cover hover:scale-105 transition-transform duration-500"
                             loading="eager"
                             decoding="async"
+                            unoptimized
                           />
                         </div>
                       ))}
@@ -659,12 +666,15 @@ export const FacetPage: React.FC<FacetPageProps> = ({
 
             <div className="relative w-24 h-24 sm:w-28 sm:h-28 rounded-2xl overflow-hidden shrink-0 border-2 border-[#C96C8E]/60 shadow-[0_0_16px_rgba(201,108,142,0.25)] bg-black/40 flex items-center justify-center">
               {CHAPTER_INFO.facultySponsor.avatarUrl ? (
-                <img
+                <Image
                   src={CHAPTER_INFO.facultySponsor.avatarUrl}
                   alt={`Portrait of ${CHAPTER_INFO.facultySponsor.name}`}
-                  className="w-full h-full object-cover"
+                  fill
+                  sizes="112px"
+                  className="object-cover"
                   loading="eager"
                   decoding="async"
+                  unoptimized
                 />
               ) : (
                 <div className="w-full h-full flex flex-col items-center justify-center bg-[#C96C8E]/15 text-[#C96C8E]">

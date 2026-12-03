@@ -1,12 +1,15 @@
 import { describe, expect, it } from "vitest";
 import {
   buildCameraDwellMap,
+  buildJourneyChapterPlan,
   calculateJourneyScrollRanges,
+  clampGestureChapterTarget,
   clampJourneyProgress,
   JOURNEY_SCROLL_RESPONSE_SECONDS,
   JOURNEY_SCROLL_RESPONSE_EASE,
   mapCameraWorldOffset,
   mapJourneyProgress,
+  resolveChapterIndexAtProgress,
 } from "@/state/journeyScroll";
 
 describe("responsive history progress mapping", () => {
@@ -176,5 +179,27 @@ describe("single master journey scroll ranges", () => {
 
     expect(mapCameraWorldOffset(1, map)).toBe(10300);
     expect(mapJourneyProgress(1, map)).toBe(1);
+  });
+
+  it("builds labelled chapter stops and clamps high-velocity gestures to +-1 chapter", () => {
+    const plan = buildJourneyChapterPlan({
+      worldScrollRangePx: 10300,
+      targetCenterPx: 396,
+      trunkStartProgress: 0.048,
+      openingDwellFraction: 0.028,
+      stationDwellFraction: 0.072,
+      stations: [
+        { id: "PION-01", label: "Ada Lovelace", anchorWorldPx: 1183, anchorTimelineProgress: 0.1 },
+        { id: "PION-02", label: "Grace Hopper", anchorWorldPx: 2692, anchorTimelineProgress: 0.25 },
+        { id: "PION-03", label: "Katherine Johnson", anchorWorldPx: 4284, anchorTimelineProgress: 0.42 },
+      ],
+    });
+
+    expect(plan.chapters.map((c) => c.id)).toEqual(["opening", "PION-01", "PION-02", "PION-03", "fork"]);
+    expect(resolveChapterIndexAtProgress(0, plan.chapters)).toBe(0);
+    expect(resolveChapterIndexAtProgress(plan.chapters[2].nativeFocusCenter, plan.chapters)).toBe(2);
+    expect(clampGestureChapterTarget(3, 1, 3)).toBe(2);
+    expect(clampGestureChapterTarget(0, 2, 3)).toBe(1);
+    expect(clampGestureChapterTarget(2, 1, 3)).toBe(2);
   });
 });

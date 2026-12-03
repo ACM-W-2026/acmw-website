@@ -18,6 +18,7 @@ import {
   clampJourneyProgress,
   mapJourneyProgress,
   mapCameraWorldOffset,
+  resolveChapterIndexAtProgress,
   JOURNEY_SCROLL_RESPONSE_SECONDS,
   JOURNEY_SCROLL_RESPONSE_EASE,
 } from "../../state/journeyScroll";
@@ -111,6 +112,10 @@ export const TimelinePage: React.FC<TimelinePageProps> = ({
     historyMap: null,
   });
   const historyProgressRef = useRef<number>(0);
+  const activeChapterIndexRef = useRef<number>(0);
+  const skipCheckpointBypassRef = useRef(false);
+  const releaseActiveCheckpointRef = useRef<(() => void) | null>(null);
+  const [isInsideFork, setIsInsideFork] = useState(false);
   const [prefersReducedMotion, setPrefersReducedMotion] = useState(false);
   const [routeTransitionColor, setRouteTransitionColor] = useState<string | null>(null);
 
@@ -200,11 +205,26 @@ export const TimelinePage: React.FC<TimelinePageProps> = ({
     const forkStage = document.getElementById("terminal-fork");
     if (!page || !historyStage || !forkStage || prefersReducedMotion) return;
 
+    const registry = progressRegistryRef.current;
     const initialScrollY = window.scrollY;
     // This proxy follows native document scroll with a short visual response.
     // It never writes to window.scrollY and is the single rendered position
     // used to derive both sequential story stages.
     const renderedScrollPosition = { value: initialScrollY };
+    const MAX_CHECKPOINT_DROP_PX = 520;
+    const CHECKPOINT_LINEAR_RUNWAY = 600;
+    const CHECKPOINT_SOFT_CUSHION = 160;
+    const completedCheckpoints = new Set<string>();
+    const lockedDropsCss: Record<string, number> = {};
+    let activeCheckpointId: string | null = null;
+    let checkpointHoldY = 0;
+    let checkpointStartWorldOffset = 0;
+    let checkpointSafetyTimer: number | null = null;
+    let scrollLagOffset = 0;
+    let lastRawTargetForLag = initialScrollY;
+    let lastCheckpointTipDelta = 0;
+    let tipBlendDelta = 0;
+    let tipBlendStartY = 0;
     page.dataset.scrollResponseMs = String(JOURNEY_SCROLL_RESPONSE_SECONDS * 1000);
     const initialHistoryRect = historyStage.getBoundingClientRect();
     const initialForkRect = forkStage.getBoundingClientRect();
@@ -239,24 +259,70 @@ export const TimelinePage: React.FC<TimelinePageProps> = ({
         ranges.historyStart,
         ranges.historyEnd
       );
-      const historyProgress = mapJourneyProgress(
+      const rawHistoryProgress = mapJourneyProgress(
         nativeHistoryProgress,
-        progressRegistryRef.current.historyMap
+        registry.historyMap
       );
       const cameraOffsetPx = mapCameraWorldOffset(
         nativeHistoryProgress,
-        progressRegistryRef.current.historyMap,
+        registry.historyMap,
         Math.max(0, ranges.historyEnd - ranges.historyStart)
       );
+      let historyProgress = rawHistoryProgress;
+      const historySpan = Math.max(1, ranges.historyEnd - ranges.historyStart);
+      if (activeCheckpointId !== null) {
+        const scrollWorldDelta = Math.max(0, cameraOffsetPx - checkpointStartWorldOffset);
+        const dropCssPx = Math.min(MAX_CHECKPOINT_DROP_PX, scrollWorldDelta * 1.16);
+        lockedDropsCss[activeCheckpointId] = dropCssPx;
+        const tipCap = registry.setStationDisplacement?.(activeCheckpointId, dropCssPx);
+        if (typeof tipCap === "number") {
+          lastCheckpointTipDelta = tipCap - rawHistoryProgress;
+          historyProgress = tipCap;
+        }
+      } else {
+        if (Math.abs(tipBlendDelta) > 0.0001) {
+          const blendFrac = Math.max(0, Math.min(1, 1 - (scrollY - tipBlendStartY) / 280));
+          historyProgress = Math.max(0, Math.min(1, rawHistoryProgress + tipBlendDelta * blendFrac));
+          if (blendFrac <= 0) tipBlendDelta = 0;
+        }
+        if (registry.chapters) {
+          // Smoothly retract any completed/aborted station's displacement back to canonical origin when scrolling above it
+          for (const ch of registry.chapters) {
+            const lockedDrop = lockedDropsCss[ch.id];
+            if (!lockedDrop) continue;
+            const chY = ranges.historyStart + ch.nativeFocusCenter * historySpan;
+            if (scrollY < chY + 60) {
+              const t = Math.max(0, Math.min(1, (scrollY - (chY - 380)) / 440));
+              const reverseFrac = t * t * (3 - 2 * t);
+              registry.setStationDisplacement?.(ch.id, lockedDrop * reverseFrac);
+              if (reverseFrac <= 0) delete lockedDropsCss[ch.id];
+            }
+          }
+        }
+      }
       const forkProgress = clampJourneyProgress(
         scrollY,
         ranges.forkStart,
         ranges.forkEnd
       );
 
-      progressRegistryRef.current.history?.(historyProgress, cameraOffsetPx);
-      progressRegistryRef.current.fork?.(forkProgress);
+      registry.history?.(historyProgress, cameraOffsetPx);
+      registry.fork?.(forkProgress);
       historyProgressRef.current = historyProgress;
+
+      const chapters = registry.chapters;
+      const inForkNow = forkProgress > 0.02;
+      if (inForkNow !== (page.dataset.activeChapter === "fork")) {
+        setIsInsideFork(inForkNow);
+      }
+      if (inForkNow) {
+        activeChapterIndexRef.current = chapters ? chapters.length - 1 : 7;
+        page.dataset.activeChapter = "fork";
+      } else {
+        const chIdx = resolveChapterIndexAtProgress(nativeHistoryProgress, chapters);
+        activeChapterIndexRef.current = chIdx;
+        page.dataset.activeChapter = chapters?.[chIdx]?.id ?? "opening";
+      }
 
       if (!prefersReducedMotion) {
         const atmoFade = Math.min(1, Math.max(0, (historyProgress - 0.004) / 0.045));
@@ -283,11 +349,9 @@ export const TimelinePage: React.FC<TimelinePageProps> = ({
         window.innerWidth < EXHIBITION_MIN_VIEWPORT_WIDTH);
     const scrollResponseDuration = isTouchOrMobile
       ? 0.02
-      : 0.28;
+      : 0.36;
 
-    // quickTo reuses one tween while scroll updates retarget it. A smooth desktop
-    // glide absorbs discrete mouse-wheel jumps while fast programmatic/End-Home jumps
-    // catch up crisply without lagging behind native scroll.
+    // quickTo reuses one tween while scroll updates retarget it.
     const easeStoryProgressToScroll = gsap.quickTo(
       renderedScrollPosition,
       "value",
@@ -298,18 +362,149 @@ export const TimelinePage: React.FC<TimelinePageProps> = ({
       }
     );
 
-    const targetRenderedScroll = (targetY: number) => {
+    const clearCheckpointLock = (preservePosition = false) => {
+      if (checkpointSafetyTimer !== null) {
+        window.clearTimeout(checkpointSafetyTimer);
+        checkpointSafetyTimer = null;
+      }
+      if (activeCheckpointId) {
+        completedCheckpoints.add(activeCheckpointId);
+        activeCheckpointId = null;
+      }
+      if (preservePosition) {
+        scrollLagOffset = Math.max(0, window.scrollY - renderedScrollPosition.value);
+        lastRawTargetForLag = window.scrollY;
+        tipBlendDelta = lastCheckpointTipDelta;
+        tipBlendStartY = renderedScrollPosition.value;
+        lastCheckpointTipDelta = 0;
+      } else {
+        scrollLagOffset = 0;
+        tipBlendDelta = 0;
+        lastCheckpointTipDelta = 0;
+      }
+    };
+
+    const resolveCheckpointTarget = (rawTargetY: number): number => {
+      const chapters = registry.chapters;
+      const historySpan = Math.max(1, ranges.historyEnd - ranges.historyStart);
+      const stepDelta = rawTargetY - lastRawTargetForLag;
+      lastRawTargetForLag = rawTargetY;
+
+      if (Math.abs(stepDelta) > 1400) {
+        scrollLagOffset = 0;
+        tipBlendDelta = 0;
+      } else if (scrollLagOffset > 0 && activeCheckpointId === null) {
+        if (stepDelta > 0) {
+          scrollLagOffset = Math.max(0, scrollLagOffset - stepDelta * 0.45);
+        } else if (stepDelta < 0) {
+          scrollLagOffset = Math.max(0, scrollLagOffset + stepDelta * 0.65);
+        }
+        // Zero out any remaining lag by ranges.historyEnd so Terminal Fork activates immediately with zero delay
+        scrollLagOffset = Math.min(scrollLagOffset, Math.max(0, ranges.historyEnd - rawTargetY));
+      }
+
+      const effectiveTargetY = Math.max(0, rawTargetY - scrollLagOffset);
+
+      if (chapters) {
+        for (const ch of chapters) {
+          if (!ch.id.startsWith("PION-")) continue;
+          const chY = ranges.historyStart + ch.nativeFocusCenter * historySpan;
+          if (effectiveTargetY < chY - 10 && activeCheckpointId !== ch.id) {
+            completedCheckpoints.delete(ch.id);
+          }
+        }
+      }
+
+      if (skipCheckpointBypassRef.current) {
+        if (rawTargetY >= ranges.forkStart) {
+          skipCheckpointBypassRef.current = false;
+        }
+        clearCheckpointLock(false);
+        return rawTargetY;
+      }
+
+      if (isTouchOrMobile || !chapters?.length) return effectiveTargetY;
+
+      const softCushionedTarget = (targetY: number, startY: number) => {
+        const passthrough = Math.max(0, targetY - startY);
+        if (passthrough <= CHECKPOINT_LINEAR_RUNWAY) {
+          return startY + passthrough;
+        }
+        const excess = passthrough - CHECKPOINT_LINEAR_RUNWAY;
+        return startY + CHECKPOINT_LINEAR_RUNWAY + CHECKPOINT_SOFT_CUSHION * (1 - Math.exp(-excess / 260));
+      };
+
+      if (activeCheckpointId !== null) {
+        // Yield on reverse scroll upward or huge single-action programmatic jump (>3200px)
+        if (effectiveTargetY < checkpointHoldY - 96 || effectiveTargetY > checkpointHoldY + 3200) {
+          if (checkpointSafetyTimer !== null) {
+            window.clearTimeout(checkpointSafetyTimer);
+            checkpointSafetyTimer = null;
+          }
+          if (effectiveTargetY > checkpointHoldY + 3200) {
+            clearCheckpointLock(false);
+          } else {
+            // Leave lockedDropsCss intact so applyProgress retracts smoothly instead of snapping in 1 frame
+            activeCheckpointId = null;
+            tipBlendDelta = 0;
+          }
+          return effectiveTargetY;
+        }
+        return softCushionedTarget(effectiveTargetY, checkpointHoldY);
+      }
+
+      for (const ch of chapters) {
+        if (!ch.id.startsWith("PION-") || completedCheckpoints.has(ch.id)) continue;
+        const checkpointY = ranges.historyStart + ch.nativeFocusCenter * historySpan;
+        // Skip checkpoint if caller jumped far past it (e.g., scrollbar drag or programmatic scrollTo bottom)
+        if (effectiveTargetY - checkpointY > 1400) {
+          completedCheckpoints.add(ch.id);
+          continue;
+        }
+        if (stepDelta > 0 && renderedScrollPosition.value <= checkpointY + 260 && effectiveTargetY >= checkpointY) {
+          activeCheckpointId = ch.id;
+          checkpointHoldY = checkpointY;
+          checkpointStartWorldOffset = mapCameraWorldOffset(
+            clampJourneyProgress(checkpointY, ranges.historyStart, ranges.historyEnd),
+            registry.historyMap,
+            historySpan
+          );
+          checkpointSafetyTimer = window.setTimeout(() => {
+            if (activeCheckpointId === ch.id) {
+              clearCheckpointLock(true);
+            }
+          }, 2200);
+          return softCushionedTarget(effectiveTargetY, checkpointHoldY);
+        }
+      }
+
+      return effectiveTargetY;
+    };
+
+    const targetRenderedScroll = (rawTargetY: number, fromCheckpointRelease = false) => {
+      const targetY = fromCheckpointRelease ? rawTargetY : resolveCheckpointTarget(rawTargetY);
       if (!isTouchOrMobile && easeStoryProgressToScroll.tween) {
         const delta = Math.abs(targetY - renderedScrollPosition.value);
         const nextDuration =
-          delta > 2400
-            ? 0.12
-            : delta > 220
-              ? Math.min(0.68, Math.max(scrollResponseDuration, delta / 1450))
-              : scrollResponseDuration;
+          delta > 220
+            ? Math.min(0.48, Math.max(scrollResponseDuration, delta / 2000))
+            : scrollResponseDuration;
         easeStoryProgressToScroll.tween.duration(nextDuration);
       }
       easeStoryProgressToScroll(targetY);
+    };
+
+    registry.onExhibitProgress = (id: string, progress: number) => {
+      if (activeCheckpointId === id && progress >= 0.99) {
+        // Preserve exact visual position at completion (zero jump); resume smoothly on next scroll
+        clearCheckpointLock(true);
+      } else if (activeCheckpointId !== id && progress < 0.75 && window.scrollY < ranges.historyStart + ((registry.chapters?.find((c) => c.id === id)?.nativeFocusCenter ?? 0) * Math.max(1, ranges.historyEnd - ranges.historyStart)) + 200) {
+        // If exhibit closed while reversing near it (still in view), re-arm for next forward pass
+        completedCheckpoints.delete(id);
+      }
+    };
+    releaseActiveCheckpointRef.current = () => {
+      clearCheckpointLock();
     };
 
     const syncCurrentPosition = () => {
@@ -354,7 +549,7 @@ export const TimelinePage: React.FC<TimelinePageProps> = ({
       Math.max(0, document.documentElement.scrollHeight - window.innerHeight)
     );
 
-    progressRegistryRef.current.sync = syncCurrentPosition;
+    registry.sync = syncCurrentPosition;
     syncCurrentPosition();
 
     // Stage heights are responsive. Re-measure their document ranges whenever
@@ -375,10 +570,16 @@ export const TimelinePage: React.FC<TimelinePageProps> = ({
     resizeObserver.observe(document.body);
 
     return () => {
+      if (checkpointSafetyTimer !== null) {
+        window.clearTimeout(checkpointSafetyTimer);
+        checkpointSafetyTimer = null;
+      }
+      releaseActiveCheckpointRef.current = null;
+      registry.onExhibitProgress = null;
       resizeObserver.disconnect();
       if (refreshFrame) window.cancelAnimationFrame(refreshFrame);
-      if (progressRegistryRef.current.sync === syncCurrentPosition) {
-        progressRegistryRef.current.sync = null;
+      if (registry.sync === syncCurrentPosition) {
+        registry.sync = null;
       }
       easeStoryProgressToScroll.tween.kill();
       masterTrigger.kill();
@@ -386,6 +587,8 @@ export const TimelinePage: React.FC<TimelinePageProps> = ({
   }, [prefersReducedMotion]);
 
   const handleSkipToFork = () => {
+    skipCheckpointBypassRef.current = true;
+    releaseActiveCheckpointRef.current?.();
     const historyStage = document.getElementById("thread-timeline");
     const forkStage = document.getElementById("terminal-fork");
     if (!historyStage || !forkStage) return;
@@ -401,8 +604,14 @@ export const TimelinePage: React.FC<TimelinePageProps> = ({
       Math.max(0, document.documentElement.scrollHeight - window.innerHeight)
     );
 
+    const maxScroll = Math.max(0, document.documentElement.scrollHeight - window.innerHeight);
+    const forkTargetY = Math.min(
+      maxScroll,
+      Math.round(ranges.forkStart + Math.max(120, (ranges.forkEnd - ranges.forkStart) * 0.25))
+    );
+
     window.scrollTo({
-      top: ranges.forkStart,
+      top: forkTargetY,
       behavior: prefersReducedMotion ? "auto" : "smooth",
     });
   };
@@ -452,12 +661,35 @@ export const TimelinePage: React.FC<TimelinePageProps> = ({
         />
       </div>
 
+      {/* Top-Level Direct Skip Navigation Controls */}
+      <nav
+        aria-label="Quick journey navigation"
+        className="fixed top-4 right-4 z-40 pointer-events-auto flex items-center gap-2"
+      >
+        {!isInsideFork && (
+          <button
+            type="button"
+            data-testid="skip-to-fork-button"
+            onClick={handleSkipToFork}
+            className="text-xs font-mono px-3.5 py-2.5 min-h-[44px] rounded-lg bg-[#0D131C]/85 backdrop-blur-sm border border-[#1595D0]/35 text-[#1595D0] hover:bg-[#1595D0]/15 transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-[#1595D0] focus-visible:ring-offset-2 focus-visible:ring-offset-[#0D131C]"
+          >
+            Skip to Fork →
+          </button>
+        )}
+        <button
+          type="button"
+          data-testid="skip-to-mosaic-button"
+          onClick={handleNavigateHome}
+          className="text-xs font-mono px-3.5 py-2.5 min-h-[44px] rounded-lg bg-[#0D131C]/85 backdrop-blur-sm border border-[#ED247A]/35 text-[#ED247A] hover:bg-[#ED247A]/15 transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-[#ED247A] focus-visible:ring-offset-2 focus-visible:ring-offset-[#0D131C]"
+        >
+          Living Mosaic →
+        </button>
+      </nav>
+
       {/* Both visual stages share one page-level native-scroll progress controller. */}
       <ThreadTimeline
         journeyProgressRef={progressRegistryRef}
         historyProgressRef={historyProgressRef}
-        onSkipToFork={handleSkipToFork}
-        onSkipToHome={handleNavigateHome}
       />
 
       <TerminalFork
