@@ -1,5 +1,5 @@
-import { FacetPage } from "../../components/pages/FacetPage";
+import ProjectsLab from "../../sections/projects/ProjectsLab";
 
 export default function ProjectsPage() {
-  return <FacetPage facetId="projects" />;
+  return <ProjectsLab />;
 }

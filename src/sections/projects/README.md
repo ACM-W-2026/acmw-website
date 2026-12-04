@@ -1,0 +1,13 @@
+# Project laboratory
+
+The `/projects` route renders an original Three.js room. No Sketchfab models or textures are included.
+
+`ProjectsLab.tsx` owns semantic HTML, reading view and the index. `createLab.ts` owns the room and a scroll-driven camera. `labData.ts` extends the existing chapter project records with source links and features.
+
+The blackboard and each monitor are CSS3D objects with depth-tested transparent WebGL apertures. Actual descriptions and links remain HTML. The camera holds at each station, pulls into the aisle between stops and finishes at TCP Sniffer. Index travel writes the same document scroll position and cancels on wheel, touch or scroll-navigation keys.
+
+Project hashes (`#orderbook`, `#iisy`, `#tcp-sniffer`) open the associated station. Existing `#proj-PROJ-01` style links are accepted on entry. Reduced motion or a WebGL initialization failure uses a static reading view. A reading-view button is always available; on narrow phones it is the practical way to read the complete content.
+
+To add content, update the chapter's `PROJECTS` records and the matching supplementary record in `labData.ts`, then review the physical placement and camera route. Room dimensions and furniture composition currently target the three confirmed projects; expanding the collection requires extending the room.
+
+Sources: https://www.acmw-ssn.tech/projects and the three repository links stored in `labData.ts`. Performance claims are not independently benchmarked. Diagrams are explanatory illustrations, not live project output.
