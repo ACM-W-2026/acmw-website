@@ -81,3 +81,11 @@
     animation: ed-twinkle 4s ease-in-out infinite;
   }
 }
+
+/* ---------- Article reader: a small magnifying-glass cursor ---------- */
+.ed-zoom-cursor {
+  cursor:
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='28' height='28' viewBox='0 0 28 28'%3E%3Ccircle cx='11' cy='11' r='8' fill='rgba(255,255,255,0.4)' stroke='%230D131C' stroke-width='3.5'/%3E%3Ccircle cx='11' cy='11' r='8' fill='none' stroke='%23fff' stroke-width='1.5'/%3E%3Cpath d='M17.5 17.5l7 7' stroke='%230D131C' stroke-width='5.5' stroke-linecap='round'/%3E%3Cpath d='M17.5 17.5l7 7' stroke='%23ED247A' stroke-width='3' stroke-linecap='round'/%3E%3Cpath d='M7.5 11h7M11 7.5v7' stroke='%230D131C' stroke-width='2' stroke-linecap='round'/%3E%3C/svg%3E")
+      11 11,
+    zoom-in;
+}

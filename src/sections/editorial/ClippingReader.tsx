@@ -1,8 +1,8 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useLayoutEffect, useMemo, useRef, useState, type KeyboardEvent, type PointerEvent, type ReactNode } from "react";
-import { ArrowLeft, Minus, Plus, Search } from "lucide-react";
+import { useEffect, useLayoutEffect, useRef, useState, type KeyboardEvent, type PointerEvent, type ReactNode } from "react";
+import { ArrowLeft, Maximize, Minus, Plus, Search } from "lucide-react";
 import type { Article } from "./types";
 import { formatDate } from "./format";
 import { ArticleClipping } from "./ArticleClipping";
@@ -11,66 +11,82 @@ import { pad2 } from "./art";
 import { focusRing, monoFont } from "./styles";
 
 /*
- * Reading an article: the selected story as one newspaper clipping, laid out
- * at a fixed width (1200px or wider) and scaled so the whole page fits on the screen.
- * A magnifying glass follows the pointer and shows the paper under it
- * enlarged, so the small print reads comfortably without zooming or
- * scrolling. Scroll (or the + and - buttons) changes its power.
- * Keyboard: focus the page, then the arrows move the glass and + / - change
- * the power. On phones the clipping is simply laid out in the page.
+ * Reading an article: the selected story as one newspaper clipping, scaled so
+ * the whole page fits on the screen. On large screens the pointer is a small
+ * magnifying glass: click to zoom in on that spot, then drag the page around
+ * with the hand. Double-click, Esc or the "fit" button shows the whole page
+ * again. Keyboard: + and - zoom, the arrows move, 0 or Esc fits the page.
+ * On phones the clipping is simply laid out in the page.
  */
 
 // Widths the clipping can be laid out at. Wide, short screens use a wider
 // layout, which is shorter, so it can be shown larger.
 const PAGE_WIDTHS = [1200, 1350, 1500, 1650];
 const GAP = 24; // space kept around the clipping
-const LENS = 260; // lens diameter in screen pixels
-const MIN_POWER = 1.5;
-const MAX_POWER = 4;
+const MAX_SCALE = 2.5;
 
-type Fit = { s: number; x: number; y: number; width: number; height: number };
-type Spot = { u: number; v: number; touch: boolean };
+type View = { s: number; x: number; y: number };
+type Fit = View & { width: number; height: number };
 
 export function ClippingReader({ article, number }: { article: Article; number: number }) {
   const desk = useRef<HTMLDivElement>(null);
   const stage = useRef<HTMLDivElement>(null);
-  const lens = useRef<HTMLDivElement>(null);
-  const lensPage = useRef<HTMLDivElement>(null);
   const fit = useRef<Fit | null>(null);
-  const spot = useRef<Spot | null>(null);
-  const powerRef = useRef(2.5);
-  const onRef = useRef(true);
+  const zoomed = useRef<View | null>(null); // null: the whole page is shown
+  const drag = useRef<{ px: number; py: number; x: number; y: number; moved: boolean } | null>(null);
+  const clickedIn = useRef(0); // when a click last zoomed in
   const [desktop, setDesktop] = useState(false);
-  const [power, setPower] = useState(2.5);
-  const [on, setOn] = useState(true);
+  const [isZoomed, setIsZoomed] = useState(false);
+  const [percent, setPercent] = useState(100);
+  const [dragging, setDragging] = useState(false);
 
-  // The page and its copy inside the lens. Memoised so changing the power
-  // doesn't re-render either.
-  const page = useMemo(() => <ArticleClipping article={article} number={number} />, [article, number]);
-  const copy = useMemo(() => <ArticleClipping article={article} number={number} decorative />, [article, number]);
-
-  /** Moves the lens and its enlarged copy. Writes styles directly, so it can run on every pointer move. */
-  const draw = () => {
-    const el = lens.current;
-    const inner = lensPage.current;
-    if (!el || !inner) return;
+  /** Writes the current view to the page. */
+  const apply = (animated: boolean) => {
+    const st = stage.current;
     const f = fit.current;
-    const p = spot.current;
-    if (!f || !p || !onRef.current) {
-      el.style.opacity = "0";
-      if (desk.current) desk.current.style.cursor = "";
+    if (!st || !f) return;
+    const v = zoomed.current ?? f;
+    const smooth = animated && !window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    st.style.transition = smooth ? "transform 380ms cubic-bezier(0.2, 0.7, 0.2, 1), opacity 500ms" : "opacity 500ms";
+    st.style.transform = `translate(${v.x}px, ${v.y}px) scale(${v.s})`;
+    setPercent(Math.round(v.s * 100));
+  };
+
+  /** Keeps a zoomed page on the desk: centred if it fits, never dragged past an edge. */
+  const clamp = (v: View): View => {
+    const d = desk.current;
+    const f = fit.current;
+    if (!d || !f) return v;
+    const w = f.width * v.s;
+    const h = f.height * v.s;
+    const axis = (pos: number, size: number, room: number) => (size <= room - 2 * GAP ? (room - size) / 2 : Math.min(GAP, Math.max(room - size - GAP, pos)));
+    return { s: v.s, x: axis(v.x, w, d.clientWidth), y: axis(v.y, h, d.clientHeight) };
+  };
+
+  /** Zooms to scale s, keeping the desk point (px, py) still. */
+  const zoomTo = (s: number, px?: number, py?: number, animated = true) => {
+    const d = desk.current;
+    const f = fit.current;
+    if (!d || !f) return;
+    const target = Math.min(MAX_SCALE, Math.max(f.s, s));
+    if (target <= f.s * 1.01) {
+      zoomed.current = null;
+      setIsZoomed(false);
+      apply(animated);
       return;
     }
-    const z = f.s * powerRef.current;
-    const cx = f.x + p.u * f.s;
-    // On touch the glass sits above the finger, so the finger doesn't hide it.
-    const cy = f.y + p.v * f.s - (p.touch ? LENS * 0.7 : 0);
-    el.style.opacity = "1";
-    el.style.transform = `translate(${cx - LENS / 2}px, ${cy - LENS / 2}px)`;
-    inner.style.width = `px`;
-    inner.style.transform = `translate(${LENS / 2 - p.u * z}px, ${LENS / 2 - p.v * z}px) scale(${z})`;
-    if (desk.current) desk.current.style.cursor = p.touch ? "" : "none";
+    const cur = zoomed.current ?? f;
+    const cx = px ?? d.clientWidth / 2;
+    const cy = py ?? d.clientHeight / 2;
+    const u = (cx - cur.x) / cur.s;
+    const v = (cy - cur.y) / cur.s;
+    zoomed.current = clamp({ s: target, x: cx - u * target, y: cy - v * target });
+    setIsZoomed(true);
+    apply(animated);
   };
+  const showWhole = () => zoomTo(0);
+  // A click zooms to a comfortable reading size.
+  const readingScale = () => Math.max(1.1, (fit.current?.s ?? 1) * 2);
 
   // Fit the whole clipping on the desk (large screens only).
   useLayoutEffect(() => {
@@ -81,10 +97,11 @@ export function ClippingReader({ article, number }: { article: Article; number: 
     const layout = () => {
       if (!mq.matches) {
         fit.current = null;
+        zoomed.current = null;
+        setIsZoomed(false);
         st.style.transform = "";
         st.style.opacity = "";
         st.style.width = "";
-        draw();
         return;
       }
       // Pick the layout width that lets the whole clipping show largest.
@@ -97,12 +114,10 @@ export function ClippingReader({ article, number }: { article: Article; number: 
       }
       const { s, width, height } = best;
       st.style.width = `${width}px`;
-      const x = (d.clientWidth - width * s) / 2;
-      const y = (d.clientHeight - height * s) / 2;
-      fit.current = { s, x, y, width, height };
-      st.style.transform = `translate(${x}px, ${y}px) scale(${s})`;
+      fit.current = { s, width, height, x: (d.clientWidth - width * s) / 2, y: (d.clientHeight - height * s) / 2 };
+      if (zoomed.current) zoomed.current = clamp({ ...zoomed.current, s: Math.max(zoomed.current.s, s) });
+      apply(false);
       st.style.opacity = "1";
-      draw();
     };
     const onMedia = () => {
       setDesktop(mq.matches);
@@ -119,73 +134,77 @@ export function ClippingReader({ article, number }: { article: Article; number: 
     };
   }, []);
 
-  const changePower = (next: number) => {
-    const k = Math.min(MAX_POWER, Math.max(MIN_POWER, next));
-    powerRef.current = k;
-    setPower(Math.round(k * 10) / 10);
-    draw();
-  };
-
-  const toggle = () => {
-    onRef.current = !onRef.current;
-    setOn(onRef.current);
-    draw();
-  };
-
-  // Scrolling over the page changes the power instead of scrolling.
+  // Zoomed in, scrolling moves the page; Ctrl + scroll (and pinch) zooms.
   useEffect(() => {
     const d = desk.current;
     if (!d || !desktop) return;
     const onWheel = (event: WheelEvent) => {
-      if (!onRef.current || !spot.current) return;
-      event.preventDefault();
-      changePower(powerRef.current * Math.exp(-event.deltaY * 0.0015));
+      const rect = d.getBoundingClientRect();
+      if (event.ctrlKey) {
+        event.preventDefault();
+        const s = (zoomed.current ?? fit.current)?.s ?? 1;
+        zoomTo(s * Math.exp(-event.deltaY * 0.004), event.clientX - rect.left, event.clientY - rect.top, false);
+      } else if (zoomed.current) {
+        event.preventDefault();
+        zoomed.current = clamp({ ...zoomed.current, x: zoomed.current.x - event.deltaX, y: zoomed.current.y - event.deltaY });
+        apply(false);
+      }
     };
     d.addEventListener("wheel", onWheel, { passive: false });
     return () => d.removeEventListener("wheel", onWheel);
-    // changePower only touches refs and a state setter
+    // the handlers only read refs
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [desktop]);
 
-  const pointAt = (event: PointerEvent<HTMLDivElement>) => {
-    const f = fit.current;
-    const d = desk.current;
-    if (!f || !d) return;
-    const rect = d.getBoundingClientRect();
-    const u = (event.clientX - rect.left - f.x) / f.s;
-    const v = (event.clientY - rect.top - f.y) / f.s;
-    const inside = u >= 0 && u <= f.width && v >= 0 && v <= f.height;
-    spot.current = inside ? { u, v, touch: event.pointerType !== "mouse" } : null;
-    draw();
+  const onPointerDown = (event: PointerEvent<HTMLDivElement>) => {
+    if (!fit.current || event.button !== 0) return;
+    const v = zoomed.current ?? fit.current;
+    drag.current = { px: event.clientX, py: event.clientY, x: v.x, y: v.y, moved: false };
+    event.currentTarget.setPointerCapture(event.pointerId);
+    if (zoomed.current) setDragging(true);
   };
-  const hide = () => {
-    spot.current = null;
-    draw();
+  const onPointerMove = (event: PointerEvent<HTMLDivElement>) => {
+    const d = drag.current;
+    if (!d) return;
+    const dx = event.clientX - d.px;
+    const dy = event.clientY - d.py;
+    if (!d.moved && Math.hypot(dx, dy) > 5) d.moved = true;
+    if (d.moved && zoomed.current) {
+      zoomed.current = clamp({ s: zoomed.current.s, x: d.x + dx, y: d.y + dy });
+      apply(false);
+    }
+  };
+  const onPointerUp = (event: PointerEvent<HTMLDivElement>) => {
+    const d = drag.current;
+    drag.current = null;
+    setDragging(false);
+    // A click on the whole page zooms in where you clicked.
+    if (!d || d.moved || zoomed.current || !desk.current) return;
+    const rect = desk.current.getBoundingClientRect();
+    clickedIn.current = event.timeStamp;
+    zoomTo(readingScale(), event.clientX - rect.left, event.clientY - rect.top);
   };
 
   const onKeyDown = (event: KeyboardEvent) => {
-    const f = fit.current;
-    if (!f) return;
-    const move = (du: number, dv: number) => {
-      const p = spot.current ?? { u: f.width / 2, v: f.height / 2, touch: false };
-      spot.current = {
-        u: Math.min(f.width, Math.max(0, p.u + du)),
-        v: Math.min(f.height, Math.max(0, p.v + dv)),
-        touch: false,
-      };
-      draw();
+    if (!fit.current) return;
+    const step = event.shiftKey ? 240 : 80;
+    const pan = (dx: number, dy: number) => {
+      if (!zoomed.current) return;
+      zoomed.current = clamp({ ...zoomed.current, x: zoomed.current.x + dx, y: zoomed.current.y + dy });
+      apply(true);
     };
-    const step = event.shiftKey ? 160 : 50;
+    const s = (zoomed.current ?? fit.current).s;
     const actions: Record<string, () => void> = {
-      ArrowUp: () => move(0, -step),
-      ArrowDown: () => move(0, step),
-      ArrowLeft: () => move(-step, 0),
-      ArrowRight: () => move(step, 0),
-      "+": () => changePower(powerRef.current + 0.5),
-      "=": () => changePower(powerRef.current + 0.5),
-      "-": () => changePower(powerRef.current - 0.5),
-      m: toggle,
-      Escape: hide,
+      "+": () => zoomTo(s * 1.3),
+      "=": () => zoomTo(s * 1.3),
+      "-": () => zoomTo(s / 1.3),
+      "0": showWhole,
+      Escape: showWhole,
+      Enter: () => (zoomed.current ? showWhole() : zoomTo(readingScale())),
+      ArrowUp: () => pan(0, step),
+      ArrowDown: () => pan(0, -step),
+      ArrowLeft: () => pan(step, 0),
+      ArrowRight: () => pan(-step, 0),
     };
     const action = actions[event.key];
     if (action) {
@@ -193,6 +212,9 @@ export function ClippingReader({ article, number }: { article: Article; number: 
       action();
     }
   };
+
+  const scale = () => (zoomed.current ?? fit.current)?.s ?? 1;
+  const cursor = !isZoomed ? "ed-zoom-cursor" : dragging ? "cursor-grabbing" : "cursor-grab";
 
   return (
     <div className="flex flex-col gap-3 lg:-mt-6 lg:h-[calc(100svh-5.5rem-1px)] lg:min-h-[560px] lg:pb-4 lg:max-[1399px]:h-[calc(100svh-9.1rem)]">
@@ -211,27 +233,19 @@ export function ClippingReader({ article, number }: { article: Article; number: 
           The Gazette · No. {pad2(number)} · {formatDate(article.publishDate)}
         </p>
         {desktop && (
-          <div role="group" aria-label="Magnifying glass" className="flex items-center gap-1 rounded-full border border-white/15 bg-white/[0.03] p-1">
-            <button
-              type="button"
-              aria-pressed={on}
-              onClick={toggle}
-              className={`${monoFont} inline-flex items-center gap-2 rounded-full px-3 py-2 text-[11px] uppercase tracking-[0.14em] transition-colors ${
-                on ? "bg-[#ED247A]/20 text-[#F3A0C4]" : "text-white/60 hover:bg-white/10"
-              } ${focusRing}`}
-            >
-              <Search className="size-3.5" aria-hidden="true" />
-              Magnifier
-            </button>
-            <span aria-hidden="true" className="mx-1 h-5 w-px bg-white/15" />
-            <ToolButton label="Less magnification" disabled={!on || power <= MIN_POWER} onClick={() => changePower(powerRef.current - 0.5)}>
+          <div role="group" aria-label="Zoom" className="flex items-center gap-1 rounded-full border border-white/15 bg-white/[0.03] p-1">
+            <ToolButton label="Zoom out" disabled={!isZoomed} onClick={() => zoomTo(scale() / 1.3)}>
               <Minus className="size-4" />
             </ToolButton>
-            <span className={`${monoFont} min-w-12 text-center text-xs text-white/85`} aria-live="polite">
-              {power.toFixed(1)}×<span className="sr-only"> magnification</span>
+            <span className={`${monoFont} min-w-14 text-center text-xs text-white/85`} aria-live="polite">
+              {percent}%
             </span>
-            <ToolButton label="More magnification" disabled={!on || power >= MAX_POWER} onClick={() => changePower(powerRef.current + 0.5)}>
+            <ToolButton label="Zoom in" disabled={percent >= MAX_SCALE * 100} onClick={() => zoomTo(scale() * 1.3)}>
               <Plus className="size-4" />
+            </ToolButton>
+            <span aria-hidden="true" className="mx-1 h-5 w-px bg-white/15" />
+            <ToolButton label="Show the whole page" disabled={!isZoomed} onClick={showWhole}>
+              <Maximize className="size-4" />
             </ToolButton>
           </div>
         )}
@@ -242,57 +256,36 @@ export function ClippingReader({ article, number }: { article: Article; number: 
         ref={desk}
         tabIndex={desktop ? 0 : undefined}
         role={desktop ? "region" : undefined}
-        aria-label={desktop ? "Article clipping. Arrow keys move the magnifying glass, plus and minus change its power, M turns it on or off." : undefined}
+        aria-label={desktop ? "Article clipping. Enter or plus zooms in, arrow keys move, Escape shows the whole page." : undefined}
         onKeyDown={onKeyDown}
-        onPointerMove={pointAt}
-        onPointerDown={pointAt}
-        onPointerLeave={hide}
-        onPointerUp={(event) => event.pointerType !== "mouse" && hide()}
-        onFocus={(event) => {
-          if (event.target === event.currentTarget && event.currentTarget.matches(":focus-visible") && fit.current && !spot.current) {
-            spot.current = { u: fit.current.width / 2, v: fit.current.height / 3, touch: false };
-            draw();
-          }
+        onPointerDown={onPointerDown}
+        onPointerMove={onPointerMove}
+        onPointerUp={onPointerUp}
+        onPointerCancel={() => {
+          drag.current = null;
+          setDragging(false);
         }}
-        onBlur={hide}
+        // (not the double-click whose first click just zoomed in)
+        onDoubleClick={(event) => zoomed.current && event.timeStamp - clickedIn.current > 600 && showWhole()}
         onDragStart={(event) => event.preventDefault()}
-        className={`relative rounded-[24px] border border-white/10 bg-[#0A0F17] bg-[radial-gradient(ellipse_at_12%_0%,rgba(237,36,122,0.2),transparent_45%),radial-gradient(ellipse_at_90%_100%,rgba(70,120,220,0.18),transparent_50%)] px-3 py-8 sm:px-6 lg:min-h-0 lg:flex-1 lg:select-none lg:overflow-hidden lg:p-0 ${
-          on ? "lg:touch-none" : ""
-        } ${focusRing}`}
+        className={`relative rounded-[24px] border border-white/10 bg-[#0A0F17] bg-[radial-gradient(ellipse_at_12%_0%,rgba(237,36,122,0.2),transparent_45%),radial-gradient(ellipse_at_90%_100%,rgba(21,149,208,0.18),transparent_50%)] px-3 py-8 sm:px-6 lg:min-h-0 lg:flex-1 lg:select-none lg:overflow-hidden lg:p-0 ${
+          desktop ? cursor : ""
+        } ${isZoomed ? "lg:touch-none" : ""} ${focusRing}`}
       >
         <div
           ref={stage}
-          className="relative mx-auto transition-opacity duration-500 w-full max-w-[880px] lg:absolute lg:left-0 lg:top-0 lg:mx-0 lg:w-[1200px] lg:max-w-none lg:origin-top-left lg:opacity-0"
+          className="relative mx-auto w-full max-w-[880px] transition-opacity duration-500 lg:absolute lg:left-0 lg:top-0 lg:mx-0 lg:w-[1200px] lg:max-w-none lg:origin-top-left lg:opacity-0"
         >
-          {page}
+          <ArticleClipping article={article} number={number} />
         </div>
 
         {desktop && (
-          <>
-            {/* The magnifying glass */}
-            <div
-              ref={lens}
-              aria-hidden="true"
-              className="pointer-events-none absolute left-0 top-0 z-10 opacity-0 transition-opacity duration-150"
-              style={{ width: LENS, height: LENS }}
-            >
-              <div className="absolute left-[85%] top-[85%] h-24 w-5 origin-top -translate-x-1/2 -rotate-45 rounded-full bg-[linear-gradient(90deg,#2a1520,#7a3556_45%,#2a1520)] shadow-[0_10px_20px_rgba(0,0,0,0.55)]" />
-              <div className="absolute inset-0 overflow-hidden rounded-full bg-[#0A0F17] shadow-[0_0_0_3px_#F3A0C4,0_0_0_8px_rgba(24,14,22,0.9),0_0_34px_10px_rgba(237,36,122,0.35),0_20px_40px_rgba(0,0,0,0.6)]">
-                <div ref={lensPage} inert className="absolute left-0 top-0 w-[1200px] origin-top-left">
-                  {copy}
-                </div>
-                {/* Glare on the glass */}
-                <div className="absolute inset-0 rounded-full bg-[radial-gradient(circle_at_30%_22%,rgba(255,255,255,0.3),transparent_32%)] shadow-[inset_0_0_24px_rgba(0,0,0,0.35)]" />
-              </div>
-            </div>
-
-            <p
-              className={`${monoFont} pointer-events-none absolute bottom-3 left-3 flex items-center gap-2 rounded-full bg-[#0D131C]/80 px-3 py-1.5 text-[10px] uppercase tracking-[0.14em] text-white/60 backdrop-blur`}
-            >
-              <Search className="size-3" aria-hidden="true" />
-              {on ? "Move over the page to read · Scroll to change power" : "Magnifier off"}
-            </p>
-          </>
+          <p
+            className={`${monoFont} pointer-events-none absolute bottom-3 left-3 flex items-center gap-2 rounded-full bg-[#0D131C]/85 px-3 py-1.5 text-[10px] uppercase tracking-[0.14em] text-white/65 backdrop-blur`}
+          >
+            <Search className="size-3" aria-hidden="true" />
+            {isZoomed ? "Drag to move · Double-click or Esc for the whole page" : "Click anywhere to zoom in"}
+          </p>
         )}
       </div>
     </div>
