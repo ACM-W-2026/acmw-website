@@ -1,161 +1,87 @@
+"use client";
+
 import Link from "next/link";
-import type { CSSProperties } from "react";
-import { ArrowUpRight } from "lucide-react";
+import { ViewTransition, useState, type CSSProperties } from "react";
 import type { Article } from "./types";
-import { formatDate, readingMinutes } from "./format";
+import { formatDate } from "./format";
 import { ArticleCover } from "./Covers";
 import { SampleBadge } from "./SampleBadge";
-import { pad2 } from "./art";
+import { coverTransitionName, pad2 } from "./art";
 import { CATEGORY_COLOURS, displayFont, focusRing, monoFont } from "./styles";
 
-// Three ways to show a story, like a magazine front page:
-//  - LeadStory:   the newest article, large, cover beside the headline
-//  - FeatureCard: the next two, as tall cards
-//  - IndexRow:    everything else, as a numbered table of contents
-// In each, the headline link stretches over the whole item (::after), so the
-// entire area is clickable while screen readers hear one simple link.
-
-function Meta({ article }: { article: Article }) {
+/**
+ * One story in the sideways gallery: big number, bold italic title, a tilted
+ * portrait photo with a round "read" button over its corner, and hashtags.
+ * The photo is wrapped in a <ViewTransition>; clicking expands it into the
+ * full-screen cover of the article page. Only the clicked card gets the shared
+ * name, so the other cards don't fly into the article page's related list.
+ */
+export function GalleryCard({ article, number, index = 0 }: { article: Article; number: number; index?: number }) {
   const colour = CATEGORY_COLOURS[article.category];
-  return (
-    <p className={`${monoFont} flex flex-wrap items-center gap-x-2 gap-y-1 text-[11px] uppercase tracking-[0.14em]`}>
-      <span aria-hidden="true" className="size-1.5 rounded-full" style={{ background: colour }} />
-      <span style={{ color: colour }}>{article.category}</span>
-      <span aria-hidden="true" className="text-[#F5F8FA]/30">/</span>
-      <time dateTime={article.publishDate} className="text-[#F5F8FA]/60">
-        {formatDate(article.publishDate)}
-      </time>
-      <span aria-hidden="true" className="text-[#F5F8FA]/30">/</span>
-      <span className="text-[#F5F8FA]/60">{readingMinutes(article.body)} min read</span>
-      {article.isSample && (
-        <span className="ml-1">
-          <SampleBadge />
-        </span>
-      )}
-    </p>
-  );
-}
+  const [chosen, setChosen] = useState(false);
+  const tilt = index % 2 === 0 ? "-rotate-[1.6deg]" : "rotate-[1.4deg]";
 
-function Headline({ article, className }: { article: Article; className: string }) {
   return (
-    <h3 className={`${displayFont} font-semibold text-white ${className}`}>
-      <Link
-        href={`/editorial/${article.slug}`}
-        className={`rounded-sm after:absolute after:inset-0 after:z-10 after:content-[''] ${focusRing}`}
-      >
-        <span className="ed-draw">{article.title}</span>
-      </Link>
-    </h3>
-  );
-}
-
-/** Round arrow button that fills with the category colour on hover. */
-function ArrowDisc({ colour }: { colour: string }) {
-  return (
-    <span
-      aria-hidden="true"
-      className="grid size-11 shrink-0 place-items-center rounded-full border border-white/15 text-[#F5F8FA]/70 transition-all duration-500 group-hover:rotate-45 group-hover:border-transparent group-hover:text-[#0D131C] group-hover:[background:var(--disc)]"
-      style={{ "--disc": colour } as CSSProperties}
-    >
-      <ArrowUpRight className="size-4" />
-    </span>
-  );
-}
-
-function Byline({ article }: { article: Article }) {
-  return (
-    <p className="text-sm text-[#F5F8FA]/70">
-      <span className="text-[#F5F8FA]/45">By </span>
-      {article.author}
-    </p>
-  );
-}
-
-export function LeadStory({ article }: { article: Article }) {
-  const colour = CATEGORY_COLOURS[article.category];
-  return (
-    <article className="group relative grid gap-8 lg:grid-cols-12 lg:items-center lg:gap-12">
-      <div className="relative lg:col-span-7">
-        <div className="overflow-hidden rounded-[28px] border border-white/10 transition-transform duration-700 group-hover:-translate-y-1">
-          <ArticleCover article={article} className="aspect-[4/3] transition-transform duration-700 group-hover:scale-[1.03]" />
-        </div>
-        <span
-          className={`${monoFont} absolute left-5 top-5 rounded-full border border-white/15 bg-[#0D131C]/70 px-3 py-1.5 text-[10px] uppercase tracking-[0.18em] text-[#F5F8FA]/85 backdrop-blur-md`}
-        >
-          Lead story
-        </span>
-      </div>
-
-      <div className="lg:col-span-5">
-        <p aria-hidden="true" className={`${displayFont} mb-4 text-7xl font-semibold leading-none text-transparent [-webkit-text-stroke:1px_rgba(245,248,250,0.35)]`}>
-          01
-        </p>
-        <Meta article={article} />
-        <Headline article={article} className="mt-4 text-4xl leading-[1.04] sm:text-5xl xl:text-[3.6rem]" />
-        <p className="mt-6 text-lg leading-relaxed text-[#F5F8FA]/70 first-letter:float-left first-letter:mr-3 first-letter:mt-1 first-letter:font-[family-name:var(--font-editorial-display)] first-letter:text-6xl first-letter:font-semibold first-letter:leading-[0.8] first-letter:text-[var(--drop)]" style={{ "--drop": colour } as CSSProperties}>
-          {article.body[0]}
-        </p>
-        <div className="mt-8 flex items-center justify-between gap-4 border-t border-white/10 pt-5">
-          <Byline article={article} />
-          <ArrowDisc colour={colour} />
-        </div>
-      </div>
-    </article>
-  );
-}
-
-export function FeatureCard({ article, number }: { article: Article; number: number }) {
-  const colour = CATEGORY_COLOURS[article.category];
-  return (
-    <article className="ed-reveal group relative flex flex-col">
-      <div className="relative overflow-hidden rounded-3xl border border-white/10 transition-transform duration-500 group-hover:-translate-y-1.5">
-        <ArticleCover article={article} className="aspect-[16/10] transition-transform duration-700 group-hover:scale-[1.04]" />
+    <article className={`group relative isolate w-[74vw] max-w-[330px] shrink-0 snap-start sm:w-[310px] ${index % 2 === 1 ? "lg:mt-20" : ""}`}>
+      <div className="flex min-h-[7.5rem] items-end pb-2">
         <span
           aria-hidden="true"
-          className={`${displayFont} absolute bottom-3 left-5 text-6xl font-semibold leading-none text-white/90 drop-shadow-[0_2px_12px_rgba(0,0,0,0.6)]`}
+          className={`${displayFont} absolute -top-2 right-0 -z-10 text-[6.5rem] font-bold italic leading-none text-white/[0.06] transition-colors duration-500 group-hover:text-white/[0.12]`}
         >
           {pad2(number)}
         </span>
+        <h3 className={`${displayFont} text-[2rem] font-bold italic leading-[1.02] text-[#F3EEE6]`}>
+          <Link
+            href={`/editorial/${article.slug}`}
+            // Fetch the whole article ahead of time so its cover is ready the
+            // moment it opens; that is what lets the photo morph into it.
+            prefetch
+            onClick={() => setChosen(true)}
+            draggable={false}
+            className={`rounded-sm after:absolute after:inset-0 after:z-20 after:content-[''] ${focusRing}`}
+          >
+            <span className="ed-draw">{article.title}</span>
+          </Link>
+        </h3>
       </div>
-      <div className="flex flex-1 flex-col pt-6">
-        <Meta article={article} />
-        <Headline article={article} className="mt-3 text-3xl leading-tight" />
-        <p className="mt-3 line-clamp-2 text-[15px] leading-relaxed text-[#F5F8FA]/65">{article.body[0]}</p>
-        <div className="mt-auto flex items-center justify-between gap-4 pt-6">
-          <Byline article={article} />
-          <ArrowDisc colour={colour} />
-        </div>
-      </div>
-    </article>
-  );
-}
 
-export function IndexRow({ article, number }: { article: Article; number: number }) {
-  const colour = CATEGORY_COLOURS[article.category];
-  return (
-    <li className="ed-reveal group relative border-t border-white/10 last:border-b">
-      {/* Hover wash that sweeps in from the left */}
-      <span
-        aria-hidden="true"
-        className="absolute inset-0 origin-left scale-x-0 bg-white/[0.03] transition-transform duration-500 ease-out group-hover:scale-x-100"
-      />
-      <div className="relative grid grid-cols-[3rem_1fr_auto] items-center gap-4 py-6 sm:grid-cols-[4.5rem_1fr_9rem_auto] sm:gap-8 sm:px-2">
+      <div className={`relative mt-3 transition-transform duration-700 ease-[cubic-bezier(0.2,0.7,0.2,1)] group-hover:rotate-0 ${tilt}`}>
+        <ViewTransition name={chosen ? coverTransitionName(article.slug) : undefined} share="ed-morph" default="none">
+          <div
+            className="ed-unmask-gallery relative aspect-[3/4] overflow-hidden rounded-[3px] bg-[#0B1018] shadow-[0_30px_60px_-25px_rgba(0,0,0,0.9)]"
+            style={{ "--ed-i": index } as CSSProperties}
+          >
+            <ArticleCover
+              article={article}
+              className="absolute inset-0"
+              imgClassName="ed-parallax-x"
+              sizes="(min-width: 640px) 330px, 74vw"
+            />
+            <div className="absolute inset-0 bg-[#0D131C]/10 transition-colors duration-500 group-hover:bg-transparent" />
+          </div>
+        </ViewTransition>
+        {/* Round "read" button over the photo's lower-left corner */}
         <span
           aria-hidden="true"
-          className={`${displayFont} text-4xl font-semibold text-[#F5F8FA]/25 transition-colors duration-500 group-hover:text-[var(--num)] sm:text-5xl`}
-          style={{ "--num": colour } as CSSProperties}
+          className="absolute -bottom-7 -left-5 z-10 grid size-[5.25rem] place-items-center rounded-full bg-[#D61A6A] text-sm font-medium text-white underline decoration-1 underline-offset-4 shadow-[0_10px_30px_-8px_rgba(214,26,106,0.7)] transition-transform duration-500 ease-[cubic-bezier(0.2,0.7,0.2,1)] group-hover:scale-110 group-hover:-rotate-12"
         >
-          {pad2(number)}
+          read
         </span>
-        <div className="min-w-0 transition-transform duration-500 group-hover:translate-x-2">
-          <Meta article={article} />
-          <Headline article={article} className="mt-2 text-2xl leading-snug sm:text-[1.9rem]" />
-        </div>
-        <div className="hidden overflow-hidden rounded-xl border border-white/10 opacity-50 grayscale transition-all duration-500 group-hover:opacity-100 group-hover:grayscale-0 sm:block">
-          <ArticleCover article={article} className="aspect-[4/3]" />
-        </div>
-        <ArrowDisc colour={colour} />
       </div>
-    </li>
+
+      <div className="mt-6 flex flex-wrap items-start justify-end gap-x-3 gap-y-1 pl-20 text-[13px] text-[#F5F8FA]/45">
+        {article.tags.map((tag) => (
+          <span key={tag}>#{tag}</span>
+        ))}
+      </div>
+      <p className={`${monoFont} mt-4 flex flex-wrap items-center gap-2 text-[10px] uppercase tracking-[0.16em]`}>
+        <span style={{ color: colour }}>{article.category}</span>
+        <span aria-hidden="true" className="text-[#F5F8FA]/25">/</span>
+        <time dateTime={article.publishDate} className="text-[#F5F8FA]/55">
+          {formatDate(article.publishDate)}
+        </time>
+        {article.isSample && <SampleBadge />}
+      </p>
+    </article>
   );
 }

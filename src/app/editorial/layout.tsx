@@ -7,6 +7,7 @@ import "@/sections/editorial/editorial.css";
 const display = Cormorant_Garamond({
   subsets: ["latin"],
   weight: ["500", "600", "700"],
+  style: ["normal", "italic"],
   variable: "--font-editorial-display",
 });
 

@@ -25,3 +25,6 @@ export function volumeNumber(volume: string) {
   const match = volume.match(/\d+/);
   return match ? Number(match[0]) : 0;
 }
+
+/** The shared name that lets a gallery card's photo grow into the article page cover. */
+export const coverTransitionName = (slug: string) => `story-cover-${slug}`;

@@ -133,3 +133,181 @@
 .ed-tilt[data-active] .ed-glare {
   opacity: 1;
 }
+
+/* =====================================================================
+   Photography motion
+   ===================================================================== */
+
+/* ---------- Image reveal: a rectangle opening out from the centre ---------- */
+@keyframes ed-unmask {
+  from {
+    clip-path: inset(46% 46% 46% 46% round 14px);
+  }
+  /* --ed-out lets the mask end outside the box, so shadows aren't cut off */
+  to {
+    clip-path: inset(var(--ed-out, 0px) round 0px);
+  }
+}
+/* On page load (the featured hero) */
+@media (prefers-reduced-motion: no-preference) {
+  .ed-unmask-load {
+    animation: ed-unmask 1.5s cubic-bezier(0.7, 0, 0.2, 1) both;
+    animation-delay: var(--ed-delay, 0.1s);
+  }
+}
+
+/* ---------- Ken Burns: slow zoom on the active hero photo ---------- */
+@keyframes ed-kenburns {
+  from {
+    transform: scale(1.14);
+  }
+  to {
+    transform: scale(1);
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .ed-kenburns[data-active] {
+    animation: ed-kenburns 9s cubic-bezier(0.2, 0.6, 0.3, 1) both;
+  }
+}
+
+/* ---------- Hero progress bars (their end advances the slideshow) ---------- */
+@keyframes ed-fill {
+  from {
+    transform: scaleX(0);
+  }
+  to {
+    transform: scaleX(1);
+  }
+}
+.ed-fill {
+  transform-origin: 0 50%;
+  transform: scaleX(0);
+}
+.ed-fill[data-active] {
+  transform: scaleX(1);
+}
+@media (prefers-reduced-motion: no-preference) {
+  .ed-fill[data-active] {
+    animation: ed-fill 7s linear both;
+  }
+  .ed-hero:hover .ed-fill,
+  .ed-hero:focus-within .ed-fill {
+    animation-play-state: paused;
+  }
+}
+
+/* ---------- Scroll-driven reveal and parallax ----------
+   Browsers without scroll-driven animations show everything still. */
+@keyframes ed-pan-y {
+  from {
+    transform: translate3d(0, -6%, 0) scale(1.14);
+  }
+  to {
+    transform: translate3d(0, 6%, 0) scale(1.14);
+  }
+}
+@keyframes ed-pan-x {
+  from {
+    transform: translate3d(-9%, 0, 0) scale(1.22);
+  }
+  to {
+    transform: translate3d(9%, 0, 0) scale(1.22);
+  }
+}
+@keyframes ed-sink {
+  to {
+    transform: translate3d(0, 28%, 0) scale(1.06);
+  }
+}
+@supports (animation-timeline: view()) {
+  @media (prefers-reduced-motion: no-preference) {
+    /* Reveal as the element scrolls up into view (stagger with --ed-i) */
+    .ed-unmask-scroll {
+      animation: ed-unmask linear both;
+      animation-timeline: view();
+      animation-range: entry calc(5% + var(--ed-i, 0) * 6%) cover calc(30% + var(--ed-i, 0) * 6%);
+    }
+    /* Inside the sideways gallery the cards follow the gallery's own vertical
+       position, because the gallery itself is their nearest scroller. */
+    .ed-gallery-timeline {
+      view-timeline: --ed-gallery block;
+    }
+    .ed-unmask-gallery {
+      animation: ed-unmask linear both;
+      animation-timeline: --ed-gallery;
+      animation-range: entry calc(10% + var(--ed-i, 0) * 7%) cover calc(35% + var(--ed-i, 0) * 7%);
+    }
+    /* Photos drift against the page as it scrolls */
+    .ed-parallax-y {
+      animation: ed-pan-y linear both;
+      animation-timeline: view();
+    }
+    /* Photos drift sideways as the gallery is dragged */
+    .ed-parallax-x {
+      animation: ed-pan-x linear both;
+      animation-timeline: view(inline);
+    }
+    /* Article cover sinks slower than the page */
+    .ed-sink {
+      animation: ed-sink linear both;
+      animation-timeline: scroll(root);
+      animation-range: 0 100vh;
+    }
+  }
+}
+
+/* ---------- Sideways gallery ---------- */
+.ed-gallery {
+  scrollbar-width: none;
+}
+.ed-gallery::-webkit-scrollbar {
+  display: none;
+}
+.ed-gallery[data-dragging] {
+  scroll-snap-type: none;
+  cursor: grabbing;
+}
+
+/* ---------- Hover-follow photo for the contents list ---------- */
+.ed-follow {
+  position: fixed;
+  left: 0;
+  top: 0;
+  z-index: 30;
+  pointer-events: none;
+  transform: translate3d(var(--ed-fx, 0px), var(--ed-fy, 0px), 0) translate(-50%, -50%) rotate(var(--ed-fr, 0deg));
+  opacity: 0;
+  scale: 0.85;
+  transition:
+    opacity 0.35s ease,
+    scale 0.5s cubic-bezier(0.2, 0.7, 0.2, 1);
+}
+.ed-follow[data-on] {
+  opacity: 1;
+  scale: 1;
+}
+
+/* ---------- Card -> article cover morph (React <ViewTransition>) ---------- */
+::view-transition {
+  pointer-events: none;
+}
+::view-transition-group(.ed-morph) {
+  animation-duration: 0.75s;
+  animation-timing-function: cubic-bezier(0.7, 0, 0.2, 1);
+  z-index: 60;
+}
+/* Keep the photo filling its box while the box changes shape */
+::view-transition-old(.ed-morph),
+::view-transition-new(.ed-morph) {
+  height: 100%;
+  width: 100%;
+  object-fit: cover;
+}
+@media (prefers-reduced-motion: reduce) {
+  ::view-transition-group(.ed-morph),
+  ::view-transition-old(.ed-morph),
+  ::view-transition-new(.ed-morph) {
+    animation-duration: 0s !important;
+  }
+}

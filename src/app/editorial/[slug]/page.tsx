@@ -39,23 +39,19 @@ async function ArticleContent({ params }: { params: Params }) {
   const article = await getArticleBySlug(slug);
   if (!article) notFound();
 
-  // Up to two related articles: same category first, then the newest others.
+  // Up to four related articles: same category first, then the newest others.
   const others = (await getArticles()).filter((a) => a.slug !== article.slug);
   const related = [
     ...others.filter((a) => a.category === article.category),
     ...others.filter((a) => a.category !== article.category),
-  ].slice(0, 2);
+  ].slice(0, 4);
 
   return <ArticleView article={article} related={related} />;
 }
 
 function ArticleSkeleton() {
   return (
-    <div className="mx-auto max-w-3xl animate-pulse" aria-busy="true" aria-label="Loading article">
-      <div className="h-3 w-24 rounded bg-white/10" />
-      <div className="mt-10 h-10 w-3/4 rounded bg-white/10" />
-      <div className="mt-4 h-3 w-1/3 rounded bg-white/10" />
-      <div className="mt-8 aspect-[16/9] rounded-2xl bg-white/5" />
+    <div className="-mt-10 ml-[calc(50%-50vw)] h-[calc(100svh-7.5rem)] min-h-[480px] w-screen animate-pulse bg-white/[0.03]" aria-busy="true" aria-label="Loading article">
     </div>
   );
 }

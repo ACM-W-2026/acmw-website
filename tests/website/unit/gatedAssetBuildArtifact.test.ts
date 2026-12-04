@@ -28,6 +28,30 @@ describe("Gated Asset Exclusion & Next.js Build-Artifact Protection", () => {
       "56196dcdc7a24af5e0c5bd876c519dc7b40794821a48d5314885928c91114668",
     "assets/Womens-Day-Event-Report.pdf":
       "b4e985e0291fcaa17ac28fd94d933a523ce4575558e2c6a9d776b624ebd0efdf",
+    // Editorial: first page of each Gazette PDF, used as its cover
+    "assets/editorial/gazette/2025-09.webp":
+      "4f2e386bf6263160168ab0aedf7e14c171096782d4639a14af4a42cc3fc51709",
+    "assets/editorial/gazette/2025-12.webp":
+      "4d3840d785efdd11ddfebc09c015633a5de1954d472f9d830a24ec7722ee69fe",
+    "assets/editorial/gazette/2026-01.webp":
+      "3cb3ca4657f8cd3f0c033e515251a96477b950562a455cf4ea7f8e306ca673e4",
+    "assets/editorial/gazette/2026-02.webp":
+      "518ddaa0c6333998b1d2ad35a268beccc27d6b06e7adbaf8d49d2009ac564113",
+    "assets/editorial/gazette/2026-03.webp":
+      "6103c920dcb22775f03a2d04fda9b62683e1bd60f4335d8ea2418cceb5f36305",
+    // Editorial: sample article photos (Unsplash License; credits in src/sections/editorial/data.ts)
+    "assets/editorial/samples/chapter-roundup.webp":
+      "fb6fd89ac2fd37354987c82df883c0af617c66aec03efa1e14d69215f8771796",
+    "assets/editorial/samples/first-hackathon-guide.webp":
+      "423b52482ad82ee37f2bb602833d8a5f26f6dfa43ddd41af624a52604901b1f7",
+    "assets/editorial/samples/learning-to-love-debugging.webp":
+      "61e5adf1c30dd42b8140aab7ed989967f2eb9f71db6fc620535ec24aa8874571",
+    "assets/editorial/samples/new-committee-members.webp":
+      "9becf3e09f0bb4e9ae08ce79a083cb56a0e8cc77d01a16fa659a6e6638824ac8",
+    "assets/editorial/samples/on-mentorship.webp":
+      "e42c8e31fbf003d24a350a979ef5d4379c7ed0bea9ca21a1c13d1b1f8ae4ef72",
+    "assets/editorial/samples/why-we-write.webp":
+      "5ccbfe10eb8e0c6b16e920d56da5595a164b85cbc7432d3cb749a5164d87697f",
     "assets/pioneers/ada-lovelace.jpg":
       "29fc073ce78ba2e0697d18c65a33117ec682ce62d2ce3cf75385e9768dbcf2e6",
     "assets/pioneers/cutout/ada-lovelace-cutout.webp":

@@ -1,6 +1,7 @@
 import type { ReactNode } from "react";
 import type { Article, GazetteIssue } from "./types";
 import { ArticleBrowser } from "./ArticleBrowser";
+import { StoryHero } from "./StoryHero";
 import { GazetteArchive } from "./GazetteArchive";
 import { formatMonthYear } from "./format";
 import { pad2 } from "./art";
@@ -109,7 +110,10 @@ export function EditorialSection({ articles, gazetteIssues }: EditorialSectionPr
             These articles are placeholders to preview the layout. Real articles will replace them.
           </p>
         )}
-        <ArticleBrowser articles={articles} />
+        <StoryHero stories={articles.slice(0, 3)} />
+        <div className="mt-24">
+          <ArticleBrowser articles={articles} />
+        </div>
       </section>
 
       <section aria-labelledby="gazette-heading" className="mt-32">

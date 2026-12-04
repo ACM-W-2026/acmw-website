@@ -16,10 +16,19 @@ const PLACEHOLDER_PARAGRAPHS = [
   "When real content is ready, this sample will be replaced with the author's own words, a cover photograph and accurate details.",
 ];
 
-const sampleArticles: Article[] = [
-  {
+// Sample cover photos, so the layout can be judged with real imagery. They are
+// free-to-use Unsplash photos (Unsplash License) and must be swapped for the
+// chapter's own photos together with the sample articles.
+const sampleCover = (slug: string, alt: string, photographer: string) => ({
+  src: `/assets/editorial/samples/${slug}.webp`,
+  alt,
+  credit: `Sample photo: ${photographer} / Unsplash`,
+});
+
+const sampleArticles: Article[] = [  {
     title: "Why we write: notes from the editorial desk",
     slug: "why-we-write",
+    cover: sampleCover("why-we-write", "Close-up of the keys of a vintage typewriter", "Sergey Zolkin"),
     author: "Sample Author",
     category: "Editorial",
     publishDate: "2026-11-20",
@@ -30,6 +39,7 @@ const sampleArticles: Article[] = [
   {
     title: "A first-timer's guide to surviving a 24-hour hackathon",
     slug: "first-hackathon-guide",
+    cover: sampleCover("first-hackathon-guide", "A student typing on a laptop at a wooden table", "Alejandro Escamilla"),
     author: "Sample Author",
     category: "Blog",
     publishDate: "2026-11-12",
@@ -40,6 +50,7 @@ const sampleArticles: Article[] = [
   {
     title: "Chapter roundup: what we did this month",
     slug: "chapter-roundup",
+    cover: sampleCover("chapter-roundup", "People taking notes together around a table", "Alejandro Escamilla"),
     author: "Sample Author",
     category: "Chapter News",
     publishDate: "2026-11-02",
@@ -50,6 +61,7 @@ const sampleArticles: Article[] = [
   {
     title: "Learning to love debugging",
     slug: "learning-to-love-debugging",
+    cover: sampleCover("learning-to-love-debugging", "A hand on a mouse beside a keyboard, in black and white", "Rayi Christian Wicaksono"),
     author: "Sample Author",
     category: "Blog",
     publishDate: "2026-10-24",
@@ -60,6 +72,7 @@ const sampleArticles: Article[] = [
   {
     title: "On mentorship and passing the thread forward",
     slug: "on-mentorship",
+    cover: sampleCover("on-mentorship", "Two people sitting in tall grass, talking", "Scott Webb"),
     author: "Sample Author",
     category: "Editorial",
     publishDate: "2026-10-10",
@@ -70,6 +83,7 @@ const sampleArticles: Article[] = [
   {
     title: "New committee members join the chapter",
     slug: "new-committee-members",
+    cover: sampleCover("new-committee-members", "A person holding a lit sparkler", "Morgan Sessions"),
     author: "Sample Author",
     category: "Chapter News",
     publishDate: "2026-09-28",
@@ -94,6 +108,7 @@ const gazetteIssues: GazetteIssue[] = [
     tags: ["Scholarships", "Internships", "Global"],
     featured: true,
     pdfUrl: "/assets/SSN ACM-W Newsletter March 2026 (1).pdf",
+    cover: { src: "/assets/editorial/gazette/2026-03.webp", alt: "Front page of the March 2026 SSN ACM-W newsletter" },
   },
   {
     issueTitle: "February 2026 Edition",
@@ -109,6 +124,7 @@ const gazetteIssues: GazetteIssue[] = [
     ],
     tags: ["Research", "Fellowships", "Robotics"],
     pdfUrl: "/assets/SSN ACM-W Newsletter February 2026.pdf",
+    cover: { src: "/assets/editorial/gazette/2026-02.webp", alt: "Front page of the February 2026 SSN ACM-W newsletter" },
   },
   {
     issueTitle: "January 2026 Edition",
@@ -123,6 +139,7 @@ const gazetteIssues: GazetteIssue[] = [
     ],
     tags: ["Space Science", "Domestic Research", "International"],
     pdfUrl: "/assets/SSN ACM-W Newsletter January 2026.pdf",
+    cover: { src: "/assets/editorial/gazette/2026-01.webp", alt: "Front page of the January 2026 SSN ACM-W newsletter" },
   },
   {
     issueTitle: "December 2025 Edition",
@@ -138,6 +155,7 @@ const gazetteIssues: GazetteIssue[] = [
     ],
     tags: ["CERN", "Singapore", "Complexity Science"],
     pdfUrl: "/assets/SSN ACM-W_December_2025.pdf",
+    cover: { src: "/assets/editorial/gazette/2025-12.webp", alt: "Front page of the December 2025 SSN ACM-W newsletter" },
   },
   {
     issueTitle: "September 2025 Edition (Inaugural Issue)",
@@ -153,6 +171,7 @@ const gazetteIssues: GazetteIssue[] = [
     ],
     tags: ["Google", "ACM-W India", "OIST Japan"],
     pdfUrl: "/assets/SSN ACM-W Newsletter September 2025.pdf",
+    cover: { src: "/assets/editorial/gazette/2025-09.webp", alt: "Front page of the September 2025 SSN ACM-W newsletter" },
   },
 ];
 

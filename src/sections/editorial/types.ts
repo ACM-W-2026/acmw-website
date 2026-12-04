@@ -9,6 +9,8 @@ export type ArticleCategory = "Blog" | "Editorial" | "Chapter News";
 export interface CoverImage {
   src: string;
   alt: string;
+  /** Photographer credit, shown under the cover on the article page. */
+  credit?: string;
 }
 
 export interface Article {

@@ -7,19 +7,39 @@ import { pad2, seeded, volumeNumber } from "./art";
 // its own generated "print" artwork and each Gazette issue a printed-paper
 // cover. Both are decorative, so they are hidden from screen readers.
 
+/** Adds "relative" unless the caller already positions the cover (e.g. "absolute inset-0"). */
+const positioned = (className: string) => (/\b(absolute|fixed)\b/.test(className) ? className : `relative ${className}`);
+
 const W = 400;
 const H = 300;
 
-export function ArticleCover({ article, className = "" }: { article: Article; className?: string }) {
+interface ArticleCoverProps {
+  article: Article;
+  className?: string;
+  /** Classes for the <img> itself (e.g. parallax). */
+  imgClassName?: string;
+  sizes?: string;
+  priority?: boolean;
+}
+
+export function ArticleCover({
+  article,
+  className = "",
+  imgClassName = "",
+  sizes = "(min-width: 768px) 50vw, 100vw",
+  priority = false,
+}: ArticleCoverProps) {
   if (article.cover) {
     return (
-      <div className={`relative overflow-hidden ${className}`}>
+      <div className={`overflow-hidden ${positioned(className)}`}>
         <Image
           src={article.cover.src}
           alt={article.cover.alt}
           fill
-          sizes="(min-width: 768px) 50vw, 100vw"
-          className="object-cover transition-transform duration-700 group-hover:scale-[1.04]"
+          sizes={sizes}
+          priority={priority}
+          draggable={false}
+          className={`object-cover ${imgClassName}`}
         />
       </div>
     );
@@ -70,7 +90,7 @@ function InkArt({ article, className }: { article: Article; className: string })
   const glyphX = W * (0.6 + rand() * 0.15);
 
   return (
-    <div aria-hidden="true" className={`relative overflow-hidden bg-[#0B1018] ${className}`}>
+    <div aria-hidden="true" className={`overflow-hidden bg-[#0B1018] ${positioned(className)}`}>
       <svg viewBox={`0 0 ${W} ${H}`} preserveAspectRatio="xMidYMid slice" className="absolute inset-0 h-full w-full">
         <defs>
           <radialGradient id={`glow-${article.slug}`} cx={fx} cy={fy} r="0.8">
@@ -125,9 +145,19 @@ const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "
  */
 export function GazetteCover({ issue, className = "" }: { issue: GazetteIssue; className?: string }) {
   if (issue.cover) {
+    // The real front page. Newsletter pages are tall, so the top (masthead and
+    // lead story) is what shows in the cover frame.
     return (
-      <div className={`relative overflow-hidden ${className}`}>
-        <Image src={issue.cover.src} alt={issue.cover.alt} fill sizes="(min-width: 768px) 30vw, 60vw" className="object-cover" />
+      <div className={`relative overflow-hidden bg-[#efe9e0] ${className}`}>
+        <Image
+          src={issue.cover.src}
+          alt={issue.cover.alt}
+          fill
+          sizes="(min-width: 1024px) 340px, 45vw"
+          draggable={false}
+          className="object-cover object-top"
+        />
+        <div aria-hidden="true" className="ed-binding pointer-events-none absolute inset-0" />
       </div>
     );
   }

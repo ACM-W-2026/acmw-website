@@ -1,3 +1,4 @@
+import type { CSSProperties } from "react";
 import { ArrowUpRight } from "lucide-react";
 import type { GazetteIssue } from "./types";
 import { formatMonthYear } from "./format";
@@ -24,7 +25,7 @@ export function GazetteArchive({ issues }: { issues: GazetteIssue[] }) {
 
 function FeaturedIssue({ issue }: { issue: GazetteIssue }) {
   return (
-    <article className="ed-reveal relative grid gap-12 overflow-hidden rounded-[32px] border border-white/10 bg-[#101722] p-6 sm:p-10 lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)] lg:items-center lg:gap-16 lg:p-14">
+    <article className="relative grid gap-12 overflow-hidden rounded-[32px] border border-white/10 bg-[#101722] p-6 sm:p-10 lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)] lg:items-center lg:gap-16 lg:p-14">
       {/* Atmosphere: rose glow and a faint printed-dot field */}
       <div
         aria-hidden="true"
@@ -37,7 +38,10 @@ function FeaturedIssue({ issue }: { issue: GazetteIssue }) {
         style={{ maskImage: "linear-gradient(270deg, black, transparent)" }}
       />
 
-      <div className="relative mx-auto w-full max-w-[340px] py-2">
+      <div
+        className="ed-unmask-scroll relative mx-auto w-full max-w-[340px] py-2"
+        style={{ "--ed-out": "-60px" } as CSSProperties}
+      >
         <TiltCover>
           <GazetteCover issue={issue} className="ed-paper-stack aspect-[3/4] rounded-[3px]" />
         </TiltCover>
@@ -111,8 +115,12 @@ function BackIssues({ issues }: { issues: GazetteIssue[] }) {
         <span className={`${monoFont} text-xs font-normal text-[#F5F8FA]/45`}>{pad2(issues.length)}</span>
       </h3>
       <ul className="grid grid-cols-2 gap-x-6 gap-y-14 sm:gap-x-10 lg:grid-cols-4">
-        {issues.map((issue) => (
-          <li key={`${issue.year}-${issue.month}`} className="ed-reveal">
+        {issues.map((issue, i) => (
+          <li
+            key={`${issue.year}-${issue.month}`}
+            className="ed-unmask-scroll"
+            style={{ "--ed-i": i, "--ed-out": "-60px" } as CSSProperties}
+          >
             <a
               href={issue.pdfUrl}
               target="_blank"
