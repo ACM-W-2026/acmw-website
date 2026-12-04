@@ -10,25 +10,6 @@
   background-size: 8px 8px;
 }
 
-/* ---------- Headline ticker ---------- */
-.ed-ticker-track {
-  display: flex;
-  width: max-content;
-}
-@media (prefers-reduced-motion: no-preference) {
-  .ed-ticker-track {
-    animation: ed-ticker 70s linear infinite;
-  }
-  .ed-ticker:hover .ed-ticker-track {
-    animation-play-state: paused;
-  }
-}
-@keyframes ed-ticker {
-  to {
-    transform: translate3d(-50%, 0, 0);
-  }
-}
-
 /* ---------- Entrances ---------- */
 @keyframes ed-rise {
   from {

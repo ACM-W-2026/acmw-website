@@ -11,8 +11,8 @@ import { displayFont, focusRing, monoFont } from "./styles";
 
 /*
  * The Gazette on one screen: the sphere of issues in the middle of the stage,
- * the selected issue described beside it, a sidebar (passed in as `aside`)
- * and every edition along the bottom. Opening an issue shows it as a book.
+ * the selected issue described beside it, and a sidebar with every edition
+ * above the stories passed in as `aside`. Opening an issue shows it as a book.
  */
 export function GazetteArchive({ issues, aside }: { issues: GazetteIssue[]; aside?: ReactNode }) {
   const [active, setActive] = useState(0);
@@ -22,9 +22,10 @@ export function GazetteArchive({ issues, aside }: { issues: GazetteIssue[]; asid
     return <p className="text-[#F5F8FA]/60">No Gazette issues have been published yet.</p>;
   }
   const issue = issues[active];
+  const years = [...new Set(issues.map((item) => item.year))];
 
   return (
-    <div className="grid min-h-0 flex-1 gap-x-10 gap-y-8 lg:grid-cols-[minmax(0,1.15fr)_minmax(0,0.95fr)_minmax(250px,290px)] 2xl:grid-cols-[minmax(0,1.15fr)_minmax(0,0.95fr)_minmax(300px,350px)] lg:grid-rows-[minmax(0,1fr)_auto] lg:gap-y-3">
+    <div className="grid min-h-0 flex-1 gap-x-10 gap-y-8 lg:grid-cols-[minmax(0,1.15fr)_minmax(0,0.95fr)_minmax(250px,290px)] 2xl:grid-cols-[minmax(0,1.15fr)_minmax(0,0.95fr)_minmax(300px,350px)]">
       {/* The sphere, as large as the space allows */}
       <div className="flex min-h-0 items-center justify-center lg:[container-type:size]">
         <GazetteSphere
@@ -32,7 +33,7 @@ export function GazetteArchive({ issues, aside }: { issues: GazetteIssue[]; asid
           active={active}
           onActiveChange={setActive}
           onOpen={setReading}
-          className="w-full max-w-[520px] lg:w-[min(100cqw,calc(100cqh-3.5rem))] lg:max-w-none"
+          className="w-full max-w-[520px] lg:w-[min(100cqw,calc(100cqh-3.5rem))] lg:max-w-[640px]"
         />
       </div>
 
@@ -89,30 +90,40 @@ export function GazetteArchive({ issues, aside }: { issues: GazetteIssue[]; asid
         </div>
       </div>
 
-      {aside && <div className="flex min-h-0 flex-col lg:row-span-2 lg:border-l lg:border-white/10 lg:pl-8">{aside}</div>}
-
-      {/* Every edition, so any issue is one click away */}
-      <div className="flex flex-col items-center lg:col-span-2 lg:row-start-2">
-        <p className={`${monoFont} text-[10px] uppercase tracking-[0.2em] text-[#F5F8FA]/45`}>All editions</p>
-        <div role="group" aria-label="Choose an edition" className="mt-2 flex flex-wrap justify-center gap-2">
-          {issues.map((item, i) => (
-            <button
-              key={item.pdfUrl}
-              type="button"
-              aria-pressed={i === active}
-              onClick={() => setActive(i)}
-              className={`${monoFont} min-h-10 rounded-full border px-4 text-[11px] uppercase tracking-[0.12em] transition-colors ${focusRing} ${
-                i === active
-                  ? "border-[#ED247A] bg-[#ED247A]/15 text-white shadow-[0_0_20px_-4px_rgba(237,36,122,0.6)]"
-                  : "border-white/10 text-[#F5F8FA]/55 hover:border-white/30 hover:text-white"
-              }`}
-            >
-              {formatMonthYear(item.month, item.year)}
-            </button>
-          ))}
-        </div>
+      {/* Sidebar: every edition, so any issue is one click away, then the stories */}
+      <div className="flex min-h-0 flex-col gap-5 lg:border-l lg:border-white/10 lg:pl-8 [@media(max-height:820px)]:gap-3 [@media(max-height:760px)]:gap-2">
+        <div className="shrink-0">
+          <p className={`${monoFont} border-b border-white/10 pb-2 text-[11px] uppercase tracking-[0.22em] text-white/85`}>All editions</p>
+          {/* An archive index: each year with its months */}
+          <div role="group" aria-label="Choose an edition" className="mt-3 grid gap-2 [@media(max-height:820px)]:mt-2 [@media(max-height:820px)]:gap-1.5">
+            {years.map((year) => (
+              <div key={year} className="flex items-center gap-3">
+                <span className={`${displayFont} w-12 shrink-0 text-lg leading-none text-white/60`}>{year}</span>
+                <div className="flex flex-wrap gap-1.5">
+                  {issues.map((item, i) =>
+                    item.year !== year ? null : (
+                      <button
+                        key={item.pdfUrl}
+                        type="button"
+                        aria-pressed={i === active}
+                        aria-label={formatMonthYear(item.month, item.year)}
+                        onClick={() => setActive(i)}
+                        className={`${monoFont} min-h-8 min-w-12 rounded-full border px-2.5 text-[11px] uppercase tracking-[0.1em] transition-colors ${focusRing} ${
+                          i === active
+                            ? "border-[#ED247A] bg-[#ED247A]/15 text-white shadow-[0_0_20px_-4px_rgba(237,36,122,0.6)]"
+                            : "border-white/10 text-[#F5F8FA]/60 hover:border-white/30 hover:text-white"
+                        }`}
+                      >
+                        {formatMonthYear(item.month, item.year).slice(0, 3)}
+                      </button>
+                    ),
+                  )}
+                </div>
+              </div>
+            ))}
+          </div>
+        </div>        {aside && <div className="flex min-h-0 flex-1 flex-col">{aside}</div>}
       </div>
-
       {reading !== null && issues[reading] && <GazetteBook issue={issues[reading]} onClose={() => setReading(null)} />}
     </div>
   );
