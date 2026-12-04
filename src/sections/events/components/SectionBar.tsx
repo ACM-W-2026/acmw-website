@@ -11,10 +11,20 @@ interface Crumb {
 
 /**
  * Section-local return affordance (no global navbar, per handbook).
- * Inside the mosaic shell it renders "Minimize"; on a deep link, "Back to Loom".
+ * Inside the mosaic shell it renders "Minimize". Otherwise it links back:
+ * the /events page goes "Back to Loom", event pages pass `back` to go
+ * "Back to Events" instead.
  * Swap for the shared common/ control once Aakash ships it.
  */
-export function SectionBar({ crumbs, onMinimize }: { crumbs: Crumb[]; onMinimize?: () => void }) {
+export function SectionBar({
+  crumbs,
+  onMinimize,
+  back = { href: "/", label: "Back to Loom" },
+}: {
+  crumbs: Crumb[];
+  onMinimize?: () => void;
+  back?: { href: string; label: string };
+}) {
   const control = `group inline-flex min-h-11 shrink-0 items-center gap-2 whitespace-nowrap rounded-full px-1 text-[0.95rem] text-(--ev-muted) transition-colors hover:text-(--ev-text) ${focusRing}`;
 
   return (
@@ -26,9 +36,9 @@ export function SectionBar({ crumbs, onMinimize }: { crumbs: Crumb[]; onMinimize
             Minimize
           </button>
         ) : (
-          <Link href="/" className={control}>
+          <Link href={back.href} className={control}>
             <Icon name="arrow-left" className="transition-transform group-hover:-translate-x-0.5" />
-            Back to Loom
+            {back.label}
           </Link>
         )}
 

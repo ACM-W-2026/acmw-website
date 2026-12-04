@@ -140,10 +140,13 @@ export function defineEvents(inputs: EventInput[]): EventRecord[] {
 
 /* ---------------- registration helpers ---------------- */
 
-/** Open = the event is upcoming, has a form, and the closing day hasn't passed. */
+/**
+ * Open = the event is upcoming or an ongoing programme, has a form, and the
+ * closing day (if any) hasn't passed. Past events never take sign-ups.
+ */
 export function registrationState(event: EventRecord): "open" | "closed" | "none" {
   const r = event.registration;
-  if (!r || event.status !== "upcoming") return "none";
+  if (!r || event.status === "past") return "none";
   if (r.closes && r.closes < TODAY) return "closed";
   return "open";
 }

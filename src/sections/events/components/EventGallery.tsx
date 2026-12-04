@@ -37,9 +37,12 @@ export function EventGallery({ images, eventTitle }: { images: EventImage[]; eve
 
   if (images.length === 0) {
     return (
-      <p className="rounded-2xl border border-dashed border-(--ev-rule-strong) px-5 py-6 text-[0.95rem] leading-relaxed text-(--ev-muted)">
-        No photos yet. Photos from {eventTitle} go up once everyone in them has agreed to it.
-      </p>
+      <div className="ev-dotgrid grid aspect-[4/3] place-items-center rounded-2xl px-6 text-center">
+        <p className="text-[0.92rem] leading-relaxed text-(--ev-muted)">
+          <span className="ev-mono block text-[0.7rem] tracking-[0.14em] text-(--ev-pink-soft) uppercase">Coming soon</span>
+          <span className="mt-2 block">Photos from {eventTitle} go up once everyone in them has agreed.</span>
+        </p>
+      </div>
     );
   }
 
@@ -47,31 +50,27 @@ export function EventGallery({ images, eventTitle }: { images: EventImage[]; eve
 
   return (
     <>
-      {/* Masonry columns keep every photo's natural shape: nobody's head gets cropped. */}
-      <ul className={`gap-5 ${images.length > 1 ? "columns-1 sm:columns-2" : "max-w-4xl"}`}>
+      {/* Thumbnails sized to the card. Crops follow each photo's `focus` point;
+          the lightbox always shows the whole photo. */}
+      <ul className={`grid gap-2 ${images.length > 1 ? "grid-cols-2" : ""}`}>
         {images.map((img, i) => (
-          <li key={img.src} className="mb-5 break-inside-avoid">
+          <li key={img.src} className={images.length > 2 && i === 0 ? "col-span-2" : undefined}>
             <button
               type="button"
               onClick={() => open(i)}
               className={`group block w-full overflow-hidden rounded-xl bg-(--ev-surface) text-left ${focusRing}`}
             >
-              <span className="block overflow-hidden">
+              <span className="block aspect-[4/3] overflow-hidden">
                 <Image
                   src={img.src}
                   alt={img.alt}
                   width={img.width}
                   height={img.height}
-                  sizes={images.length > 1 ? "(min-width: 640px) 45vw, 100vw" : "(min-width: 896px) 56rem, 100vw"}
-                  className="h-auto w-full saturate-[0.9] transition duration-700 group-hover:scale-[1.02] group-hover:saturate-100"
+                  sizes="(min-width: 768px) 20rem, 100vw"
+                  style={{ objectPosition: img.focus ?? "50% 35%" }}
+                  className="size-full object-cover saturate-[0.9] transition duration-700 group-hover:scale-[1.04] group-hover:saturate-100"
                 />
               </span>
-              {img.caption && (
-                <span className="flex items-center justify-between gap-4 px-4 py-3 text-[0.95rem] text-(--ev-muted)">
-                  {img.caption}
-                  <span aria-hidden className="text-(--ev-faint) transition-colors group-hover:text-(--ev-text)">View</span>
-                </span>
-              )}
               <span className="sr-only">Open photo {i + 1} of {images.length}</span>
             </button>
           </li>

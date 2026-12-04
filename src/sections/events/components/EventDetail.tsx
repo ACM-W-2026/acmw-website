@@ -19,18 +19,21 @@ export function EventDetail({ event }: { event: EventRecord }) {
 
   return (
     <EventsShell>
-      <SectionBar crumbs={[{ label: "Events", href: "/events" }, { label: event.title }]} />
+      <SectionBar back={{ href: "/events", label: "Back to Events" }} crumbs={[{ label: "Events", href: "/events" }, { label: event.title }]} />
 
       <main id="main-content" className="ev-wrap pt-10 pb-24 sm:pt-14">
         <article className="grid gap-10 md:grid-cols-[minmax(0,20rem)_1fr] md:gap-14">
           {/* ---------- Left: cover + who + share ---------- */}
-          <aside className="space-y-5 md:sticky md:top-24 md:self-start">
+          <aside className="space-y-5">
             <div data-dm-host className="ev-in relative mx-auto aspect-square max-w-xs overflow-hidden rounded-3xl ring-1 ring-(--ev-rule) md:max-w-none">
               <ThreadArt seed={event.slug} kind={event.kind} className="absolute inset-0" />
               <DotMatrix label={matrixLabel(event)} />
             </div>
             <div className="hidden md:block">
               <Organiser event={event} />
+            </div>
+            <div className="hidden md:block">
+              <PhotosCard event={event} id="ev-photos" />
             </div>
           </aside>
 
@@ -95,10 +98,9 @@ export function EventDetail({ event }: { event: EventRecord }) {
             </section>
             )}
 
-            <section aria-labelledby="ev-photos" className="mt-10">
-              <h2 id="ev-photos" className="mb-4 ev-mono flex items-center gap-3 text-[0.75rem] tracking-[0.14em] text-(--ev-muted) uppercase">Photos<span aria-hidden className="h-px flex-1 bg-(--ev-rule)" /></h2>
-              <EventGallery images={event.gallery} eventTitle={event.title} />
-            </section>
+            <div className="mt-10 md:hidden">
+              <PhotosCard event={event} id="ev-photos-sm" />
+            </div>
           </div>
         </article>
 
@@ -123,6 +125,22 @@ function Organiser({ event }: { event: EventRecord }) {
         <CopyLinkButton path={`/events/${event.slug}`} />
       </div>
     </div>
+  );
+}
+
+/** Photos as a card under the share link (on phones, at the end of the page). */
+function PhotosCard({ event, id }: { event: EventRecord; id: string }) {
+  const n = event.gallery.length;
+  return (
+    <section aria-labelledby={id} className="overflow-hidden rounded-3xl bg-(--ev-surface)/70 ring-1 ring-(--ev-rule) ring-inset">
+      <h2 id={id} className="ev-mono flex items-center justify-between gap-4 border-b border-(--ev-rule) px-5 py-3 text-[0.72rem] tracking-[0.12em] text-(--ev-muted) uppercase">
+        Photos
+        {n > 0 && <span className="text-(--ev-faint) tabular-nums">{String(n).padStart(2, "0")}</span>}
+      </h2>
+      <div className="p-3">
+        <EventGallery images={event.gallery} eventTitle={event.title} />
+      </div>
+    </section>
   );
 }
 
@@ -158,7 +176,10 @@ function ActionCard({ event }: { event: EventRecord }) {
   const box = "mt-8 overflow-hidden rounded-3xl bg-(--ev-surface)/70 ring-1 ring-(--ev-rule) ring-inset";
   const head = "ev-mono flex items-center justify-between gap-4 border-b border-(--ev-rule) px-6 py-3 text-[0.72rem] tracking-[0.12em] text-(--ev-muted) uppercase";
 
-  if (event.status === "upcoming") {
+  // Upcoming events always get this card; ongoing programmes get it once
+  // they have a form (e.g. sign-ups for the next session).
+  if (event.status === "upcoming" || (event.status === "ongoing" && event.registration)) {
+    const ongoing = event.status === "ongoing";
     const state = registrationState(event);
     const embed = state === "open" ? formEmbedUrl(event) : null;
     const ics = calendarHref(event);
@@ -171,10 +192,15 @@ function ActionCard({ event }: { event: EventRecord }) {
         </p>
         <div className="flex flex-col gap-4 p-6 sm:flex-row sm:items-center sm:justify-between">
           <p className="text-[0.95rem] text-(--ev-muted)">
+            {ongoing && `${event.schedule ?? "Held periodically"}. `}
             {state === "open"
-              ? "Sign up through the Google Form. It only takes a minute."
+              ? ongoing
+                ? "Sign up for the next session through the Google Form."
+                : "Sign up through the Google Form. It only takes a minute."
               : state === "closed"
-                ? "Registrations have closed. See you there!"
+                ? ongoing
+                  ? "Sign-ups for the next session have closed."
+                  : "Registrations have closed. See you there!"
                 : "Registration opens soon. Watch our Instagram and LinkedIn."}
           </p>
           <div className="flex flex-wrap items-center gap-x-5 gap-y-2">
