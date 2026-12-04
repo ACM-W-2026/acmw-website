@@ -20,12 +20,13 @@ import { displayFont, monoFont } from "./styles";
 const PAPER_GRAIN =
   "url(\"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0.3 0 0 0 0 0.24 0 0 0 0 0.16 0 0 0 0.6 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E\")";
 
-// Aged paper, stained pink in one corner and blue in the other.
+// Aged newsprint tinted to the site: blush and lilac paper, washed with the
+// site's pink from one corner and its blue from the other.
 const PAPER = [
-  "radial-gradient(ellipse at 0% 0%, rgba(237,36,122,0.16), transparent 45%)",
-  "radial-gradient(ellipse at 100% 100%, rgba(21,149,208,0.2), transparent 50%)",
-  "radial-gradient(ellipse at 100% 0%, rgba(21,149,208,0.08), transparent 40%)",
-  "radial-gradient(ellipse at 45% 35%, #f2eadc 0%, #e7ddc9 55%, #d2c4a8 100%)",
+  "radial-gradient(ellipse at 0% 0%, rgba(237,36,122,0.3), transparent 55%)",
+  "radial-gradient(ellipse at 100% 100%, rgba(21,149,208,0.32), transparent 55%)",
+  "radial-gradient(ellipse at 100% 0%, rgba(120,90,200,0.14), transparent 45%)",
+  "radial-gradient(ellipse at 45% 35%, #f4e9ec 0%, #e7dae2 55%, #cdbfd3 100%)",
 ].join(", ");
 
 /** The site's colours, deepened so they read as printed ink. */
@@ -41,8 +42,8 @@ export function ArticleClipping({ article, number }: { article: Article; number:
         style={{ clipPath: tornEdgePx(article.slug), backgroundImage: PAPER }}
       >
         <div aria-hidden="true" className="pointer-events-none absolute inset-0 opacity-70 mix-blend-multiply" style={{ backgroundImage: PAPER_GRAIN }} />
-        {/* Age: darker, browned edges */}
-        <div aria-hidden="true" className="pointer-events-none absolute inset-0 shadow-[inset_0_0_70px_rgba(84,60,36,0.42),inset_0_0_14px_rgba(84,60,36,0.32)]" />
+        {/* Age: darker edges, in a plum that sits with the navy site */}
+        <div aria-hidden="true" className="pointer-events-none absolute inset-0 shadow-[inset_0_0_70px_rgba(70,36,84,0.42),inset_0_0_14px_rgba(70,36,84,0.32)]" />
         {/* Fold lines */}
         <div aria-hidden="true" className="pointer-events-none absolute inset-y-0 left-1/2 w-[2px] bg-[linear-gradient(90deg,rgba(0,0,0,0.08),rgba(255,255,255,0.3))]" />
         <div aria-hidden="true" className="pointer-events-none absolute inset-x-0 top-1/2 h-[2px] bg-[linear-gradient(180deg,rgba(0,0,0,0.08),rgba(255,255,255,0.3))]" />
@@ -169,7 +170,7 @@ function Halftone({ image, className, sizes, priority = false }: { image: CoverI
         style={image.position ? { objectPosition: image.position } : undefined}
       />
       {/* Highlights tinted pink to blue, shadows lifted to navy */}
-      <div aria-hidden="true" className="absolute inset-0 bg-[linear-gradient(135deg,#f6c3d9,#e9dccb_50%,#b9dcf0)] mix-blend-multiply" />
+      <div aria-hidden="true" className="absolute inset-0 bg-[linear-gradient(135deg,#f6c3d9,#e6dbe6_50%,#b9dcf0)] mix-blend-multiply" />
       <div aria-hidden="true" className="absolute inset-0 bg-[#1d2a48] mix-blend-lighten" />
       <div
         aria-hidden="true"
