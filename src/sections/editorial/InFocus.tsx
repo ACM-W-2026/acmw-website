@@ -86,8 +86,8 @@ export function InFocus({ articles }: { articles: Article[] }) {
           <li className={`group relative shrink-0 ${hiddenIf(featured)}`}>
             {cutLine}
             <div className="overflow-hidden rounded-2xl border border-white/10 bg-white/[0.03] transition-[border-color,transform] duration-300 group-hover:-translate-y-0.5 group-hover:border-white/20">
-              {photo(featured, "h-24 [@media(max-height:1000px)]:hidden")}
-              <div className="px-4 py-3 [@media(max-height:760px)]:py-2">
+              {photo(featured, "h-24 [@media(max-height:960px)]:h-20 [@media(max-height:820px)]:hidden")}
+              <div className="px-4 py-3">
                 <p className={`${monoFont} text-[10px] uppercase tracking-[0.18em]`} style={{ color: CATEGORY_COLOURS[featured.category] }}>
                   {featured.category}
                 </p>
@@ -104,7 +104,7 @@ export function InFocus({ articles }: { articles: Article[] }) {
                 {featured.standfirst && (
                   <p className="mt-1.5 line-clamp-2 text-[13px] leading-snug text-white/60 [@media(max-height:960px)]:hidden">{featured.standfirst}</p>
                 )}
-                <div className="mt-2 flex items-center justify-between [@media(max-height:780px)]:hidden">
+                <div className="mt-2 flex items-center justify-between">
                   {meta(featured)}
                   <ArrowUpRight className="size-4 text-[#ED247A] transition-transform group-hover:-translate-y-0.5 group-hover:translate-x-0.5" aria-hidden="true" />
                 </div>
