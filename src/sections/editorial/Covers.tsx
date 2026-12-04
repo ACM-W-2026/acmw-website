@@ -37,7 +37,7 @@ export function ArticleCover({
           alt={article.cover.alt}
           fill
           sizes={sizes}
-          priority={priority}
+          preload={priority}
           draggable={false}
           className={`object-cover ${imgClassName}`}
         />

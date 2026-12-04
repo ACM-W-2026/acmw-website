@@ -4,15 +4,14 @@ import { useLayoutEffect, useRef, useState } from "react";
 import type { Article, ArticleCategory } from "./types";
 import { GalleryCard } from "./ArticleCard";
 import { StoryGallery } from "./StoryGallery";
-import { StoryContents } from "./StoryContents";
 import { pad2 } from "./art";
 import { CATEGORY_COLOURS, displayFont, focusRing, monoFont } from "./styles";
 
 const FILTERS: Array<"All" | ArticleCategory> = ["All", "Editorial", "Blog", "Chapter News"];
 type Filter = (typeof FILTERS)[number];
 
-// Every story, two ways: a sideways photo gallery and a contents list.
-// The category filter applies to both. Filtering happens in the browser.
+// Every story in a sideways photo gallery, with a category filter.
+// Filtering happens in the browser.
 export function ArticleBrowser({ articles }: { articles: Article[] }) {
   const [filter, setFilter] = useState<Filter>("All");
   const visible = filter === "All" ? articles : articles.filter((a) => a.category === filter);
@@ -96,18 +95,6 @@ export function ArticleBrowser({ articles }: { articles: Article[] }) {
             ))}
           </StoryGallery>
 
-          <section aria-labelledby="contents-heading" className="mt-28">
-            <h3
-              id="contents-heading"
-              className={`${displayFont} mb-2 flex items-baseline gap-4 text-4xl font-semibold text-white`}
-            >
-              Contents
-              <span aria-hidden="true" className="h-px flex-1 translate-y-[-0.3em] bg-white/10" />
-              <span className={`${monoFont} text-xs font-normal text-[#F5F8FA]/45`}>{pad2(visible.length)}</span>
-            </h3>
-            <p className="mb-8 text-sm text-[#F5F8FA]/55">Every story at a glance. Hover a headline to see its photo.</p>
-            <StoryContents articles={visible} />
-          </section>
         </div>
       )}
     </div>

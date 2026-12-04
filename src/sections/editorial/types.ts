@@ -41,6 +41,8 @@ export interface GazetteIssue {
   tags: string[];
   featured?: boolean;
   cover?: CoverImage;
+  /** Each page of the issue as an image, in order, for the flip-book reader. */
+  pages?: string[];
   /** Link to the uploaded PDF. */
   pdfUrl: string;
 }

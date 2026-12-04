@@ -115,25 +115,6 @@
   background: linear-gradient(90deg, rgba(13, 19, 28, 0.22), rgba(13, 19, 28, 0.04) 6%, transparent 12%);
 }
 
-/* 3D tilt for the featured issue (values set by TiltCover.tsx). */
-.ed-tilt {
-  transform: perspective(1100px) rotateX(var(--ed-rx, 0deg)) rotateY(var(--ed-ry, 0deg));
-  transition: transform 0.5s cubic-bezier(0.2, 0.7, 0.2, 1);
-  transform-style: preserve-3d;
-}
-.ed-tilt[data-active] {
-  transition-duration: 0.08s;
-}
-.ed-glare {
-  background: radial-gradient(circle at var(--ed-gx, 50%) var(--ed-gy, 0%), rgba(255, 255, 255, 0.45), transparent 55%);
-  opacity: 0;
-  transition: opacity 0.4s ease;
-  mix-blend-mode: soft-light;
-}
-.ed-tilt[data-active] .ed-glare {
-  opacity: 1;
-}
-
 /* =====================================================================
    Photography motion
    ===================================================================== */
@@ -267,25 +248,6 @@
 .ed-gallery[data-dragging] {
   scroll-snap-type: none;
   cursor: grabbing;
-}
-
-/* ---------- Hover-follow photo for the contents list ---------- */
-.ed-follow {
-  position: fixed;
-  left: 0;
-  top: 0;
-  z-index: 30;
-  pointer-events: none;
-  transform: translate3d(var(--ed-fx, 0px), var(--ed-fy, 0px), 0) translate(-50%, -50%) rotate(var(--ed-fr, 0deg));
-  opacity: 0;
-  scale: 0.85;
-  transition:
-    opacity 0.35s ease,
-    scale 0.5s cubic-bezier(0.2, 0.7, 0.2, 1);
-}
-.ed-follow[data-on] {
-  opacity: 1;
-  scale: 1;
 }
 
 /* ---------- Card -> article cover morph (React <ViewTransition>) ---------- */

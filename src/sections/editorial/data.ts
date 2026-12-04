@@ -93,6 +93,10 @@ const sampleArticles: Article[] = [  {
   },
 ];
 
+// Page images were rendered from each issue's PDF (page 1 doubles as the cover).
+const gazettePages = (issue: string, count: number) =>
+  Array.from({ length: count }, (_, i) => `/assets/editorial/gazette/${issue}/page-${String(i + 1).padStart(2, "0")}.webp`);
+
 const gazetteIssues: GazetteIssue[] = [
   {
     issueTitle: "March 2026 Edition",
@@ -108,7 +112,8 @@ const gazetteIssues: GazetteIssue[] = [
     tags: ["Scholarships", "Internships", "Global"],
     featured: true,
     pdfUrl: "/assets/SSN ACM-W Newsletter March 2026 (1).pdf",
-    cover: { src: "/assets/editorial/gazette/2026-03.webp", alt: "Front page of the March 2026 SSN ACM-W newsletter" },
+    pages: gazettePages("2026-03", 9),
+    cover: { src: "/assets/editorial/gazette/2026-03/page-01.webp", alt: "Front page of the March 2026 SSN ACM-W newsletter" },
   },
   {
     issueTitle: "February 2026 Edition",
@@ -124,7 +129,8 @@ const gazetteIssues: GazetteIssue[] = [
     ],
     tags: ["Research", "Fellowships", "Robotics"],
     pdfUrl: "/assets/SSN ACM-W Newsletter February 2026.pdf",
-    cover: { src: "/assets/editorial/gazette/2026-02.webp", alt: "Front page of the February 2026 SSN ACM-W newsletter" },
+    pages: gazettePages("2026-02", 10),
+    cover: { src: "/assets/editorial/gazette/2026-02/page-01.webp", alt: "Front page of the February 2026 SSN ACM-W newsletter" },
   },
   {
     issueTitle: "January 2026 Edition",
@@ -139,7 +145,8 @@ const gazetteIssues: GazetteIssue[] = [
     ],
     tags: ["Space Science", "Domestic Research", "International"],
     pdfUrl: "/assets/SSN ACM-W Newsletter January 2026.pdf",
-    cover: { src: "/assets/editorial/gazette/2026-01.webp", alt: "Front page of the January 2026 SSN ACM-W newsletter" },
+    pages: gazettePages("2026-01", 6),
+    cover: { src: "/assets/editorial/gazette/2026-01/page-01.webp", alt: "Front page of the January 2026 SSN ACM-W newsletter" },
   },
   {
     issueTitle: "December 2025 Edition",
@@ -155,7 +162,8 @@ const gazetteIssues: GazetteIssue[] = [
     ],
     tags: ["CERN", "Singapore", "Complexity Science"],
     pdfUrl: "/assets/SSN ACM-W_December_2025.pdf",
-    cover: { src: "/assets/editorial/gazette/2025-12.webp", alt: "Front page of the December 2025 SSN ACM-W newsletter" },
+    pages: gazettePages("2025-12", 6),
+    cover: { src: "/assets/editorial/gazette/2025-12/page-01.webp", alt: "Front page of the December 2025 SSN ACM-W newsletter" },
   },
   {
     issueTitle: "September 2025 Edition (Inaugural Issue)",
@@ -171,7 +179,8 @@ const gazetteIssues: GazetteIssue[] = [
     ],
     tags: ["Google", "ACM-W India", "OIST Japan"],
     pdfUrl: "/assets/SSN ACM-W Newsletter September 2025.pdf",
-    cover: { src: "/assets/editorial/gazette/2025-09.webp", alt: "Front page of the September 2025 SSN ACM-W newsletter" },
+    pages: gazettePages("2025-09", 6),
+    cover: { src: "/assets/editorial/gazette/2025-09/page-01.webp", alt: "Front page of the September 2025 SSN ACM-W newsletter" },
   },
 ];
 
