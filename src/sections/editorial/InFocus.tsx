@@ -1,10 +1,12 @@
 "use client";
 
 import Link from "next/link";
+import { useState, type MouseEvent } from "react";
 import { ArrowUpRight, CalendarDays, Scissors, Search } from "lucide-react";
 import type { Article } from "./types";
 import { formatDate } from "./format";
 import { ArticleCover } from "./Covers";
+import { ClippingModal } from "./ClippingModal";
 import { pad2 } from "./art";
 import { CATEGORY_COLOURS, displayFont, focusRing, monoFont } from "./styles";
 
@@ -12,12 +14,28 @@ import { CATEGORY_COLOURS, displayFont, focusRing, monoFont } from "./styles";
  * The sidebar of stories: the newest one as a featured card, the rest as
  * compact rows. Hovering a story draws a dashed "cut here" line with a pair of
  * scissors around it, because opening it shows the story as a newspaper
- * clipping.
+ * clipping. On large screens the story opens over this page: the clipping
+ * grows out of its card (ClippingModal). On phones, or when opened in a new
+ * tab, the link goes to the article page.
  * On shorter screens the extras (featured photo, summary, hint) step aside so
  * every story still fits without scrolling.
  */
 export function InFocus({ articles }: { articles: Article[] }) {
   const [featured, ...rest] = articles;
+  const [open, setOpen] = useState<{ article: Article; number: number; card: HTMLElement } | null>(null);
+
+  const openStory = (event: MouseEvent<HTMLAnchorElement>, article: Article, index: number) => {
+    // Let new-tab clicks and phones use the link.
+    if (event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+    if (!window.matchMedia("(min-width: 1024px)").matches) return;
+    const card = event.currentTarget.closest("li");
+    if (!card) return;
+    event.preventDefault();
+    // Clippings are numbered in publishing order (the oldest is No. 01).
+    setOpen({ article, number: articles.length - index, card });
+  };
+  // The card whose story is open is hidden: it has "become" the clipping.
+  const hiddenIf = (article: Article) => (open?.article.slug === article.slug ? "opacity-0" : "");
 
   const photo = (article: Article, className: string) => (
       <div className={`relative overflow-hidden ${className}`}>
@@ -65,7 +83,7 @@ export function InFocus({ articles }: { articles: Article[] }) {
 
       <ol className="mt-3 flex min-h-0 flex-1 flex-col gap-3 [@media(max-height:820px)]:gap-2">
         {featured && (
-          <li className="group relative shrink-0">
+          <li className={`group relative shrink-0 ${hiddenIf(featured)}`}>
             {cutLine}
             <div className="overflow-hidden rounded-2xl border border-white/10 bg-white/[0.03] transition-[border-color,transform] duration-300 group-hover:-translate-y-0.5 group-hover:border-white/20">
               {photo(featured, "h-24 [@media(max-height:960px)]:h-20 [@media(max-height:820px)]:hidden")}
@@ -77,6 +95,7 @@ export function InFocus({ articles }: { articles: Article[] }) {
                   <Link
                     href={`/editorial/${featured.slug}`}
                     prefetch
+                    onClick={(event) => openStory(event, featured, 0)}
                     className={`rounded after:absolute after:inset-0 after:z-10 after:content-[''] ${focusRing}`}
                   >
                     {featured.title}
@@ -95,7 +114,7 @@ export function InFocus({ articles }: { articles: Article[] }) {
         )}
 
         {rest.map((article, i) => (
-          <li key={article.slug} className="group relative shrink-0">
+          <li key={article.slug} className={`group relative shrink-0 ${hiddenIf(article)}`}>
             {cutLine}
             <div className="flex items-center gap-3 rounded-2xl border border-white/10 bg-white/[0.03] p-2 transition-[border-color,transform] [@media(max-height:820px)]:p-1.5 duration-300 group-hover:-translate-y-0.5 group-hover:border-white/20">
               {photo(article, "size-14 shrink-0 rounded-xl [@media(max-height:820px)]:size-11")}
@@ -108,6 +127,7 @@ export function InFocus({ articles }: { articles: Article[] }) {
                   <Link
                     href={`/editorial/${article.slug}`}
                     prefetch
+                    onClick={(event) => openStory(event, article, i + 1)}
                     className={`rounded after:absolute after:inset-0 after:z-10 after:content-[''] ${focusRing}`}
                   >
                     {article.title}
@@ -122,8 +142,10 @@ export function InFocus({ articles }: { articles: Article[] }) {
 
       <p className={`${monoFont} mt-3 flex items-center gap-2 text-[10px] uppercase tracking-[0.16em] text-white/40 [@media(max-height:820px)]:hidden`}>
         <Search className="size-3" aria-hidden="true" />
-        Opens as a clipping with a magnifier
+        Opens as a clipping you can zoom
       </p>
+
+      {open && <ClippingModal key={open.article.slug} article={open.article} number={open.number} card={open.card} onClosed={() => setOpen(null)} />}
     </section>
   );
 }
