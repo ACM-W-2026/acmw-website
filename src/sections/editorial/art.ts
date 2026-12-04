@@ -47,3 +47,19 @@ export function tornEdge(seed: string): string {
   edge(12, (t, j) => [j * 0.5, 100 - t * 100], 1.4); // left
   return `polygon(${pts.join(", ")})`;
 }
+
+/**
+ * Like tornEdge, but the tear depth is in pixels, for tall clippings whose
+ * height depends on their text (a percentage tear would grow with the height).
+ */
+export function tornEdgePx(seed: string): string {
+  const rand = seeded(`${seed}-px`);
+  const pts: string[] = [];
+  const across = 64;
+  const down = 40;
+  for (let i = 0; i <= across; i++) pts.push(`${((i / across) * 100).toFixed(2)}% ${(1 + rand() * 9).toFixed(1)}px`);
+  for (let i = 1; i < down; i++) pts.push(`calc(100% - ${(rand() * 3).toFixed(1)}px) ${((i / down) * 100).toFixed(2)}%`);
+  for (let i = across; i >= 0; i--) pts.push(`${((i / across) * 100).toFixed(2)}% calc(100% - ${(1 + rand() * 11).toFixed(1)}px)`);
+  for (let i = down - 1; i > 0; i--) pts.push(`${(rand() * 3).toFixed(1)}px ${((i / down) * 100).toFixed(2)}%`);
+  return `polygon(${pts.join(", ")})`;
+}

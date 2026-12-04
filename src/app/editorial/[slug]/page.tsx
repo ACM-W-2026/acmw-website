@@ -2,7 +2,7 @@ import { Suspense } from "react";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { FacetPageShell } from "@/components/layout/FacetPageShell";
-import { ArticleView } from "@/sections/editorial/ArticleView";
+import { ClippingReader } from "@/sections/editorial/ClippingReader";
 import { EDITORIAL_SHELL_FACET } from "@/sections/editorial/styles";
 import { getArticleBySlug, getArticles } from "@/sections/editorial/data";
 
@@ -23,7 +23,7 @@ export async function generateMetadata({ params }: { params: Params }): Promise<
 // The page shell renders instantly; the part that reads the URL streams in
 // inside <Suspense>, as Next.js 16 recommends for instant navigation.
 // The shared header is kept, but its big title block is hidden because the
-// article supplies its own title.
+// clipping supplies the article's title.
 export default function ArticlePage({ params }: { params: Params }) {
   return (
     <FacetPageShell facet={EDITORIAL_SHELL_FACET} showPageHeader={false}>
@@ -39,19 +39,20 @@ async function ArticleContent({ params }: { params: Params }) {
   const article = await getArticleBySlug(slug);
   if (!article) notFound();
 
-  // Up to four related articles: same category first, then the newest others.
-  const others = (await getArticles()).filter((a) => a.slug !== article.slug);
-  const related = [
-    ...others.filter((a) => a.category === article.category),
-    ...others.filter((a) => a.category !== article.category),
-  ].slice(0, 4);
+  // Clippings are numbered in publishing order (the oldest is No. 01).
+  const all = await getArticles();
+  const numberOf = (s: string) => all.length - all.findIndex((a) => a.slug === s);
+  const others = all.filter((a) => a.slug !== article.slug).map((a) => ({ article: a, number: numberOf(a.slug) }));
 
-  return <ArticleView article={article} related={related} />;
+  return <ClippingReader article={article} number={numberOf(article.slug)} others={others} />;
 }
 
 function ArticleSkeleton() {
   return (
-    <div className="-mt-10 ml-[calc(50%-50vw)] h-[calc(100svh-4.5rem)] min-h-[560px] w-screen max-[1399px]:h-[calc(100svh-7.5rem)] animate-pulse bg-white/[0.03]" aria-busy="true" aria-label="Loading article">
-    </div>
+    <div
+      className="mx-auto h-[calc(100svh-12rem)] min-h-[480px] w-full max-w-[880px] animate-pulse rounded-[24px] bg-white/[0.03]"
+      aria-busy="true"
+      aria-label="Loading article"
+    />
   );
 }

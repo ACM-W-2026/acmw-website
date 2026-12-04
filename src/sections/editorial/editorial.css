@@ -49,205 +49,15 @@
   }
 }
 
-/* As it scrolls into view. Browsers without scroll-driven animations
-   simply show the content straight away. */
-@supports (animation-timeline: view()) {
-  @media (prefers-reduced-motion: no-preference) {
-    .ed-reveal {
-      animation: ed-rise linear both;
-      animation-timeline: view();
-      animation-range: entry 5% entry 75%;
-    }
-  }
-}
-
-/* ---------- Reading progress bar (article pages) ---------- */
-.ed-progress {
-  display: none;
-  transform-origin: 0 50%;
-}
-@supports (animation-timeline: scroll()) {
-  .ed-progress {
-    display: block;
-    animation: ed-grow linear both;
-    animation-timeline: scroll(root);
-  }
-}
-@keyframes ed-grow {
-  from {
-    transform: scaleX(0);
-  }
-  to {
-    transform: scaleX(1);
-  }
-}
-
-/* ---------- Title underline that draws in on hover/focus ---------- */
-.ed-draw {
-  /* globals.css sets every span to the sans font; keep the heading's font. */
-  font-family: inherit;
-  background-image: linear-gradient(currentColor, currentColor);
-  background-repeat: no-repeat;
-  background-position: 0 100%;
-  background-size: 0% 1px;
-  transition: background-size 0.6s cubic-bezier(0.65, 0, 0.35, 1);
-}
-.group:hover .ed-draw,
-.group:focus-within .ed-draw {
-  background-size: 100% 1px;
-}
-
 /* ---------- Printed Gazette covers ---------- */
 .ed-paper {
   background-color: #efe9e0;
   color: #0d131c;
   container-type: inline-size;
 }
-/* Sheets of paper stacked behind the cover, plus a soft drop shadow. */
-.ed-paper-stack {
-  box-shadow:
-    3px 3px 0 -1px #d6cdbf,
-    6px 6px 0 -2px #a99f91,
-    0 28px 50px -18px rgba(0, 0, 0, 0.75);
-}
 /* Fold/binding shading along the left edge. */
 .ed-binding {
   background: linear-gradient(90deg, rgba(13, 19, 28, 0.22), rgba(13, 19, 28, 0.04) 6%, transparent 12%);
-}
-
-/* =====================================================================
-   Photography motion
-   ===================================================================== */
-
-/* ---------- Image reveal: a rectangle opening out from the centre ---------- */
-@keyframes ed-unmask {
-  from {
-    clip-path: inset(46% 46% 46% 46% round 14px);
-  }
-  /* --ed-out lets the mask end outside the box, so shadows aren't cut off */
-  to {
-    clip-path: inset(var(--ed-out, 0px) round 0px);
-  }
-}
-/* On page load (the featured hero) */
-@media (prefers-reduced-motion: no-preference) {
-  .ed-unmask-load {
-    animation: ed-unmask 1.5s cubic-bezier(0.7, 0, 0.2, 1) both;
-    animation-delay: var(--ed-delay, 0.1s);
-  }
-}
-
-/* ---------- Ken Burns: slow zoom on the active hero photo ---------- */
-@keyframes ed-kenburns {
-  from {
-    transform: scale(1.14);
-  }
-  to {
-    transform: scale(1);
-  }
-}
-@media (prefers-reduced-motion: no-preference) {
-  .ed-kenburns[data-active] {
-    animation: ed-kenburns 9s cubic-bezier(0.2, 0.6, 0.3, 1) both;
-  }
-}
-
-/* ---------- Hero progress bars (their end advances the slideshow) ---------- */
-@keyframes ed-fill {
-  from {
-    transform: scaleX(0);
-  }
-  to {
-    transform: scaleX(1);
-  }
-}
-.ed-fill {
-  transform-origin: 0 50%;
-  transform: scaleX(0);
-}
-.ed-fill[data-active] {
-  transform: scaleX(1);
-}
-@media (prefers-reduced-motion: no-preference) {
-  .ed-fill[data-active] {
-    animation: ed-fill 7s linear both;
-  }
-  .ed-hero:hover .ed-fill,
-  .ed-hero:focus-within .ed-fill {
-    animation-play-state: paused;
-  }
-}
-
-/* ---------- Scroll-driven reveal and parallax ----------
-   Browsers without scroll-driven animations show everything still. */
-@keyframes ed-pan-y {
-  from {
-    transform: translate3d(0, -6%, 0) scale(1.14);
-  }
-  to {
-    transform: translate3d(0, 6%, 0) scale(1.14);
-  }
-}
-@keyframes ed-pan-x {
-  from {
-    transform: translate3d(-9%, 0, 0) scale(1.22);
-  }
-  to {
-    transform: translate3d(9%, 0, 0) scale(1.22);
-  }
-}
-@keyframes ed-sink {
-  to {
-    transform: translate3d(0, 28%, 0) scale(1.06);
-  }
-}
-@supports (animation-timeline: view()) {
-  @media (prefers-reduced-motion: no-preference) {
-    /* Reveal as the element scrolls up into view (stagger with --ed-i) */
-    .ed-unmask-scroll {
-      animation: ed-unmask linear both;
-      animation-timeline: view();
-      animation-range: entry calc(5% + var(--ed-i, 0) * 6%) cover calc(30% + var(--ed-i, 0) * 6%);
-    }
-    /* Inside the sideways gallery the cards follow the gallery's own vertical
-       position, because the gallery itself is their nearest scroller. */
-    .ed-gallery-timeline {
-      view-timeline: --ed-gallery block;
-    }
-    .ed-unmask-gallery {
-      animation: ed-unmask linear both;
-      animation-timeline: --ed-gallery;
-      animation-range: entry calc(10% + var(--ed-i, 0) * 7%) cover calc(35% + var(--ed-i, 0) * 7%);
-    }
-    /* Photos drift against the page as it scrolls */
-    .ed-parallax-y {
-      animation: ed-pan-y linear both;
-      animation-timeline: view();
-    }
-    /* Photos drift sideways as the gallery is dragged */
-    .ed-parallax-x {
-      animation: ed-pan-x linear both;
-      animation-timeline: view(inline);
-    }
-    /* Article cover sinks slower than the page */
-    .ed-sink {
-      animation: ed-sink linear both;
-      animation-timeline: scroll(root);
-      animation-range: 0 100vh;
-    }
-  }
-}
-
-/* ---------- Sideways gallery ---------- */
-.ed-gallery {
-  scrollbar-width: none;
-}
-.ed-gallery::-webkit-scrollbar {
-  display: none;
-}
-.ed-gallery[data-dragging] {
-  scroll-snap-type: none;
-  cursor: grabbing;
 }
 
 /* ---------- Card -> article cover morph (React <ViewTransition>) ---------- */
@@ -273,21 +83,6 @@
     animation-duration: 0s !important;
   }
 }
-/* ---------- Article intro: "scroll to read" cue ---------- */
-@keyframes ed-scroll-cue {
-  from {
-    transform: translate3d(0, -100%, 0);
-  }
-  to {
-    transform: translate3d(0, 200%, 0);
-  }
-}
-@media (prefers-reduced-motion: no-preference) {
-  .ed-scroll-cue {
-    animation: ed-scroll-cue 1.8s cubic-bezier(0.6, 0, 0.3, 1) infinite;
-  }
-}
-
 /* ---------- Gazette sphere: twinkling sparkles ---------- */
 @keyframes ed-twinkle {
   0%,
@@ -308,4 +103,33 @@
   .ed-twinkle {
     animation: ed-twinkle 4s ease-in-out infinite;
   }
+}
+
+/* ---------- Article reader: cutting mat and magnifying-glass cursors ---------- */
+.ed-mat {
+  background-color: #111823;
+  background-image:
+    radial-gradient(ellipse at 50% 30%, rgba(237, 36, 122, 0.08), transparent 60%),
+    linear-gradient(rgba(243, 160, 196, 0.07) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(243, 160, 196, 0.07) 1px, transparent 1px),
+    linear-gradient(rgba(21, 149, 208, 0.04) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(21, 149, 208, 0.04) 1px, transparent 1px);
+  background-size:
+    100% 100%,
+    80px 80px,
+    80px 80px,
+    16px 16px,
+    16px 16px;
+}
+.ed-loupe-in {
+  cursor:
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='34' height='34' viewBox='0 0 34 34'%3E%3Ccircle cx='13' cy='13' r='10' fill='rgba(255,255,255,0.35)' stroke='%230D131C' stroke-width='4'/%3E%3Ccircle cx='13' cy='13' r='10' fill='none' stroke='%23fff' stroke-width='2'/%3E%3Cpath d='M21 21l9 9' stroke='%230D131C' stroke-width='6' stroke-linecap='round'/%3E%3Cpath d='M21 21l9 9' stroke='%23ED247A' stroke-width='3.5' stroke-linecap='round'/%3E%3Cpath d='M8.5 13h9M13 8.5v9' stroke='%230D131C' stroke-width='2.5' stroke-linecap='round'/%3E%3C/svg%3E")
+      13 13,
+    zoom-in;
+}
+.ed-loupe-out {
+  cursor:
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='34' height='34' viewBox='0 0 34 34'%3E%3Ccircle cx='13' cy='13' r='10' fill='rgba(255,255,255,0.35)' stroke='%230D131C' stroke-width='4'/%3E%3Ccircle cx='13' cy='13' r='10' fill='none' stroke='%23fff' stroke-width='2'/%3E%3Cpath d='M21 21l9 9' stroke='%230D131C' stroke-width='6' stroke-linecap='round'/%3E%3Cpath d='M21 21l9 9' stroke='%23ED247A' stroke-width='3.5' stroke-linecap='round'/%3E%3Cpath d='M8.5 13h9' stroke='%230D131C' stroke-width='2.5' stroke-linecap='round'/%3E%3C/svg%3E")
+      13 13,
+    zoom-out;
 }
