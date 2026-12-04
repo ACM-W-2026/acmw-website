@@ -39,7 +39,7 @@
 @media(max-width:700px){.lab-flat-content .board-pinned-diagram{position:relative;float:right;top:auto;right:auto;width:140px;height:135px;margin:10px 0 12px 12px;padding:5px 5px 22px}.lab-flat-content .board-pinned-diagram .board-sketch{width:100%;height:100%;float:none;margin:0}.board-sketch-caption{font-size:12px;left:8px}.board-magnet{width:16px;height:16px;top:-6px}.lab-flat-content .lab-blackboard h1{font-size:57px}.board-projects{clear:both}.board-projects button{min-height:80px;font-size:29px}.board-rule span{font-size:15px}.lab-blackboard>p{font-size:24px}.board-foot span{font-size:17px}}
 @media(prefers-reduced-motion:reduce){.board-projects button{transition:none}}
 
-#lab-project-index.lab-rail{position:fixed;top:50%;right:18px;left:auto;bottom:auto;transform:translateY(-50%);display:grid;gap:3px;width:auto;padding:0;border:0;background:none;box-shadow:none;backdrop-filter:none}
+#lab-project-index.lab-rail{position:fixed;top:50%;right:18px;left:auto;bottom:auto;transform:translateY(-50%);display:grid;gap:3px;width:auto;padding:0;border:0;background:none;box-shadow:none}
 #lab-project-index.lab-rail button{display:flex;align-items:center;justify-content:flex-end;gap:8px;min-height:34px;padding:4px 0;border:0;background:none;cursor:pointer;color:#9eafc5}
 #lab-project-index.lab-rail button>span{order:2;width:5px;height:5px;background:#6f829f80;border-radius:50%}#lab-project-index.lab-rail button>b{font-size:10px;font-weight:400;letter-spacing:.1px;opacity:.75}#lab-project-index.lab-rail button:hover{color:#f5f8fa}#lab-project-index.lab-rail button[aria-current]{color:#86ccef}#lab-project-index.lab-rail button[aria-current]>span{background:#65bdeb;width:7px;height:7px}#lab-project-index.lab-rail button[aria-current]>b{opacity:1}
 .lab-reading #lab-project-index.lab-rail{padding:5px;background:#0d131cb3;border-radius:4px}
@@ -52,10 +52,10 @@
   mask-repeat:repeat;
 }
 .lab-blackboard h1,.lab-blackboard>p{text-shadow:.3px .2px 0 #f3f0d426,-.3px -.2px 0 #f3f0d419}
-/* Local haze keeps the station index legible against both walls and paper notices. */
-#lab-project-index.lab-rail:before{content:'';position:absolute;inset:-25px -20px;z-index:-1;pointer-events:none;background:radial-gradient(ellipse at center,rgba(20,36,59,.94) 15%,rgba(35,61,88,.7) 48%,transparent 75%);filter:blur(10px)}
+/* Restrained glass keeps the station names readable without a spotlight. */
+#lab-project-index.lab-rail{padding:8px 12px;background:rgba(18,29,48,.22);border:1px solid rgba(196,215,240,.12);border-radius:9px}
 #lab-project-index.lab-rail button{min-height:40px;color:#d0dced}
-#lab-project-index.lab-rail button>b{font-size:13px;opacity:1;font-weight:500}
+#lab-project-index.lab-rail button>b{font-size:13px;opacity:1;font-weight:500;text-shadow:none}
 #lab-project-index.lab-rail button[aria-current]{color:#8ed7ff}
 #lab-project-index.lab-rail button>span{background:#9bacccaa}
-@media(max-width:700px){#lab-project-index.lab-rail button>b{font-size:11px}#lab-project-index.lab-rail:before{inset:-8px -12px;filter:blur(7px)}}
+@media(max-width:700px){#lab-project-index.lab-rail{padding:4px 8px}#lab-project-index.lab-rail button>b{font-size:11px}}

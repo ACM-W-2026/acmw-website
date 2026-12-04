@@ -63,7 +63,7 @@ export default function ProjectsLab() {
 
       </>}
 
-      <nav id="lab-project-index" className="lab-rail" aria-label="Project index">{["Projects", ...LAB_PROJECTS.map(p => p.title)].map((title, i) => <button key={title} aria-label={`Travel to ${title}`} aria-current={active === i ? "location" : undefined} onClick={() => flat ? document.getElementById(i === 0 ? "lab-heading" : LAB_PROJECTS[i - 1].slug)?.scrollIntoView() : goTo(i)}><span /><b>{title}</b></button>)}</nav>
+      <nav id="lab-project-index" style={{ backdropFilter: "blur(8px)", WebkitBackdropFilter: "blur(8px)" }} className="lab-rail" aria-label="Project index">{["Projects", ...LAB_PROJECTS.map(p => p.title)].map((title, i) => <button key={title} aria-label={`Travel to ${title}`} aria-current={active === i ? "location" : undefined} onClick={() => flat ? document.getElementById(i === 0 ? "lab-heading" : LAB_PROJECTS[i - 1].slug)?.scrollIntoView() : goTo(i)}><span /><b>{title}</b></button>)}</nav>
 
       <div className={flat ? "lab-flat-content" : "lab-screen-source"} ref={screens}>
         <section className="lab-blackboard" data-lab-screen="board" id="lab-heading">
