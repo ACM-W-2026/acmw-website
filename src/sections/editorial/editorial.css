@@ -273,3 +273,17 @@
     animation-duration: 0s !important;
   }
 }
+/* ---------- Article intro: "scroll to read" cue ---------- */
+@keyframes ed-scroll-cue {
+  from {
+    transform: translate3d(0, -100%, 0);
+  }
+  to {
+    transform: translate3d(0, 200%, 0);
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .ed-scroll-cue {
+    animation: ed-scroll-cue 1.8s cubic-bezier(0.6, 0, 0.3, 1) infinite;
+  }
+}

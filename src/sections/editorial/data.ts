@@ -8,22 +8,37 @@
 // These functions are async on purpose: when Sanity is set up, only the
 // insides of these functions need to change, not the pages that call them.
 
-import type { Article, GazetteIssue } from "./types";
+import type { Article, ArticleBlock, CoverImage, GazetteIssue } from "./types";
 
-const PLACEHOLDER_PARAGRAPHS = [
-  "This is placeholder text. It shows how a real article will look once the chapter publishes it through the content dashboard.",
-  "Articles can be short reflections or longer pieces with several sections. Paragraphs are kept to a comfortable reading width so longer stories stay easy to follow on any screen.",
-  "When real content is ready, this sample will be replaced with the author's own words, a cover photograph and accurate details.",
-];
-
-// Sample cover photos, so the layout can be judged with real imagery. They are
+// Sample photos, so the layout can be judged with real imagery. They are
 // free-to-use Unsplash photos (Unsplash License) and must be swapped for the
 // chapter's own photos together with the sample articles.
-const sampleCover = (slug: string, alt: string, photographer: string) => ({
+const sampleCover = (slug: string, alt: string, photographer: string): CoverImage => ({
   src: `/assets/editorial/samples/${slug}.webp`,
   alt,
   credit: `Sample photo: ${photographer} / Unsplash`,
 });
+
+const INLINE_PHOTOS: CoverImage[] = [
+  sampleCover("inline-desk", "Magazines, notebooks and pencils spread across a desk", "Aleks Dorohovich"),
+  sampleCover("inline-pages", "A wall covered in open book pages", "Patrick Tomasso"),
+  sampleCover("inline-notebook", "A laptop beside an open notebook on a wooden table", "Galymzhan Abdugalimov"),
+  sampleCover("inline-cafe", "A coffee cup on a long wooden table in a quiet cafe", "Luke Chesser"),
+];
+
+// Placeholder body showing every kind of block an article can use. `n` picks
+// which sample photos appear, so different articles don't look identical.
+const placeholderBody = (n: number): ArticleBlock[] => [
+  "This is placeholder text. It shows how a real article will look once the chapter publishes it through the content dashboard.",
+  "Articles can be short reflections or longer pieces with several sections. Paragraphs are kept to a comfortable reading width so longer stories stay easy to follow on any screen.",
+  { type: "quote", text: "A pull quote lifts one line out of the story, so even a reader who skims catches its heart.", attribution: "Sample pull quote" },
+  "Writers can place photos between paragraphs: a wide one that sits just beyond the edges of the text, or a full-width one that spans the screen for the big moments.",
+  { type: "image", image: INLINE_PHOTOS[n % 4], caption: "A wide photo sits just beyond the text column.", size: "wide" },
+  "Every photo carries a short caption and the photographer's credit, so images are always properly attributed.",
+  "Longer pieces can use more than one pull quote, and photos can appear wherever they help the story along.",
+  { type: "image", image: INLINE_PHOTOS[(n + 1) % 4], caption: "A full-width photo for the big moments.", size: "full" },
+  "When real content is ready, this sample will be replaced with the author's own words, photographs and accurate details.",
+];
 
 const sampleArticles: Article[] = [  {
     title: "Why we write: notes from the editorial desk",
@@ -32,7 +47,7 @@ const sampleArticles: Article[] = [  {
     author: "Sample Author",
     category: "Editorial",
     publishDate: "2026-11-20",
-    body: PLACEHOLDER_PARAGRAPHS,
+    body: placeholderBody(0),
     tags: ["community", "writing"],
     isSample: true,
   },
@@ -43,7 +58,7 @@ const sampleArticles: Article[] = [  {
     author: "Sample Author",
     category: "Blog",
     publishDate: "2026-11-12",
-    body: PLACEHOLDER_PARAGRAPHS,
+    body: placeholderBody(1),
     tags: ["hackathons", "tips"],
     isSample: true,
   },
@@ -54,7 +69,7 @@ const sampleArticles: Article[] = [  {
     author: "Sample Author",
     category: "Chapter News",
     publishDate: "2026-11-02",
-    body: PLACEHOLDER_PARAGRAPHS,
+    body: placeholderBody(2),
     tags: ["news"],
     isSample: true,
   },
@@ -65,7 +80,7 @@ const sampleArticles: Article[] = [  {
     author: "Sample Author",
     category: "Blog",
     publishDate: "2026-10-24",
-    body: PLACEHOLDER_PARAGRAPHS,
+    body: placeholderBody(3),
     tags: ["programming", "learning"],
     isSample: true,
   },
@@ -76,7 +91,7 @@ const sampleArticles: Article[] = [  {
     author: "Sample Author",
     category: "Editorial",
     publishDate: "2026-10-10",
-    body: PLACEHOLDER_PARAGRAPHS,
+    body: placeholderBody(4),
     tags: ["mentorship", "community"],
     isSample: true,
   },
@@ -87,7 +102,7 @@ const sampleArticles: Article[] = [  {
     author: "Sample Author",
     category: "Chapter News",
     publishDate: "2026-09-28",
-    body: PLACEHOLDER_PARAGRAPHS,
+    body: placeholderBody(5),
     tags: ["news", "team"],
     isSample: true,
   },

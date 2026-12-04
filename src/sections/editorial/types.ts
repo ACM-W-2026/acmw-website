@@ -13,6 +13,16 @@ export interface CoverImage {
   credit?: string;
 }
 
+/**
+ * One block of an article body: a paragraph (plain string), a large pull
+ * quote, or a photo that sits just wider than the text ("wide") or spans the
+ * whole screen ("full").
+ */
+export type ArticleBlock =
+  | string
+  | { type: "quote"; text: string; attribution?: string }
+  | { type: "image"; image: CoverImage; caption?: string; size?: "wide" | "full" };
+
 export interface Article {
   title: string;
   slug: string;
@@ -22,8 +32,8 @@ export interface Article {
   publishDate: string;
   /** Optional until real photos exist; a styled placeholder is shown instead. */
   cover?: CoverImage;
-  /** Plain paragraphs for now; Sanity will likely provide rich text later. */
-  body: string[];
+  /** Paragraphs, pull quotes and photos in reading order (Sanity rich text later). */
+  body: ArticleBlock[];
   tags: string[];
   /** True for placeholder content, so it is always labelled on the page. */
   isSample?: boolean;

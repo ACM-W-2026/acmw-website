@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useState } from "react";
 import { ArrowUpRight } from "lucide-react";
 import type { Article } from "./types";
-import { formatDate, readingMinutes } from "./format";
+import { formatDate, paragraphsOf, readingMinutes } from "./format";
 import { ArticleCover } from "./Covers";
 import { pad2 } from "./art";
 import { CATEGORY_COLOURS, displayFont, focusRing, monoFont } from "./styles";
@@ -60,7 +60,7 @@ export function StoryHero({ stories }: { stories: Article[] }) {
               {story.title}
             </Link>
           </h3>
-          <p className="mt-5 line-clamp-2 max-w-xl text-lg leading-relaxed text-white/75">{story.body[0]}</p>
+          <p className="mt-5 line-clamp-2 max-w-xl text-lg leading-relaxed text-white/75">{paragraphsOf(story.body)[0]}</p>
           <Link
             href={`/editorial/${story.slug}`}
             tabIndex={-1}

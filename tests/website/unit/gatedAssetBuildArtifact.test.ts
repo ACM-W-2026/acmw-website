@@ -106,6 +106,14 @@ describe("Gated Asset Exclusion & Next.js Build-Artifact Protection", () => {
     // Editorial: sample article photos (Unsplash License; credits in src/sections/editorial/data.ts)
     "assets/editorial/samples/chapter-roundup.webp":
       "fb6fd89ac2fd37354987c82df883c0af617c66aec03efa1e14d69215f8771796",
+    "assets/editorial/samples/inline-cafe.webp":
+      "a5f58ec0b4cb92b8409d87bf9999017af5cd3187a6efd0655dd8070fe8be002c",
+    "assets/editorial/samples/inline-desk.webp":
+      "41b698f2aeb80cca4bdf7d308e98f48c555965f95fdecfa0704ec71ff3fa2e73",
+    "assets/editorial/samples/inline-notebook.webp":
+      "520bd97b67d9ce87a3e0138ee363f551f1338363d1d4856b0ece26263e6229d3",
+    "assets/editorial/samples/inline-pages.webp":
+      "c73ec4d69606384e033337a832da502a9ce5a773f0eedabe223351d2eaaeef81",
     "assets/editorial/samples/first-hackathon-guide.webp":
       "423b52482ad82ee37f2bb602833d8a5f26f6dfa43ddd41af624a52604901b1f7",
     "assets/editorial/samples/learning-to-love-debugging.webp":

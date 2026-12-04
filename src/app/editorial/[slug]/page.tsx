@@ -51,7 +51,7 @@ async function ArticleContent({ params }: { params: Params }) {
 
 function ArticleSkeleton() {
   return (
-    <div className="-mt-10 ml-[calc(50%-50vw)] h-[calc(100svh-7.5rem)] min-h-[480px] w-screen animate-pulse bg-white/[0.03]" aria-busy="true" aria-label="Loading article">
+    <div className="-mt-10 ml-[calc(50%-50vw)] h-[calc(100svh-4.5rem)] min-h-[560px] w-screen max-[1399px]:h-[calc(100svh-7.5rem)] animate-pulse bg-white/[0.03]" aria-busy="true" aria-label="Loading article">
     </div>
   );
 }
