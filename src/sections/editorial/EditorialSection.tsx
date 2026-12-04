@@ -2,7 +2,6 @@ import type { Article, GazetteIssue } from "./types";
 import { GazetteArchive } from "./GazetteArchive";
 import { InFocus } from "./InFocus";
 import { formatMonthYear } from "./format";
-import { pad2 } from "./art";
 import { CATEGORY_COLOURS, displayFont, monoFont } from "./styles";
 
 interface EditorialSectionProps {
@@ -19,12 +18,6 @@ interface EditorialSectionProps {
  */
 export function EditorialSection({ articles, gazetteIssues }: EditorialSectionProps) {
   const latest = gazetteIssues[0];
-  const first = gazetteIssues[gazetteIssues.length - 1];
-  const stats = [
-    { value: pad2(gazetteIssues.length), label: "Issues" },
-    { value: pad2(articles.length), label: "Stories" },
-    ...(first ? [{ value: String(first.year), label: "Since" }] : []),
-  ];
   // Ticker: the stories, then what the latest Gazette carries.
   const ticker = [
     ...articles.map((a) => ({ key: a.slug, label: a.category, colour: CATEGORY_COLOURS[a.category], text: a.title })),
@@ -39,7 +32,7 @@ export function EditorialSection({ articles, gazetteIssues }: EditorialSectionPr
         <div className="absolute -left-[10%] -top-[10%] size-[420px] rounded-full bg-[#1595D0]/[0.10] blur-[120px]" />
       </div>
 
-      {/* Masthead: edition line, the paper's name and numbers, then the ticker */}
+      {/* Masthead: edition line, the paper's name, then the ticker */}
       <header className="ed-in shrink-0">
         <div className={`${monoFont} flex flex-wrap items-center justify-between gap-x-6 gap-y-1 border-y-[3px] border-double border-white/20 py-1.5 text-[10px] uppercase tracking-[0.18em] text-[#F5F8FA]/55`}>
           <span>The Editorial Desk</span>
@@ -51,21 +44,12 @@ export function EditorialSection({ articles, gazetteIssues }: EditorialSectionPr
           )}
         </div>
 
-        {/* The paper's name centred, like a newspaper's, with the numbers to the right */}
-        <div className="grid items-center gap-x-8 py-3 xl:grid-cols-[1fr_auto_1fr]">
-          <span aria-hidden="true" className="hidden xl:block" />
-          <h1 className={`${displayFont} text-center text-5xl font-semibold leading-none text-white`}>
-            The <em className="text-[#C96C8E]">Gazette</em>
-          </h1>
-          <dl className="hidden grid-cols-3 justify-self-end divide-x divide-white/10 xl:grid">
-            {stats.map((stat) => (
-              <div key={stat.label} className="px-5">
-                <dt className={`${monoFont} text-[10px] uppercase tracking-[0.16em] text-[#F5F8FA]/45`}>{stat.label}</dt>
-                <dd className={`${displayFont} mt-0.5 text-3xl font-semibold leading-none text-white`}>{stat.value}</dd>
-              </div>
-            ))}
-          </dl>
-        </div>
+        {/* The paper's name, centred and bold like a newspaper's, with a soft pink glow */}
+        <h1
+          className={`${displayFont} py-2.5 text-center text-6xl font-bold leading-none text-white [text-shadow:0_0_28px_rgba(237,36,122,0.35)] [@media(min-width:1024px)_and_(max-height:820px)]:text-[52px]`}
+        >
+          The <em className="text-[#ED5A9A] [text-shadow:0_0_24px_rgba(237,36,122,0.6)]">Gazette</em>
+        </h1>
 
         {/* Headline ticker (decorative: every headline is also on the page) */}
         {ticker.length > 0 && (
