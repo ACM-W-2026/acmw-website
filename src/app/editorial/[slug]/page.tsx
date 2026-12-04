@@ -41,10 +41,9 @@ async function ArticleContent({ params }: { params: Params }) {
 
   // Clippings are numbered in publishing order (the oldest is No. 01).
   const all = await getArticles();
-  const numberOf = (s: string) => all.length - all.findIndex((a) => a.slug === s);
-  const others = all.filter((a) => a.slug !== article.slug).map((a) => ({ article: a, number: numberOf(a.slug) }));
+  const number = all.length - all.findIndex((a) => a.slug === article.slug);
 
-  return <ClippingReader article={article} number={numberOf(article.slug)} others={others} />;
+  return <ClippingReader article={article} number={number} />;
 }
 
 function ArticleSkeleton() {

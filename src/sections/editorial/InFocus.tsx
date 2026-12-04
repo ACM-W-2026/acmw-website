@@ -1,28 +1,25 @@
 "use client";
 
 import Link from "next/link";
-import { useState, ViewTransition } from "react";
 import { ArrowUpRight, CalendarDays, Scissors, Search } from "lucide-react";
 import type { Article } from "./types";
 import { formatDate } from "./format";
 import { ArticleCover } from "./Covers";
-import { coverTransitionName, pad2 } from "./art";
+import { pad2 } from "./art";
 import { CATEGORY_COLOURS, displayFont, focusRing, monoFont } from "./styles";
 
 /*
  * The sidebar of stories: the newest one as a featured card, the rest as
  * compact rows. Hovering a story draws a dashed "cut here" line with a pair of
  * scissors around it, because opening it shows the story as a newspaper
- * clipping. The clicked story's photo grows into the clipping's photo.
+ * clipping.
  * On shorter screens the extras (featured photo, summary, hint) step aside so
  * every story still fits without scrolling.
  */
 export function InFocus({ articles }: { articles: Article[] }) {
-  const [chosen, setChosen] = useState<string | null>(null);
   const [featured, ...rest] = articles;
 
   const photo = (article: Article, className: string) => (
-    <ViewTransition name={chosen === article.slug ? coverTransitionName(article.slug) : undefined} share="ed-morph" default="none">
       <div className={`relative overflow-hidden ${className}`}>
         <ArticleCover
           article={article}
@@ -33,7 +30,6 @@ export function InFocus({ articles }: { articles: Article[] }) {
         {/* Rose duotone wash that lifts on hover */}
         <div aria-hidden="true" className="absolute inset-0 bg-[#ED247A]/25 mix-blend-multiply transition-opacity duration-500 group-hover:opacity-0" />
       </div>
-    </ViewTransition>
   );
 
   // A dashed cut line and scissors that appear on hover and focus.
@@ -77,11 +73,10 @@ export function InFocus({ articles }: { articles: Article[] }) {
                 <p className={`${monoFont} text-[10px] uppercase tracking-[0.18em]`} style={{ color: CATEGORY_COLOURS[featured.category] }}>
                   {featured.category}
                 </p>
-                <h3 className={`${displayFont} mt-1 text-xl font-semibold leading-tight text-white`}>
+                <h3 className={`${displayFont} mt-1 text-xl font-semibold leading-tight text-white [@media(max-height:820px)]:line-clamp-2 [@media(max-height:820px)]:text-lg`}>
                   <Link
                     href={`/editorial/${featured.slug}`}
                     prefetch
-                    onClick={() => setChosen(featured.slug)}
                     className={`rounded after:absolute after:inset-0 after:z-10 after:content-[''] ${focusRing}`}
                   >
                     {featured.title}
@@ -113,7 +108,6 @@ export function InFocus({ articles }: { articles: Article[] }) {
                   <Link
                     href={`/editorial/${article.slug}`}
                     prefetch
-                    onClick={() => setChosen(article.slug)}
                     className={`rounded after:absolute after:inset-0 after:z-10 after:content-[''] ${focusRing}`}
                   >
                     {article.title}
@@ -128,7 +122,7 @@ export function InFocus({ articles }: { articles: Article[] }) {
 
       <p className={`${monoFont} mt-3 flex items-center gap-2 text-[10px] uppercase tracking-[0.16em] text-white/40 [@media(max-height:820px)]:hidden`}>
         <Search className="size-3" aria-hidden="true" />
-        Opens as a clipping you can zoom
+        Opens as a clipping with a magnifier
       </p>
     </section>
   );

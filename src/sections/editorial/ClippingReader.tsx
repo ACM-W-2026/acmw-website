@@ -1,187 +1,191 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useLayoutEffect, useRef, useState, type KeyboardEvent, type PointerEvent, type ReactNode } from "react";
-import { ArrowLeft, Maximize, Minus, Plus, Search } from "lucide-react";
+import { useEffect, useLayoutEffect, useMemo, useRef, useState, type KeyboardEvent, type PointerEvent, type ReactNode } from "react";
+import { ArrowLeft, Minus, Plus, Search } from "lucide-react";
 import type { Article } from "./types";
 import { formatDate } from "./format";
-import { ArticleClipping, PAPER_GRAIN } from "./ArticleClipping";
+import { ArticleClipping } from "./ArticleClipping";
 import { ScrollToTop } from "./ScrollToTop";
-import { pad2, seeded, tornEdge } from "./art";
-import { displayFont, focusRing, monoFont } from "./styles";
+import { pad2 } from "./art";
+import { focusRing, monoFont } from "./styles";
 
 /*
- * Reading an article: the story as a big newspaper clipping on a cutting mat.
- * On large screens the clipping can be zoomed and moved like a real one under
- * a magnifying glass: click to zoom in (Shift-click to zoom out), drag to move,
- * scroll to move, Ctrl + scroll or the buttons to zoom, and the keyboard
- * (+, -, 0 and the arrows). On phones the clipping simply fills the width and
- * the page scrolls (pinch-zoom still works).
+ * Reading an article: the selected story as one newspaper clipping, laid out
+ * at a fixed width (1200px or wider) and scaled so the whole page fits on the screen.
+ * A magnifying glass follows the pointer and shows the paper under it
+ * enlarged, so the small print reads comfortably without zooming or
+ * scrolling. Scroll (or the + and - buttons) changes its power.
+ * Keyboard: focus the page, then the arrows move the glass and + / - change
+ * the power. On phones the clipping is simply laid out in the page.
  */
 
-const MAX = 3;
-const MARGIN = 28;
+// Widths the clipping can be laid out at. Wide, short screens use a wider
+// layout, which is shorter, so it can be shown larger.
+const PAGE_WIDTHS = [1200, 1350, 1500, 1650];
+const GAP = 24; // space kept around the clipping
+const LENS = 260; // lens diameter in screen pixels
+const MIN_POWER = 1.5;
+const MAX_POWER = 4;
 
-type View = { s: number; x: number; y: number };
+type Fit = { s: number; x: number; y: number; width: number; height: number };
+type Spot = { u: number; v: number; touch: boolean };
 
-export function ClippingReader({ article, number, others }: { article: Article; number: number; others: { article: Article; number: number }[] }) {
+export function ClippingReader({ article, number }: { article: Article; number: number }) {
   const desk = useRef<HTMLDivElement>(null);
-  const paper = useRef<HTMLDivElement>(null);
+  const stage = useRef<HTMLDivElement>(null);
+  const lens = useRef<HTMLDivElement>(null);
+  const lensPage = useRef<HTMLDivElement>(null);
+  const fit = useRef<Fit | null>(null);
+  const spot = useRef<Spot | null>(null);
+  const powerRef = useRef(2.5);
+  const onRef = useRef(true);
   const [desktop, setDesktop] = useState(false);
-  const [view, setViewState] = useState<View>({ s: 1, x: 0, y: 0 });
-  const [smooth, setSmooth] = useState(false);
-  const [dragging, setDragging] = useState(false);
-  const [zoomOut, setZoomOut] = useState(false);
-  const viewRef = useRef(view);
-  const drag = useRef<{ x: number; y: number; vx: number; vy: number; moved: boolean } | null>(null);
+  const [power, setPower] = useState(2.5);
+  const [on, setOn] = useState(true);
 
-  // Large screens get the zoomable desk; smaller ones read in the page flow.
-  useEffect(() => {
+  // The page and its copy inside the lens. Memoised so changing the power
+  // doesn't re-render either.
+  const page = useMemo(() => <ArticleClipping article={article} number={number} />, [article, number]);
+  const copy = useMemo(() => <ArticleClipping article={article} number={number} decorative />, [article, number]);
+
+  /** Moves the lens and its enlarged copy. Writes styles directly, so it can run on every pointer move. */
+  const draw = () => {
+    const el = lens.current;
+    const inner = lensPage.current;
+    if (!el || !inner) return;
+    const f = fit.current;
+    const p = spot.current;
+    if (!f || !p || !onRef.current) {
+      el.style.opacity = "0";
+      if (desk.current) desk.current.style.cursor = "";
+      return;
+    }
+    const z = f.s * powerRef.current;
+    const cx = f.x + p.u * f.s;
+    // On touch the glass sits above the finger, so the finger doesn't hide it.
+    const cy = f.y + p.v * f.s - (p.touch ? LENS * 0.7 : 0);
+    el.style.opacity = "1";
+    el.style.transform = `translate(${cx - LENS / 2}px, ${cy - LENS / 2}px)`;
+    inner.style.width = `px`;
+    inner.style.transform = `translate(${LENS / 2 - p.u * z}px, ${LENS / 2 - p.v * z}px) scale(${z})`;
+    if (desk.current) desk.current.style.cursor = p.touch ? "" : "none";
+  };
+
+  // Fit the whole clipping on the desk (large screens only).
+  useLayoutEffect(() => {
     const mq = window.matchMedia("(min-width: 1024px)");
-    const update = () => {
-      setDesktop(mq.matches);
-      viewRef.current = { s: 1, x: 0, y: 0 };
-      setViewState(viewRef.current);
+    const d = desk.current;
+    const st = stage.current;
+    if (!d || !st) return;
+    const layout = () => {
+      if (!mq.matches) {
+        fit.current = null;
+        st.style.transform = "";
+        st.style.opacity = "";
+        st.style.width = "";
+        draw();
+        return;
+      }
+      // Pick the layout width that lets the whole clipping show largest.
+      let best = { s: 0, width: PAGE_WIDTHS[0], height: 0 };
+      for (const width of PAGE_WIDTHS) {
+        st.style.width = `${width}px`;
+        const height = st.offsetHeight;
+        const s = Math.min((d.clientWidth - 2 * GAP) / width, (d.clientHeight - 2 * GAP) / height, 1.1);
+        if (s > best.s * 1.02) best = { s, width, height };
+      }
+      const { s, width, height } = best;
+      st.style.width = `${width}px`;
+      const x = (d.clientWidth - width * s) / 2;
+      const y = (d.clientHeight - height * s) / 2;
+      fit.current = { s, x, y, width, height };
+      st.style.transform = `translate(${x}px, ${y}px) scale(${s})`;
+      st.style.opacity = "1";
+      draw();
     };
-    update();
-    mq.addEventListener("change", update);
-    return () => mq.removeEventListener("change", update);
+    const onMedia = () => {
+      setDesktop(mq.matches);
+      layout();
+    };
+    onMedia();
+    const ro = new ResizeObserver(layout);
+    ro.observe(d);
+    ro.observe(st);
+    mq.addEventListener("change", onMedia);
+    return () => {
+      ro.disconnect();
+      mq.removeEventListener("change", onMedia);
+    };
   }, []);
 
-  // Sizes: the desk, and the clipping where it sits before any zoom or move.
-  const metrics = () => {
+  const changePower = (next: number) => {
+    const k = Math.min(MAX_POWER, Math.max(MIN_POWER, next));
+    powerRef.current = k;
+    setPower(Math.round(k * 10) / 10);
+    draw();
+  };
+
+  const toggle = () => {
+    onRef.current = !onRef.current;
+    setOn(onRef.current);
+    draw();
+  };
+
+  // Scrolling over the page changes the power instead of scrolling.
+  useEffect(() => {
     const d = desk.current;
-    const p = paper.current;
-    if (!d || !p) return null;
-    return { dw: d.clientWidth, dh: d.clientHeight, pw: p.offsetWidth, ph: p.offsetHeight, bx: p.offsetLeft, by: (p.offsetParent as HTMLElement | null)?.offsetTop ?? 0 };
-  };
-
-  // Keep the clipping on the desk: centred when it fits, otherwise never
-  // further than a small margin past an edge.
-  const clampView = (v: View): View => {
-    const m = metrics();
-    if (!m) return v;
-    const w = m.pw * v.s;
-    const h = m.ph * v.s;
-    const X = w + 2 * MARGIN <= m.dw ? (m.dw - w) / 2 : Math.min(MARGIN, Math.max(m.dw - w - MARGIN, m.bx + v.x));
-    const Y = h + 2 * MARGIN <= m.dh ? (m.dh - h) / 2 : Math.min(MARGIN, Math.max(m.dh - h - MARGIN, m.by + v.y));
-    return { s: v.s, x: X - m.bx, y: Y - m.by };
-  };
-
-  const setView = (v: View, animated: boolean) => {
-    setSmooth(animated && !window.matchMedia("(prefers-reduced-motion: reduce)").matches);
-    viewRef.current = clampView(v);
-    setViewState(viewRef.current);
-  };
-
-  const fitPageScale = () => {
-    const m = metrics();
-    return m ? Math.min(1, (m.dh - 2 * MARGIN) / m.ph, (m.dw - 2 * MARGIN) / m.pw) : 1;
-  };
-  const minScale = () => Math.min(0.35, fitPageScale());
-
-  /** Zoom by a factor, keeping the point (px, py) on the desk still. */
-  const zoomAt = (factor: number, px?: number, py?: number, animated = true) => {
-    const m = metrics();
-    if (!m) return;
-    const v = viewRef.current;
-    const s = Math.min(MAX, Math.max(minScale(), v.s * factor));
-    const cx = px ?? m.dw / 2;
-    const cy = py ?? m.dh / 2;
-    const X = cx - (cx - (m.bx + v.x)) * (s / v.s);
-    const Y = cy - (cy - (m.by + v.y)) * (s / v.s);
-    setView({ s, x: X - m.bx, y: Y - m.by }, animated);
-  };
-  const fitWidth = () => setView({ s: 1, x: 0, y: 0 }, true);
-  const fitPage = () => setView({ s: fitPageScale(), x: 0, y: 0 }, true);
-  const panBy = (dx: number, dy: number, animated = false) => {
-    const v = viewRef.current;
-    setView({ s: v.s, x: v.x + dx, y: v.y + dy }, animated);
-  };
-
-  // Re-clamp when the window or the clipping changes size.
-  useLayoutEffect(() => {
-    if (!desktop) return;
-    const ro = new ResizeObserver(() => {
-      viewRef.current = clampView(viewRef.current);
-      setViewState(viewRef.current);
-    });
-    if (desk.current) ro.observe(desk.current);
-    if (paper.current) ro.observe(paper.current);
-    return () => ro.disconnect();
-    // clampView only reads refs
+    if (!d || !desktop) return;
+    const onWheel = (event: WheelEvent) => {
+      if (!onRef.current || !spot.current) return;
+      event.preventDefault();
+      changePower(powerRef.current * Math.exp(-event.deltaY * 0.0015));
+    };
+    d.addEventListener("wheel", onWheel, { passive: false });
+    return () => d.removeEventListener("wheel", onWheel);
+    // changePower only touches refs and a state setter
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [desktop]);
 
-  // Scroll moves the clipping; Ctrl + scroll (and trackpad pinch) zooms.
-  useEffect(() => {
-    const el = desk.current;
-    if (!el || !desktop) return;
-    const onWheel = (event: WheelEvent) => {
-      event.preventDefault();
-      const rect = el.getBoundingClientRect();
-      if (event.ctrlKey) zoomAt(Math.exp(-event.deltaY * 0.004), event.clientX - rect.left, event.clientY - rect.top, false);
-      else panBy(-event.deltaX, -event.deltaY);
-    };
-    el.addEventListener("wheel", onWheel, { passive: false });
-    return () => el.removeEventListener("wheel", onWheel);
-  });
-
-  // Hold Shift to get the zoom-out glass.
-  useEffect(() => {
-    const onKey = (event: globalThis.KeyboardEvent) => setZoomOut(event.shiftKey || event.altKey);
-    window.addEventListener("keydown", onKey);
-    window.addEventListener("keyup", onKey);
-    return () => {
-      window.removeEventListener("keydown", onKey);
-      window.removeEventListener("keyup", onKey);
-    };
-  }, []);
-
-  const onPointerDown = (event: PointerEvent<HTMLDivElement>) => {
-    if (!desktop || event.button !== 0) return;
-    const v = viewRef.current;
-    drag.current = { x: event.clientX, y: event.clientY, vx: v.x, vy: v.y, moved: false };
-    event.currentTarget.setPointerCapture(event.pointerId);
+  const pointAt = (event: PointerEvent<HTMLDivElement>) => {
+    const f = fit.current;
+    const d = desk.current;
+    if (!f || !d) return;
+    const rect = d.getBoundingClientRect();
+    const u = (event.clientX - rect.left - f.x) / f.s;
+    const v = (event.clientY - rect.top - f.y) / f.s;
+    const inside = u >= 0 && u <= f.width && v >= 0 && v <= f.height;
+    spot.current = inside ? { u, v, touch: event.pointerType !== "mouse" } : null;
+    draw();
   };
-  const onPointerMove = (event: PointerEvent<HTMLDivElement>) => {
-    const d = drag.current;
-    if (!d) return;
-    const dx = event.clientX - d.x;
-    const dy = event.clientY - d.y;
-    if (!d.moved && Math.hypot(dx, dy) > 4) {
-      d.moved = true;
-      setDragging(true);
-    }
-    if (d.moved) setView({ s: viewRef.current.s, x: d.vx + dx, y: d.vy + dy }, false);
-  };
-  const onPointerUp = (event: PointerEvent<HTMLDivElement>) => {
-    const d = drag.current;
-    drag.current = null;
-    setDragging(false);
-    if (!d || d.moved) return;
-    // A click: zoom in where you clicked (Shift or Alt: zoom out)
-    const rect = event.currentTarget.getBoundingClientRect();
-    const out = event.shiftKey || event.altKey || viewRef.current.s >= MAX - 0.01;
-    zoomAt(out ? 1 / 1.75 : 1.75, event.clientX - rect.left, event.clientY - rect.top);
+  const hide = () => {
+    spot.current = null;
+    draw();
   };
 
   const onKeyDown = (event: KeyboardEvent) => {
-    if (!desktop) return;
-    const m = metrics();
-    const page = (m?.dh ?? 600) * 0.8;
+    const f = fit.current;
+    if (!f) return;
+    const move = (du: number, dv: number) => {
+      const p = spot.current ?? { u: f.width / 2, v: f.height / 2, touch: false };
+      spot.current = {
+        u: Math.min(f.width, Math.max(0, p.u + du)),
+        v: Math.min(f.height, Math.max(0, p.v + dv)),
+        touch: false,
+      };
+      draw();
+    };
+    const step = event.shiftKey ? 160 : 50;
     const actions: Record<string, () => void> = {
-      "+": () => zoomAt(1.25),
-      "=": () => zoomAt(1.25),
-      "-": () => zoomAt(0.8),
-      "0": fitWidth,
-      ArrowUp: () => panBy(0, 80, true),
-      ArrowDown: () => panBy(0, -80, true),
-      ArrowLeft: () => panBy(80, 0, true),
-      ArrowRight: () => panBy(-80, 0, true),
-      PageUp: () => panBy(0, page, true),
-      PageDown: () => panBy(0, -page, true),
-      " ": () => panBy(0, event.shiftKey ? page : -page, true),
+      ArrowUp: () => move(0, -step),
+      ArrowDown: () => move(0, step),
+      ArrowLeft: () => move(-step, 0),
+      ArrowRight: () => move(step, 0),
+      "+": () => changePower(powerRef.current + 0.5),
+      "=": () => changePower(powerRef.current + 0.5),
+      "-": () => changePower(powerRef.current - 0.5),
+      m: toggle,
+      Escape: hide,
     };
     const action = actions[event.key];
     if (action) {
@@ -189,9 +193,6 @@ export function ClippingReader({ article, number, others }: { article: Article; 
       action();
     }
   };
-
-  const atMax = view.s >= MAX - 0.01;
-  const cursor = dragging ? "cursor-grabbing" : zoomOut || atMax ? "ed-loupe-out" : "ed-loupe-in";
 
   return (
     <div className="flex flex-col gap-3 lg:-mt-6 lg:h-[calc(100svh-5.5rem-1px)] lg:min-h-[560px] lg:pb-4 lg:max-[1399px]:h-[calc(100svh-9.1rem)]">
@@ -207,129 +208,108 @@ export function ClippingReader({ article, number, others }: { article: Article; 
           Back to the Gazette
         </Link>
         <p className={`${monoFont} hidden text-[10px] uppercase tracking-[0.2em] text-white/45 md:block`}>
-          The Chapter Chronicle · No. {pad2(number)} · {formatDate(article.publishDate)}
+          The Gazette · No. {pad2(number)} · {formatDate(article.publishDate)}
         </p>
         {desktop && (
-          <div role="group" aria-label="Zoom" className="flex items-center gap-1 rounded-full border border-white/15 bg-white/[0.03] p-1">
-            <ToolButton label="Zoom out" onClick={() => zoomAt(0.8)}>
-              <Minus className="size-4" />
-            </ToolButton>
+          <div role="group" aria-label="Magnifying glass" className="flex items-center gap-1 rounded-full border border-white/15 bg-white/[0.03] p-1">
             <button
               type="button"
-              onClick={fitWidth}
-              title="Fit to width"
-              className={`${monoFont} min-w-16 rounded-full px-2 py-2 text-center text-xs text-white/85 transition-colors hover:bg-white/10 ${focusRing}`}
+              aria-pressed={on}
+              onClick={toggle}
+              className={`${monoFont} inline-flex items-center gap-2 rounded-full px-3 py-2 text-[11px] uppercase tracking-[0.14em] transition-colors ${
+                on ? "bg-[#ED247A]/20 text-[#F3A0C4]" : "text-white/60 hover:bg-white/10"
+              } ${focusRing}`}
             >
-              {Math.round(view.s * 100)}%<span className="sr-only">, fit to width</span>
+              <Search className="size-3.5" aria-hidden="true" />
+              Magnifier
             </button>
-            <ToolButton label="Zoom in" onClick={() => zoomAt(1.25)}>
-              <Plus className="size-4" />
-            </ToolButton>
             <span aria-hidden="true" className="mx-1 h-5 w-px bg-white/15" />
-            <ToolButton label="See the whole clipping" onClick={fitPage}>
-              <Maximize className="size-4" />
+            <ToolButton label="Less magnification" disabled={!on || power <= MIN_POWER} onClick={() => changePower(powerRef.current - 0.5)}>
+              <Minus className="size-4" />
+            </ToolButton>
+            <span className={`${monoFont} min-w-12 text-center text-xs text-white/85`} aria-live="polite">
+              {power.toFixed(1)}×<span className="sr-only"> magnification</span>
+            </span>
+            <ToolButton label="More magnification" disabled={!on || power >= MAX_POWER} onClick={() => changePower(powerRef.current + 0.5)}>
+              <Plus className="size-4" />
             </ToolButton>
           </div>
         )}
       </div>
 
-      <div className="grid min-h-0 flex-1 gap-5 lg:grid-cols-[minmax(0,1fr)_220px]">
-        {/* The cutting mat */}
+      {/* The desk: the site's dark background with its pink and blue glows */}
+      <div
+        ref={desk}
+        tabIndex={desktop ? 0 : undefined}
+        role={desktop ? "region" : undefined}
+        aria-label={desktop ? "Article clipping. Arrow keys move the magnifying glass, plus and minus change its power, M turns it on or off." : undefined}
+        onKeyDown={onKeyDown}
+        onPointerMove={pointAt}
+        onPointerDown={pointAt}
+        onPointerLeave={hide}
+        onPointerUp={(event) => event.pointerType !== "mouse" && hide()}
+        onFocus={(event) => {
+          if (event.target === event.currentTarget && event.currentTarget.matches(":focus-visible") && fit.current && !spot.current) {
+            spot.current = { u: fit.current.width / 2, v: fit.current.height / 3, touch: false };
+            draw();
+          }
+        }}
+        onBlur={hide}
+        onDragStart={(event) => event.preventDefault()}
+        className={`relative rounded-[24px] border border-white/10 bg-[#0A0F17] bg-[radial-gradient(ellipse_at_12%_0%,rgba(237,36,122,0.2),transparent_45%),radial-gradient(ellipse_at_90%_100%,rgba(70,120,220,0.18),transparent_50%)] px-3 py-8 sm:px-6 lg:min-h-0 lg:flex-1 lg:select-none lg:overflow-hidden lg:p-0 ${
+          on ? "lg:touch-none" : ""
+        } ${focusRing}`}
+      >
         <div
-          ref={desk}
-          tabIndex={desktop ? 0 : undefined}
-          role={desktop ? "region" : undefined}
-          aria-label={desktop ? "Article clipping. Plus and minus zoom, arrow keys move, 0 fits it to the width." : undefined}
-          onKeyDown={onKeyDown}
-          onPointerDown={onPointerDown}
-          onPointerMove={onPointerMove}
-          onPointerUp={onPointerUp}
-          onPointerCancel={() => {
-            drag.current = null;
-            setDragging(false);
-          }}
-          onDragStart={(event) => event.preventDefault()}
-          className={`ed-mat relative rounded-[24px] border border-white/10 py-8 lg:overflow-hidden lg:py-0 ${desktop ? `${cursor} touch-none select-none` : ""} ${focusRing}`}
+          ref={stage}
+          className="relative mx-auto transition-opacity duration-500 w-full max-w-[880px] lg:absolute lg:left-0 lg:top-0 lg:mx-0 lg:w-[1200px] lg:max-w-none lg:origin-top-left lg:opacity-0"
         >
-          <div className="ed-in lg:absolute lg:inset-x-0" style={{ top: MARGIN }}>
-            <div
-              ref={paper}
-              className={`mx-auto w-[min(880px,calc(100%-2rem))] origin-top-left lg:w-[min(880px,calc(100%-4rem))] ${smooth ? "transition-transform duration-300 ease-out" : ""}`}
-              style={desktop ? { transform: `translate(${view.x}px, ${view.y}px) scale(${view.s})` } : undefined}
-            >
-              <ArticleClipping article={article} number={number} />
-            </div>
-          </div>
-
-          {desktop && (
-            <p className={`${monoFont} pointer-events-none absolute bottom-3 left-3 flex items-center gap-2 rounded-full bg-[#0D131C]/80 px-3 py-1.5 text-[10px] uppercase tracking-[0.14em] text-white/60 backdrop-blur`}>
-              <Search className="size-3" aria-hidden="true" />
-              Click to zoom · Shift-click out · Drag or scroll to move
-            </p>
-          )}
+          {page}
         </div>
 
-        {/* More clippings */}
-        {others.length > 0 && (
-          <aside aria-labelledby="more-clippings" className="flex min-h-0 flex-col">
-            <h2 id="more-clippings" className={`${monoFont} border-b border-white/10 pb-2 text-[11px] uppercase tracking-[0.2em] text-white/80`}>
-              More clippings
-            </h2>
-            <ul className="mt-5 grid gap-6 sm:grid-cols-3 lg:grid-cols-1 lg:gap-7">
-              {others.map(({ article: other, number: n }, i) => (
-                <li key={other.slug}>
-                  <MiniClipping article={other} number={n} tilt={i % 2 ? 2.5 : -2} />
-                </li>
-              ))}
-            </ul>
-          </aside>
+        {desktop && (
+          <>
+            {/* The magnifying glass */}
+            <div
+              ref={lens}
+              aria-hidden="true"
+              className="pointer-events-none absolute left-0 top-0 z-10 opacity-0 transition-opacity duration-150"
+              style={{ width: LENS, height: LENS }}
+            >
+              <div className="absolute left-[85%] top-[85%] h-24 w-5 origin-top -translate-x-1/2 -rotate-45 rounded-full bg-[linear-gradient(90deg,#2a1520,#7a3556_45%,#2a1520)] shadow-[0_10px_20px_rgba(0,0,0,0.55)]" />
+              <div className="absolute inset-0 overflow-hidden rounded-full bg-[#0A0F17] shadow-[0_0_0_3px_#F3A0C4,0_0_0_8px_rgba(24,14,22,0.9),0_0_34px_10px_rgba(237,36,122,0.35),0_20px_40px_rgba(0,0,0,0.6)]">
+                <div ref={lensPage} inert className="absolute left-0 top-0 w-[1200px] origin-top-left">
+                  {copy}
+                </div>
+                {/* Glare on the glass */}
+                <div className="absolute inset-0 rounded-full bg-[radial-gradient(circle_at_30%_22%,rgba(255,255,255,0.3),transparent_32%)] shadow-[inset_0_0_24px_rgba(0,0,0,0.35)]" />
+              </div>
+            </div>
+
+            <p
+              className={`${monoFont} pointer-events-none absolute bottom-3 left-3 flex items-center gap-2 rounded-full bg-[#0D131C]/80 px-3 py-1.5 text-[10px] uppercase tracking-[0.14em] text-white/60 backdrop-blur`}
+            >
+              <Search className="size-3" aria-hidden="true" />
+              {on ? "Move over the page to read · Scroll to change power" : "Magnifier off"}
+            </p>
+          </>
         )}
       </div>
     </div>
   );
 }
 
-function ToolButton({ label, onClick, children }: { label: string; onClick: () => void; children: ReactNode }) {
+function ToolButton({ label, onClick, disabled, children }: { label: string; onClick: () => void; disabled?: boolean; children: ReactNode }) {
   return (
     <button
       type="button"
       aria-label={label}
       title={label}
       onClick={onClick}
-      className={`grid size-8 place-items-center rounded-full text-white/85 transition-colors hover:bg-white/10 hover:text-white ${focusRing}`}
+      disabled={disabled}
+      className={`grid size-8 place-items-center rounded-full text-white/85 transition-colors hover:bg-white/10 hover:text-white disabled:opacity-35 disabled:hover:bg-transparent ${focusRing}`}
     >
       {children}
     </button>
-  );
-}
-
-/** A small clipping linking to another story. */
-function MiniClipping({ article, number, tilt }: { article: Article; number: number; tilt: number }) {
-  const rand = seeded(article.slug);
-  return (
-    <Link
-      href={`/editorial/${article.slug}`}
-      prefetch
-      className={`group block rounded ${focusRing}`}
-      style={{ transform: `rotate(${tilt + (rand() - 0.5)}deg)` }}
-    >
-      <div className="relative transition-transform duration-300 [filter:drop-shadow(0_10px_12px_rgba(0,0,0,0.55))] group-hover:-translate-y-1 group-hover:rotate-[-1deg]">
-        <div
-          className="relative bg-[radial-gradient(ellipse_at_30%_20%,#f3ead6,#e3d4b5)] px-4 pb-4 pt-3 text-[#1f1b16]"
-          style={{ clipPath: tornEdge(`${article.slug}-mini`) }}
-        >
-          <div aria-hidden="true" className="pointer-events-none absolute inset-0 opacity-60 mix-blend-multiply" style={{ backgroundImage: PAPER_GRAIN }} />
-          <p className="relative text-center font-[family-name:var(--font-editorial-blackletter)] text-lg leading-none">The Chronicle</p>
-          <p className={`${monoFont} relative mt-1 flex justify-between border-y border-[#1f1b16]/60 py-0.5 text-[8px] uppercase tracking-[0.1em]`}>
-            <span>No. {pad2(number)}</span>
-            <span>{formatDate(article.publishDate)}</span>
-          </p>
-          <p className={`${monoFont} relative mt-2 text-[8px] font-semibold uppercase tracking-[0.18em] text-[#8E3F5E]`}>{article.category}</p>
-          <p className={`${displayFont} relative mt-0.5 text-[16px] font-bold leading-[1.05]`}>{article.title}</p>
-        </div>
-        {/* Tape */}
-        <div aria-hidden="true" className="absolute -top-2 left-1/2 h-4 w-14 -translate-x-1/2 -rotate-3 bg-[#f6f0de]/55 shadow-sm" />
-      </div>
-    </Link>
   );
 }

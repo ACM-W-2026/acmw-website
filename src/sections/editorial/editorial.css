@@ -60,29 +60,6 @@
   background: linear-gradient(90deg, rgba(13, 19, 28, 0.22), rgba(13, 19, 28, 0.04) 6%, transparent 12%);
 }
 
-/* ---------- Card -> article cover morph (React <ViewTransition>) ---------- */
-::view-transition {
-  pointer-events: none;
-}
-::view-transition-group(.ed-morph) {
-  animation-duration: 0.75s;
-  animation-timing-function: cubic-bezier(0.7, 0, 0.2, 1);
-  z-index: 60;
-}
-/* Keep the photo filling its box while the box changes shape */
-::view-transition-old(.ed-morph),
-::view-transition-new(.ed-morph) {
-  height: 100%;
-  width: 100%;
-  object-fit: cover;
-}
-@media (prefers-reduced-motion: reduce) {
-  ::view-transition-group(.ed-morph),
-  ::view-transition-old(.ed-morph),
-  ::view-transition-new(.ed-morph) {
-    animation-duration: 0s !important;
-  }
-}
 /* ---------- Gazette sphere: twinkling sparkles ---------- */
 @keyframes ed-twinkle {
   0%,
@@ -103,33 +80,4 @@
   .ed-twinkle {
     animation: ed-twinkle 4s ease-in-out infinite;
   }
-}
-
-/* ---------- Article reader: cutting mat and magnifying-glass cursors ---------- */
-.ed-mat {
-  background-color: #111823;
-  background-image:
-    radial-gradient(ellipse at 50% 30%, rgba(237, 36, 122, 0.08), transparent 60%),
-    linear-gradient(rgba(243, 160, 196, 0.07) 1px, transparent 1px),
-    linear-gradient(90deg, rgba(243, 160, 196, 0.07) 1px, transparent 1px),
-    linear-gradient(rgba(21, 149, 208, 0.04) 1px, transparent 1px),
-    linear-gradient(90deg, rgba(21, 149, 208, 0.04) 1px, transparent 1px);
-  background-size:
-    100% 100%,
-    80px 80px,
-    80px 80px,
-    16px 16px,
-    16px 16px;
-}
-.ed-loupe-in {
-  cursor:
-    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='34' height='34' viewBox='0 0 34 34'%3E%3Ccircle cx='13' cy='13' r='10' fill='rgba(255,255,255,0.35)' stroke='%230D131C' stroke-width='4'/%3E%3Ccircle cx='13' cy='13' r='10' fill='none' stroke='%23fff' stroke-width='2'/%3E%3Cpath d='M21 21l9 9' stroke='%230D131C' stroke-width='6' stroke-linecap='round'/%3E%3Cpath d='M21 21l9 9' stroke='%23ED247A' stroke-width='3.5' stroke-linecap='round'/%3E%3Cpath d='M8.5 13h9M13 8.5v9' stroke='%230D131C' stroke-width='2.5' stroke-linecap='round'/%3E%3C/svg%3E")
-      13 13,
-    zoom-in;
-}
-.ed-loupe-out {
-  cursor:
-    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='34' height='34' viewBox='0 0 34 34'%3E%3Ccircle cx='13' cy='13' r='10' fill='rgba(255,255,255,0.35)' stroke='%230D131C' stroke-width='4'/%3E%3Ccircle cx='13' cy='13' r='10' fill='none' stroke='%23fff' stroke-width='2'/%3E%3Cpath d='M21 21l9 9' stroke='%230D131C' stroke-width='6' stroke-linecap='round'/%3E%3Cpath d='M21 21l9 9' stroke='%23ED247A' stroke-width='3.5' stroke-linecap='round'/%3E%3Cpath d='M8.5 13h9' stroke='%230D131C' stroke-width='2.5' stroke-linecap='round'/%3E%3C/svg%3E")
-      13 13,
-    zoom-out;
 }

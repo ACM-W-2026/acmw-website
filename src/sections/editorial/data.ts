@@ -1,9 +1,10 @@
 // Editorial & Gazette content.
 //
-// - Articles are draft pieces written for the site preview (isSample: true,
-//   so the article page labels them). The chapter can edit and keep them,
-//   or replace them with members' own writing. They avoid claiming any
-//   chapter event that did not happen; history pieces stick to known facts.
+// - Articles are draft pieces about ACM-W and women in computing and STEM,
+//   written for the site preview (isSample: true, so the clipping is stamped
+//   "Draft"). The chapter can edit and keep them, or replace them with
+//   members' own writing. They stick to well-documented facts and claim no
+//   chapter events.
 // - Gazette issues are the five real, published chapter newsletters
 //   (same records and PDFs as the chapter archive in feature/website-transfer).
 //
@@ -23,29 +24,28 @@ const unsplash = (file: string, alt: string, photographer: string): CoverImage =
 const DESK = unsplash("inline-desk", "Magazines, notebooks and pencils spread across a desk", "Aleks Dorohovich");
 const PAGES = unsplash("inline-pages", "A wall covered in open book pages", "Patrick Tomasso");
 const NOTEBOOK = unsplash("inline-notebook", "A laptop beside an open notebook on a wooden table", "Galymzhan Abdugalimov");
-const CAFE = unsplash("inline-cafe", "A coffee cup on a long wooden table in a quiet cafe", "Luke Chesser");
-const LAPTOP = unsplash("first-hackathon-guide", "A student typing on a laptop at a wooden table", "Alejandro Escamilla");
 
 const AUTHOR = "SSN ACM-W Editorial Desk";
 
 const articles: Article[] = [
   {
-    title: "The Gazette is now a book you can flip through",
-    standfirst: "Every edition of our monthly newsletter, on one page, with pages that turn.",
-    slug: "gazette-goes-digital",
-    cover: { ...DESK, position: "50% 40%" },
+    title: "ACM-W: a worldwide network for women in computing",
+    standfirst: "What ACM's Council on Women in Computing does, and where a student chapter like ours fits in.",
+    slug: "what-is-acm-w",
+    cover: { ...NOTEBOOK, position: "50% 45%" },
     author: AUTHOR,
     category: "Chapter News",
     publishDate: "2026-12-01",
     body: [
-      "Since its first issue in September 2025, the Gazette has been the chapter's monthly round-up of opportunities: internships, research fellowships, scholarships and contests, gathered in one place so that nobody misses a deadline.",
-      "Until now each edition lived as a PDF. From this month, every issue sits on the Editorial & Gazette page of our website, where the editions are arranged on a sphere you can turn. Pick an edition, open it, and its pages turn like a real book: drag a corner, click a page or use the arrow keys.",
-      { type: "quote", text: "One page, every edition, and nothing to download unless you want to.", attribution: "The Editorial Desk" },
-      "The five editions so far cover a lot of ground, from ISRO's Student Project Trainee Scheme and the IIT Madras Summer Fellowship Programme to the CERN Summer Student Programme and Mitacs Globalink in Canada.",
-      "Each issue is still available as a PDF too, one click from the reader, for anyone who prefers to save or print it.",
-      "Have an opportunity the next issue should carry? Tell the editorial team. The Gazette is written for the chapter, and the best tips usually come from members.",
+      "ACM, the Association for Computing Machinery, has brought together computing students, educators and professionals since 1947. ACM-W is its Council on Women in Computing: the part of ACM that supports, celebrates and advocates for women in the field.",
+      "Its work reaches from classrooms to research labs. ACM-W helps students attend research conferences, recognises the achievements of women in computing, and supports regional Celebrations of Women in Computing, where students meet, present their work and find mentors.",
+      { type: "quote", text: "A chapter is only as strong as the people who show up, so come to one event and bring a friend.", attribution: "The Editorial Desk" },
+      "Much of this happens through student chapters, run by students at universities around the world. Each chapter shapes its own programme: talks, workshops, coding contests, mentoring and outreach to school students.",
+      { type: "image", image: DESK, caption: "Every chapter starts with a few people and a plan.", size: "wide" },
+      "In India, ACM-W India brings chapters together through national initiatives such as the Lady Ada programming contest, which featured in our September 2025 Gazette.",
+      "SSN ACM-W is one of these student chapters. The Gazette is our monthly round-up of internships, fellowships and scholarships, and these features are where we tell the stories of the women who shaped computing. Everyone is welcome: the best way to join in is simply to turn up.",
     ],
-    tags: ["gazette", "chapter"],
+    tags: ["acm-w", "community"],
     isSample: true,
   },
   {
@@ -73,26 +73,27 @@ const articles: Article[] = [
     isSample: true,
   },
   {
-    title: "Five things to know before your first hackathon",
-    standfirst: "You don't need to be an expert. You need a small idea, a team and some sleep.",
-    slug: "first-hackathon",
-    cover: LAPTOP,
+    title: "Kalpana Chawla: from Karnal to the stars",
+    standfirst: "An aerospace engineer who modelled airflow on computers, then flew on the Space Shuttle.",
+    slug: "kalpana-chawla",
+    cover: {
+      src: "/assets/editorial/samples/kalpana-chawla.webp",
+      alt: "Portrait of astronaut Kalpana Chawla in an orange launch suit, in front of a flag",
+      credit: "Photo: NASA / public domain, via Wikimedia Commons",
+      position: "55% 22%",
+    },
     author: AUTHOR,
-    category: "Blog",
+    category: "Editorial",
     publishDate: "2026-11-14",
     body: [
-      "Hackathons can look intimidating from the outside: a room full of laptops, people who seem to know exactly what they are doing, and a clock counting down. The truth is that most teams are figuring it out as they go. Here are five things that make a first hackathon much easier.",
-      "1. Pick a small problem. The best projects solve one thing well. A working demo of a simple idea beats an ambitious plan that never runs.",
-      "2. Decide roles early. Agree who handles the interface, the logic and the presentation in the first hour, and check in with each other every few hours.",
-      { type: "image", image: NOTEBOOK, caption: "Sketch the idea on paper before anyone writes code.", size: "wide" },
-      "3. Make it run early, then make it better. Get something on screen within the first few hours, save your work often and keep a version that works.",
-      { type: "quote", text: "A working demo of a simple idea beats an ambitious plan that never runs.", attribution: "Hackathon rule of thumb" },
-      "4. Rest. Tired people write bugs. A short sleep or a proper meal usually saves more time than it costs.",
-      "5. Practise the demo. Judges see many projects in a short time. Show the problem, show your solution working, and keep it under three minutes.",
-      { type: "image", image: CAFE, caption: "Breaks count as work too.", size: "full" },
-      "And whether or not you win, you leave with new skills, new friends and a project to talk about. That is a good weekend.",
+      "Kalpana Chawla grew up in Karnal, Haryana, fascinated by aeroplanes. She studied aeronautical engineering at Punjab Engineering College in Chandigarh, graduating in 1982, when very few women chose the subject.",
+      "She went on to a master's degree at the University of Texas at Arlington and a PhD in aerospace engineering at the University of Colorado Boulder in 1988. At NASA's Ames Research Center she worked on computational fluid dynamics: using computers to simulate how air flows around aircraft.",
+      { type: "quote", text: "The path from dreams to success does exist. May you have the vision to find it, the courage to get on to it, and the perseverance to follow it.", attribution: "Attributed to Kalpana Chawla" },
+      "NASA selected her as an astronaut in 1994. In November 1997 she flew on Space Shuttle Columbia as a mission specialist and robotic arm operator on STS-87, becoming the first woman of Indian origin in space.",
+      "Her second mission, STS-107, launched in January 2003 and carried out dozens of experiments. On 1 February 2003, Columbia broke apart as it returned to Earth, and all seven crew members were lost.",
+      "She spent about 30 days in space across her two flights. India named its first dedicated weather satellite Kalpana-1 in her honour, and students across the country still grow up hearing her story.",
     ],
-    tags: ["hackathons", "tips"],
+    tags: ["space", "women-in-stem"],
     isSample: true,
   },
   {
@@ -121,7 +122,6 @@ const articles: Article[] = [
     isSample: true,
   },
 ];
-
 
 // Page images were rendered from each issue's PDF (page 1 doubles as the cover).
 const gazettePages = (issue: string, count: number) =>

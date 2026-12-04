@@ -104,8 +104,6 @@ describe("Gated Asset Exclusion & Next.js Build-Artifact Protection", () => {
     "assets/editorial/gazette/2025-12/page-06.webp":
       "d77bc6142f9e02b6a45460f7e0cd3d549a468d546df8be9d135d64bebaa3d064",
     // Editorial: article photos (Unsplash License or public domain; credits in src/sections/editorial/data.ts)
-    "assets/editorial/samples/inline-cafe.webp":
-      "a5f58ec0b4cb92b8409d87bf9999017af5cd3187a6efd0655dd8070fe8be002c",
     "assets/editorial/samples/inline-desk.webp":
       "41b698f2aeb80cca4bdf7d308e98f48c555965f95fdecfa0704ec71ff3fa2e73",
     "assets/editorial/samples/inline-notebook.webp":
@@ -114,10 +112,10 @@ describe("Gated Asset Exclusion & Next.js Build-Artifact Protection", () => {
       "c73ec4d69606384e033337a832da502a9ce5a773f0eedabe223351d2eaaeef81",
     "assets/editorial/samples/ada-lovelace.webp":
       "1549894887b4399365345a7391f8e02390d18ff3d61eedd200b02032845619f9",
+    "assets/editorial/samples/kalpana-chawla.webp":
+      "a31f1090b9933798ee62bc198bb083555e165136265a21775c0f7df53d111f4e",
     "assets/editorial/samples/grace-hopper.webp":
       "1b4f2eeb466ac2a7ffd93f1cc0b3edfb369da457fdeac9a0418de7831b3943c0",
-    "assets/editorial/samples/first-hackathon-guide.webp":
-      "423b52482ad82ee37f2bb602833d8a5f26f6dfa43ddd41af624a52604901b1f7",
     "assets/pioneers/ada-lovelace.jpg":
       "29fc073ce78ba2e0697d18c65a33117ec682ce62d2ce3cf75385e9768dbcf2e6",
     "assets/pioneers/cutout/ada-lovelace-cutout.webp":
