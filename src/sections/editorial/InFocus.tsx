@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useState, type MouseEvent } from "react";
-import { ArrowUpRight, CalendarDays, Scissors, Search } from "lucide-react";
+import { ArrowUpRight, CalendarDays, Scissors } from "lucide-react";
 import type { Article } from "./types";
 import { formatDate } from "./format";
 import { ArticleCover } from "./Covers";
@@ -17,7 +17,7 @@ import { CATEGORY_COLOURS, displayFont, focusRing, monoFont } from "./styles";
  * clipping. On large screens the story opens over this page: the clipping
  * grows out of its card (ClippingModal). On phones, or when opened in a new
  * tab, the link goes to the article page.
- * On shorter screens the extras (featured photo, summary, hint) step aside so
+ * On shorter screens the extras (featured photo, summary) step aside so
  * every story still fits without scrolling.
  */
 export function InFocus({ articles }: { articles: Article[] }) {
@@ -139,11 +139,6 @@ export function InFocus({ articles }: { articles: Article[] }) {
           </li>
         ))}
       </ol>
-
-      <p className={`${monoFont} mt-3 flex items-center gap-2 text-[10px] uppercase tracking-[0.16em] text-white/40 [@media(max-height:820px)]:hidden`}>
-        <Search className="size-3" aria-hidden="true" />
-        Opens as a clipping you can zoom
-      </p>
 
       {open && <ClippingModal key={open.article.slug} article={open.article} number={open.number} card={open.card} onClosed={() => setOpen(null)} />}
     </section>
