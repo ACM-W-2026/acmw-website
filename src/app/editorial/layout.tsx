@@ -1,4 +1,4 @@
-import { Cormorant_Garamond, DM_Sans, JetBrains_Mono } from "next/font/google";
+import { Cormorant_Garamond, DM_Sans, JetBrains_Mono, UnifrakturMaguntia } from "next/font/google";
 import "@/sections/editorial/editorial.css";
 
 // Fonts from the handbook's typography direction (p. 7), scoped to the
@@ -21,9 +21,16 @@ const mono = JetBrains_Mono({
   variable: "--font-editorial-mono",
 });
 
+// Blackletter, only for the newspaper-clipping mastheads.
+const blackletter = UnifrakturMaguntia({
+  subsets: ["latin"],
+  weight: "400",
+  variable: "--font-editorial-blackletter",
+});
+
 export default function EditorialLayout({ children }: { children: React.ReactNode }) {
   return (
-    <div className={`${display.variable} ${body.variable} ${mono.variable} font-[family-name:var(--font-editorial-body)] [font-variant-numeric:lining-nums]`}>
+    <div className={`${display.variable} ${body.variable} ${mono.variable} ${blackletter.variable} font-[family-name:var(--font-editorial-body)] [font-variant-numeric:lining-nums]`}>
       {children}
     </div>
   );

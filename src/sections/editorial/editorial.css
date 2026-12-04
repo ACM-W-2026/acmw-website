@@ -287,3 +287,25 @@
     animation: ed-scroll-cue 1.8s cubic-bezier(0.6, 0, 0.3, 1) infinite;
   }
 }
+
+/* ---------- Gazette sphere: twinkling sparkles ---------- */
+@keyframes ed-twinkle {
+  0%,
+  100% {
+    opacity: 0.15;
+    transform: scale(0.6);
+  }
+  50% {
+    opacity: 0.9;
+    transform: scale(1);
+  }
+}
+.ed-twinkle {
+  opacity: 0.4;
+  box-shadow: 0 0 6px rgba(243, 160, 196, 0.9);
+}
+@media (prefers-reduced-motion: no-preference) {
+  .ed-twinkle {
+    animation: ed-twinkle 4s ease-in-out infinite;
+  }
+}

@@ -1,127 +1,103 @@
-import type { ReactNode } from "react";
 import type { Article, GazetteIssue } from "./types";
-import { ArticleBrowser } from "./ArticleBrowser";
-import { StoryHero } from "./StoryHero";
 import { GazetteArchive } from "./GazetteArchive";
+import { ClippingPile } from "./ClippingPile";
 import { formatMonthYear } from "./format";
-import { pad2 } from "./art";
-import { CATEGORY_COLOURS, displayFont, monoFont } from "./styles";
+import { displayFont, monoFont } from "./styles";
 
 interface EditorialSectionProps {
   articles: Article[];
   gazetteIssues: GazetteIssue[];
 }
 
-function SectionHeading({ id, kicker, title, children }: { id: string; kicker: string; title: string; children?: ReactNode }) {
-  return (
-    <div className="mb-10 border-t border-white/15 pt-5">
-      <div className="flex flex-wrap items-end justify-between gap-4">
-        <div>
-          <p className={`${monoFont} text-[11px] uppercase tracking-[0.18em] text-[#C96C8E]`}>{kicker}</p>
-          <h2 id={id} className={`${displayFont} mt-2 text-5xl font-semibold leading-none text-white sm:text-6xl`}>
-            {title}
-          </h2>
-        </div>
-        {children}
-      </div>
-    </div>
-  );
-}
-
-/** Newspaper-style strip: edition line, intro, numbers and a headline ticker. */
-function Masthead({ articles, gazetteIssues }: EditorialSectionProps) {
+/*
+ * Root of the Editorial & Gazette page, rendered inside the shared
+ * FacetPageShell. On large screens everything fits on one screen without
+ * scrolling: a newspaper masthead, a ticker of what the latest issues carry,
+ * the Gazette sphere at the centre and the articles as newspaper clippings
+ * in the sidebar. Smaller screens stack the same parts.
+ */
+export function EditorialSection({ articles, gazetteIssues }: EditorialSectionProps) {
   const latest = gazetteIssues[0];
-  const desks = new Set(articles.map((a) => a.category)).size;
-  const stats = [
-    { value: pad2(articles.length), label: "Stories" },
-    { value: pad2(gazetteIssues.length), label: "Gazette issues" },
-    { value: pad2(desks), label: "Desks" },
-  ];
+  // Real headlines: the opportunities carried by the three latest issues.
+  const headlines = gazetteIssues.slice(0, 3).flatMap((issue) => issue.highlights);
 
   return (
-    <div className="ed-in">
-      <div className={`${monoFont} flex flex-wrap items-center justify-between gap-x-6 gap-y-1 border-y-[3px] border-double border-white/20 py-2.5 text-[11px] uppercase tracking-[0.18em] text-[#F5F8FA]/55`}>
-        <span>The Editorial Desk</span>
-        <span className="hidden sm:inline">SSN ACM-W · Chennai</span>
-        {latest && (
-          <span>
-            {latest.volume} · {formatMonthYear(latest.month, latest.year)}
+    <div className="relative isolate flex flex-col gap-4 pb-8 lg:-mt-6 lg:h-[calc(100svh-5.5rem-1px)] lg:min-h-[560px] lg:[@media(max-height:820px)]:gap-3 lg:pb-4 lg:max-[1399px]:h-[calc(100svh-9.1rem)]">
+      {/* Atmosphere: soft pink and blue light */}
+      <div aria-hidden="true" className="pointer-events-none absolute inset-0 -z-10">
+        <div className="absolute left-[8%] top-[30%] size-[520px] rounded-full bg-[#ED247A]/[0.10] blur-[120px]" />
+        <div className="absolute -left-[10%] -top-[10%] size-[420px] rounded-full bg-[#1595D0]/[0.10] blur-[120px]" />
+      </div>
+
+      {/* Masthead */}
+      <header className="ed-in shrink-0">
+        <div className={`${monoFont} flex flex-wrap items-center justify-between gap-x-6 gap-y-1 border-y-[3px] border-double border-white/20 py-2 text-[10px] uppercase tracking-[0.18em] text-[#F5F8FA]/55`}>
+          <span>The Editorial Desk</span>
+          <span className="hidden sm:inline">SSN ACM-W · Chennai</span>
+          {latest && (
+            <span>
+              {latest.volume} · {formatMonthYear(latest.month, latest.year)}
+            </span>
+          )}
+        </div>
+        <div className="flex items-center justify-center gap-5 pt-4 sm:gap-8 [@media(max-height:820px)]:pt-2">
+          <span aria-hidden="true" className="hidden h-px max-w-[260px] flex-1 bg-gradient-to-r from-transparent to-[#ED247A]/60 sm:block" />
+          <div className="text-center">
+            <p className={`${monoFont} text-[10px] uppercase tracking-[0.3em] text-[#ED247A] [@media(max-height:820px)]:hidden`}>Editorial &amp; Gazette</p>
+            <h1 className={`${displayFont} mt-1 text-6xl font-semibold italic leading-none text-[#F6E7EE] drop-shadow-[0_0_30px_rgba(237,36,122,0.35)] lg:text-7xl [@media(max-height:820px)]:text-5xl`}>
+              The Gazette
+            </h1>
+            <p className={`${monoFont} mt-2 text-[10px] uppercase tracking-[0.4em] text-[#F5F8FA]/50`}>The SSN ACM-W digital newsletter</p>
+          </div>
+          <span aria-hidden="true" className="hidden h-px max-w-[260px] flex-1 bg-gradient-to-l from-transparent to-[#1595D0]/60 sm:block" />
+        </div>
+      </header>
+
+      {/* Ticker (decorative: each issue's highlights are listed beside the sphere) */}
+      {headlines.length > 0 && (
+        <div aria-hidden="true" className="ed-ticker flex shrink-0 items-center overflow-hidden rounded-full border border-white/10 bg-white/[0.03]">
+          <span className={`${monoFont} z-10 shrink-0 rounded-full bg-[linear-gradient(90deg,#8E3F5E,#ED247A)] px-4 py-2 text-[10px] font-semibold uppercase tracking-[0.18em] text-white`}>
+            In the Gazette
           </span>
-        )}
-      </div>
-
-      <div className="grid gap-10 py-10 lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)] lg:items-end">
-        <p className={`${displayFont} max-w-2xl text-3xl leading-[1.2] text-[#F5F8FA]/90 sm:text-[2.4rem]`}>
-          Ideas, stories and perspectives from our community: <em className="text-[#C96C8E]">blogs</em>,{" "}
-          <em className="text-[#C96C8E]">editorials</em> and chapter news, plus every issue of the monthly Gazette.
-        </p>
-        <dl className="grid grid-cols-3 divide-x divide-white/10 border-l border-white/10 lg:border-l-0">
-          {stats.map((stat) => (
-            <div key={stat.label} className="px-5">
-              <dt className={`${monoFont} text-[10px] uppercase tracking-[0.16em] text-[#F5F8FA]/45`}>{stat.label}</dt>
-              <dd className={`${displayFont} mt-1 text-5xl font-semibold leading-none text-white`}>{stat.value}</dd>
-            </div>
-          ))}
-        </dl>
-      </div>
-
-      {/* Headline ticker (decorative: every headline is also listed below) */}
-      {articles.length > 0 && (
-        <div aria-hidden="true" className="ed-ticker relative overflow-hidden border-y border-white/10 py-3">
-          <div className="pointer-events-none absolute inset-y-0 left-0 z-10 w-16 bg-gradient-to-r from-[#0D131C] to-transparent" />
-          <div className="pointer-events-none absolute inset-y-0 right-0 z-10 w-16 bg-gradient-to-l from-[#0D131C] to-transparent" />
-          <div className="ed-ticker-track">
-            {[0, 1].map((copy) => (
-              <div key={copy} className="flex shrink-0 items-center">
-                {articles.map((article) => (
-                  <span key={article.slug} className="flex items-center whitespace-nowrap">
-                    <span className={`${monoFont} mx-6 text-[10px] uppercase tracking-[0.18em]`} style={{ color: CATEGORY_COLOURS[article.category] }}>
-                      {article.category}
+          <div className="relative min-w-0 flex-1 overflow-hidden">
+            <div className="pointer-events-none absolute inset-y-0 right-0 z-10 w-16 bg-gradient-to-l from-[#0D131C] to-transparent" />
+            <div className="ed-ticker-track">
+              {[0, 1].map((copy) => (
+                <div key={copy} className="flex shrink-0 items-center">
+                  {headlines.map((headline) => (
+                    <span key={headline} className="flex items-center whitespace-nowrap px-5 text-[13px] text-[#F5F8FA]/75">
+                      <span className="mr-3 text-[8px] text-[#ED247A]">◆</span>
+                      {headline}
                     </span>
-                    <span className={`${displayFont} text-xl text-[#F5F8FA]/80`}>{article.title}</span>
-                    <span className="ml-6 text-[#C96C8E]">✦</span>
-                  </span>
-                ))}
-              </div>
-            ))}
+                  ))}
+                </div>
+              ))}
+            </div>
           </div>
         </div>
       )}
-    </div>
-  );
-}
 
-// Root component of the Editorial & Gazette section, rendered inside the
-// shared FacetPageShell. It receives its data as props so it can also be
-// shown inside an expanded mosaic region later.
-export function EditorialSection({ articles, gazetteIssues }: EditorialSectionProps) {
-  const hasSamples = articles.some((article) => article.isSample);
-
-  return (
-    <div className="pb-8">
-      {/* The badge and page title come from the shared FacetPageShell header. */}
-      <Masthead articles={articles} gazetteIssues={gazetteIssues} />
-
-      <section aria-labelledby="articles-heading" className="mt-20">
-        <SectionHeading id="articles-heading" kicker="Latest writing" title="Stories" />
-        {hasSamples && (
-          <p className="mb-8 flex items-start gap-3 text-sm text-[#F5F8FA]/65">
-            <span aria-hidden="true" className="mt-1.5 size-1.5 shrink-0 rounded-full bg-[#278F9B]" />
-            These articles are placeholders to preview the layout. Real articles will replace them.
-          </p>
-        )}
-        <StoryHero stories={articles.slice(0, 3)} />
-        <div className="mt-24">
-          <ArticleBrowser articles={articles} />
-        </div>
-      </section>
-
-      <section aria-labelledby="gazette-heading" className="mt-32">
-        <SectionHeading id="gazette-heading" kicker="Monthly newsletter" title="The Gazette">
-          <p className={`${monoFont} text-xs text-[#F5F8FA]/55`}>{gazetteIssues.length} editions published</p>
-        </SectionHeading>
-        <GazetteArchive issues={gazetteIssues} />
-      </section>
+      <GazetteArchive
+        issues={gazetteIssues}
+        aside={
+          articles.length > 0 && (
+            <section aria-labelledby="clippings-heading" className="flex h-full min-h-0 flex-col">
+              <div className="flex items-baseline justify-between gap-3 border-b border-white/10 pb-2">
+                <h2 id="clippings-heading" className={`${monoFont} text-[11px] uppercase tracking-[0.2em] text-white/80`}>
+                  The clippings desk
+                </h2>
+                <span className={`${monoFont} text-[10px] uppercase tracking-[0.16em] text-[#ED247A]`}>Stories</span>
+              </div>
+              <p className={`${displayFont} mt-2 text-[15px] italic leading-snug text-white/55 [@media(max-height:820px)]:hidden`}>
+                Features and notes on women in computing, cut from our pages.
+              </p>
+              <div className="mt-3 flex min-h-0 flex-1 flex-col">
+                <ClippingPile articles={articles} />
+              </div>
+            </section>
+          )
+        }
+      />
     </div>
   );
 }

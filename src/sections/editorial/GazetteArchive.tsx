@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useState, type ReactNode } from "react";
 import { ArrowUpRight, BookOpen } from "lucide-react";
 import type { GazetteIssue } from "./types";
 import { formatMonthYear } from "./format";
@@ -9,9 +9,12 @@ import { GazetteBook } from "./GazetteBook";
 import { pad2 } from "./art";
 import { displayFont, focusRing, monoFont } from "./styles";
 
-// The Gazette: every issue on a 3D sphere. The issue facing you is described
-// alongside; opening it shows the issue as a book you can page through.
-export function GazetteArchive({ issues }: { issues: GazetteIssue[] }) {
+/*
+ * The Gazette on one screen: the sphere of issues in the middle of the stage,
+ * the selected issue described beside it, a sidebar (passed in as `aside`)
+ * and every edition along the bottom. Opening an issue shows it as a book.
+ */
+export function GazetteArchive({ issues, aside }: { issues: GazetteIssue[]; aside?: ReactNode }) {
   const [active, setActive] = useState(0);
   const [reading, setReading] = useState<number | null>(null);
 
@@ -21,44 +24,53 @@ export function GazetteArchive({ issues }: { issues: GazetteIssue[] }) {
   const issue = issues[active];
 
   return (
-    <div className="relative grid items-center gap-12 overflow-hidden rounded-[32px] border border-white/10 bg-[radial-gradient(ellipse_at_20%_30%,rgba(201,108,142,0.16),transparent_55%),#0F1520] p-6 sm:p-10 lg:grid-cols-[minmax(0,1.05fr)_minmax(0,1fr)] lg:gap-16 lg:p-14">
-      <GazetteSphere issues={issues} active={active} onActiveChange={setActive} onOpen={setReading} />
+    <div className="grid min-h-0 flex-1 gap-x-10 gap-y-8 lg:grid-cols-[minmax(0,1.15fr)_minmax(0,0.95fr)_minmax(250px,290px)] 2xl:grid-cols-[minmax(0,1.15fr)_minmax(0,0.95fr)_minmax(300px,350px)] lg:grid-rows-[minmax(0,1fr)_auto] lg:gap-y-3">
+      {/* The sphere, as large as the space allows */}
+      <div className="flex min-h-0 items-center justify-center lg:[container-type:size]">
+        <GazetteSphere
+          issues={issues}
+          active={active}
+          onActiveChange={setActive}
+          onOpen={setReading}
+          className="w-full max-w-[520px] lg:w-[min(100cqw,calc(100cqh-3.5rem))] lg:max-w-none"
+        />
+      </div>
 
-      <div>
-        {/* Re-keyed so the details rise in for each issue */}
+      {/* The issue facing you. Re-keyed so the details rise in for each issue. */}
+      <div className="flex min-h-0 flex-col justify-center">
         <div key={issue.pdfUrl} className="ed-in">
           <p className={`${monoFont} flex flex-wrap items-center gap-x-2 text-[11px] uppercase tracking-[0.16em]`}>
-            <span className="text-[#C96C8E]">{active === 0 ? "Latest issue" : `Issue ${pad2(issues.length - active)}`}</span>
+            <span className="text-[#ED247A]">{active === 0 ? "Latest issue" : `Issue ${pad2(issues.length - active)}`}</span>
             <span aria-hidden="true" className="text-[#F5F8FA]/30">/</span>
             <span className="text-[#F5F8FA]/60">
               {issue.volume} · {formatMonthYear(issue.month, issue.year)}
             </span>
           </p>
-          <h3 className={`${displayFont} mt-4 text-4xl font-semibold leading-[1.05] text-white sm:text-5xl`}>{issue.issueTitle}</h3>
-          <p className="mt-4 text-lg leading-relaxed text-[#F5F8FA]/70">{issue.summary}</p>
+          <h2 className={`${displayFont} mt-3 text-4xl font-semibold leading-[1.05] text-white xl:text-5xl [@media(max-height:820px)]:text-3xl`}>{issue.issueTitle}</h2>
+          <p className="mt-3 text-base leading-relaxed text-[#F5F8FA]/70 [@media(max-height:820px)]:mt-1 [@media(max-height:820px)]:text-sm">{issue.summary}</p>
 
-          <p className={`${monoFont} mt-8 text-[11px] uppercase tracking-[0.16em] text-[#F5F8FA]/45`}>In this issue</p>
-          <ol className="mt-3">
+          <p className={`${monoFont} mt-6 text-[10px] uppercase tracking-[0.18em] text-[#F5F8FA]/45 [@media(max-height:820px)]:mt-3`}>In this issue</p>
+          <ol className="mt-2">
             {issue.highlights.map((item, i) => (
               <li
                 key={item}
-                className="grid grid-cols-[2.5rem_1fr] gap-2 border-t border-white/10 py-3 text-[15px] leading-snug text-[#F5F8FA]/85 last:border-b"
+                className="grid grid-cols-[2.25rem_1fr] gap-2 border-t border-white/10 py-2.5 text-sm leading-snug [@media(max-height:820px)]:py-1.5 text-[#F5F8FA]/85 last:border-b"
               >
-                <span className={`${monoFont} pt-0.5 text-xs text-[#C96C8E]`}>{pad2(i + 1)}</span>
-                <span>{item}</span>
+                <span className={`${monoFont} pt-0.5 text-xs text-[#ED247A]`}>{pad2(i + 1)}</span>
+                <span className="[@media(max-height:820px)]:truncate" title={item}>{item}</span>
               </li>
             ))}
           </ol>
 
-          <div className="mt-8 flex flex-wrap items-center gap-3">
+          <div className="mt-6 flex flex-wrap items-center gap-3 [@media(max-height:820px)]:mt-4">
             {issue.pages && issue.pages.length > 0 && (
               <button
                 type="button"
                 onClick={() => setReading(active)}
-                className={`group inline-flex min-h-12 items-center gap-3 rounded-full bg-[#C96C8E] pl-6 pr-2 text-sm font-semibold text-[#0D131C] transition-colors hover:bg-[#d98aa7] ${focusRing}`}
+                className={`group inline-flex min-h-12 items-center gap-3 rounded-full bg-[linear-gradient(90deg,#ED247A,#C96C8E)] pl-6 pr-2 text-sm font-semibold text-white shadow-[0_10px_30px_-10px_rgba(237,36,122,0.8)] transition-[filter,transform] hover:-translate-y-0.5 hover:brightness-110 ${focusRing}`}
               >
                 Open the issue
-                <span className="grid size-8 place-items-center rounded-full bg-[#0D131C] text-[#C96C8E] transition-transform duration-500 group-hover:rotate-[-8deg] group-hover:scale-110">
+                <span className="grid size-8 place-items-center rounded-full bg-[#0D131C] text-[#F3A0C4] transition-transform duration-500 group-hover:rotate-[-8deg] group-hover:scale-110">
                   <BookOpen className="size-4" aria-hidden="true" />
                 </span>
               </button>
@@ -67,7 +79,7 @@ export function GazetteArchive({ issues }: { issues: GazetteIssue[] }) {
               href={issue.pdfUrl}
               target="_blank"
               rel="noopener noreferrer"
-              className={`inline-flex min-h-12 items-center gap-2 rounded-full border border-white/15 px-5 text-sm text-[#F5F8FA]/85 transition-colors hover:border-[#C96C8E] hover:text-white ${focusRing}`}
+              className={`inline-flex min-h-12 items-center gap-2 rounded-full border border-white/15 px-5 text-sm text-[#F5F8FA]/85 transition-colors hover:border-[#ED247A] hover:text-white ${focusRing}`}
             >
               PDF
               <ArrowUpRight className="size-4" aria-hidden="true" />
@@ -75,27 +87,29 @@ export function GazetteArchive({ issues }: { issues: GazetteIssue[] }) {
             </a>
           </div>
         </div>
+      </div>
 
-        {/* Every edition, so any issue is one click away */}
-        <div className="mt-10 border-t border-white/10 pt-5">
-          <p className={`${monoFont} text-[11px] uppercase tracking-[0.16em] text-[#F5F8FA]/45`}>All editions</p>
-          <div role="group" aria-label="Choose an edition" className="mt-3 flex flex-wrap gap-2">
-            {issues.map((item, i) => (
-              <button
-                key={item.pdfUrl}
-                type="button"
-                aria-pressed={i === active}
-                onClick={() => setActive(i)}
-                className={`${monoFont} min-h-10 rounded-full border px-4 text-[11px] uppercase tracking-[0.12em] transition-colors ${focusRing} ${
-                  i === active
-                    ? "border-[#C96C8E] bg-[#C96C8E]/15 text-white"
-                    : "border-white/10 text-[#F5F8FA]/55 hover:border-white/30 hover:text-white"
-                }`}
-              >
-                {formatMonthYear(item.month, item.year)}
-              </button>
-            ))}
-          </div>
+      {aside && <div className="flex min-h-0 flex-col lg:row-span-2 lg:border-l lg:border-white/10 lg:pl-8">{aside}</div>}
+
+      {/* Every edition, so any issue is one click away */}
+      <div className="flex flex-col items-center lg:col-span-2 lg:row-start-2">
+        <p className={`${monoFont} text-[10px] uppercase tracking-[0.2em] text-[#F5F8FA]/45`}>All editions</p>
+        <div role="group" aria-label="Choose an edition" className="mt-2 flex flex-wrap justify-center gap-2">
+          {issues.map((item, i) => (
+            <button
+              key={item.pdfUrl}
+              type="button"
+              aria-pressed={i === active}
+              onClick={() => setActive(i)}
+              className={`${monoFont} min-h-10 rounded-full border px-4 text-[11px] uppercase tracking-[0.12em] transition-colors ${focusRing} ${
+                i === active
+                  ? "border-[#ED247A] bg-[#ED247A]/15 text-white shadow-[0_0_20px_-4px_rgba(237,36,122,0.6)]"
+                  : "border-white/10 text-[#F5F8FA]/55 hover:border-white/30 hover:text-white"
+              }`}
+            >
+              {formatMonthYear(item.month, item.year)}
+            </button>
+          ))}
         </div>
       </div>
 

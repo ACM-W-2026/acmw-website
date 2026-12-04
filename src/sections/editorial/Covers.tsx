@@ -40,6 +40,7 @@ export function ArticleCover({
           preload={priority}
           draggable={false}
           className={`object-cover ${imgClassName}`}
+          style={article.cover.position ? { objectPosition: article.cover.position } : undefined}
         />
       </div>
     );

@@ -72,6 +72,9 @@ export function ArticleView({ article, related }: { article: Article; related: A
               <h1 className={`${displayFont} mt-5 text-5xl font-semibold leading-[0.95] text-white drop-shadow-[0_2px_24px_rgba(0,0,0,0.55)] sm:text-7xl lg:text-8xl`}>
                 {article.title}
               </h1>
+              {article.standfirst && (
+                <p className={`mt-5 max-w-2xl text-lg leading-relaxed text-white/80 sm:text-xl`}>{article.standfirst}</p>
+              )}
               <p className={`${monoFont} mt-6 flex flex-wrap gap-x-3 text-xs text-white/70`}>
                 <time dateTime={article.publishDate}>{formatDate(article.publishDate)}</time>
                 <span aria-hidden="true">·</span>

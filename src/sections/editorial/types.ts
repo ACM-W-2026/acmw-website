@@ -11,6 +11,8 @@ export interface CoverImage {
   alt: string;
   /** Photographer credit, shown under the cover on the article page. */
   credit?: string;
+  /** Which part of the photo to keep when it is cropped (CSS object-position), e.g. "50% 20%" for a face near the top. */
+  position?: string;
 }
 
 /**
@@ -25,6 +27,8 @@ export type ArticleBlock =
 
 export interface Article {
   title: string;
+  /** One-line summary shown under the headline. */
+  standfirst?: string;
   slug: string;
   author: string;
   category: ArticleCategory;
