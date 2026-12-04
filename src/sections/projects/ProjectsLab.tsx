@@ -18,7 +18,17 @@ export default function ProjectsLab() {
   const [status, setStatus] = useState<"loading" | "ready" | "fallback">("loading");
 
   useEffect(() => {
-    if (reading) return;
+    if (reading) {
+      const slug = location.hash.slice(1).replace("proj-", "").toLowerCase();
+      const project = LAB_PROJECTS.find(p => p.slug === slug || p.id.toLowerCase() === slug);
+      if (!project) return;
+      const frame = requestAnimationFrame(() => document.getElementById(project.slug)?.scrollIntoView());
+      return () => cancelAnimationFrame(frame);
+    }
+    if (retry === 0 && matchMedia("(max-width: 700px)").matches) {
+      setReading(true);
+      return;
+    }
     const media = matchMedia("(prefers-reduced-motion: reduce)");
     if (media.matches) { setStatus("fallback"); return; }
     let disposed = false;

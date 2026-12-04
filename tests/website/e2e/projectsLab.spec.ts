@@ -37,3 +37,15 @@ test("reduced motion provides all projects without a moving camera", async ({ pa
   for (const name of ["Orderbook", "IIsy", "TCP Sniffer"]) await expect(page.getByRole("heading", { name, exact: true })).toBeVisible();
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
 });
+
+test("phones default to reading view and can explicitly opt into 3D", async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: "no-preference" });
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto("/projects#tcp-sniffer");
+  await expect(page.locator(".lab-flat-content")).toBeVisible();
+  await expect(page.locator(".lab-viewport canvas")).toHaveCount(0);
+  await expect(page.getByRole("heading", { name: "TCP Sniffer", exact: true })).toBeInViewport();
+  await page.getByRole("button", { name: "Return to 3D lab" }).click();
+  await expect(page.locator(".lab-loading")).toBeHidden({ timeout: 60000 });
+  await expect(page.locator(".lab-viewport canvas")).toBeVisible();
+});
