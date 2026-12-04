@@ -52,3 +52,10 @@
   mask-repeat:repeat;
 }
 .lab-blackboard h1,.lab-blackboard>p{text-shadow:.3px .2px 0 #f3f0d426,-.3px -.2px 0 #f3f0d419}
+/* Local haze keeps the station index legible against both walls and paper notices. */
+#lab-project-index.lab-rail:before{content:'';position:absolute;inset:-25px -20px;z-index:-1;pointer-events:none;background:radial-gradient(ellipse at center,rgba(20,36,59,.94) 15%,rgba(35,61,88,.7) 48%,transparent 75%);filter:blur(10px)}
+#lab-project-index.lab-rail button{min-height:40px;color:#d0dced}
+#lab-project-index.lab-rail button>b{font-size:13px;opacity:1;font-weight:500}
+#lab-project-index.lab-rail button[aria-current]{color:#8ed7ff}
+#lab-project-index.lab-rail button>span{background:#9bacccaa}
+@media(max-width:700px){#lab-project-index.lab-rail button>b{font-size:11px}#lab-project-index.lab-rail:before{inset:-8px -12px;filter:blur(7px)}}
