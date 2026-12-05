@@ -6,7 +6,7 @@ const CANONICAL_ROUTES = [
   { path: "/about", title: "SSN ACM-W Student Chapter", heading: "About ACM-W" },
   // Events & Experiences section (src/sections/events), owned by Aarthi.
   { path: "/events", title: "SSN ACM-W Student Chapter", heading: "Events & Experiences" },
-  { path: "/projects", title: "SSN ACM-W Student Chapter", heading: "Projects & Tech" },
+  { path: "/projects", title: "SSN ACM-W Student Chapter", heading: "Projects & Research" },
   { path: "/outreach", title: "SSN ACM-W Student Chapter", heading: "Outreach & CSpathshala" },
   { path: "/team", title: "SSN ACM-W Student Chapter", heading: "Team & Leadership" },
   { path: "/join-us", title: "SSN ACM-W Student Chapter", heading: "Join Us · The Future" },
