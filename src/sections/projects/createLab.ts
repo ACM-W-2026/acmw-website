@@ -136,6 +136,21 @@ export function createLab(host: HTMLElement, source: HTMLElement, onStation: (in
 
   const originals: { element: HTMLElement; parent: Node; next: ChildNode | null; style: string | null }[] = [];
   const cssObjects: CSS3DObject[] = [];
+  // CSS3D hit testing can miss controls when camera and screen are exactly face-on.
+  const onScreenClick = (event: MouseEvent) => {
+    if (event.target !== host) return;
+    for (const object of cssObjects) {
+      if (object.element.inert || object.element.style.visibility === "hidden") continue;
+      for (const control of object.element.querySelectorAll<HTMLElement>("button, a")) {
+        const rect = control.getBoundingClientRect();
+        if (event.clientX >= rect.left && event.clientX <= rect.right && event.clientY >= rect.top && event.clientY <= rect.bottom) {
+          control.click();
+          return;
+        }
+      }
+    }
+  };
+  host.addEventListener("click", onScreenClick);
   function attach(element: HTMLElement, position: THREE.Vector3, rotation: number, width: number, pixels: number) {
     originals.push({ element, parent: element.parentNode!, next: element.nextSibling, style: element.getAttribute("style") });
     const object = new CSS3DObject(element);
@@ -280,6 +295,7 @@ export function createLab(host: HTMLElement, source: HTMLElement, onStation: (in
   }
   frame = requestAnimationFrame(render);
   return { goTo, dispose() {
+    host.removeEventListener("click", onScreenClick);
     cancelAnimationFrame(frame); observer.disconnect();
     window.removeEventListener("scroll", onScroll); window.removeEventListener("wheel", cancel); window.removeEventListener("touchstart", cancel); window.removeEventListener("keydown", onKey); window.removeEventListener("hashchange", onHash);
     document.documentElement.style.scrollBehavior = previousBehavior;

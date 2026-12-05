@@ -71,3 +71,5 @@
 .lab-wordmark{display:flex;align-items:center;gap:9px}.lab-header-logo{width:30px;height:30px;flex:none}.lab-wordmark span{margin-left:1px}
 .board-rule{align-items:center}.board-chapter{display:inline-flex;align-items:center;gap:12px}.board-chalk-logo{width:34px;height:34px;filter:brightness(0) invert(1) sepia(.3);opacity:.9;flex:none}
 @media(max-width:700px){.lab-wordmark{display:flex;margin-inline:0;font-size:13px;gap:6px}.lab-header-logo{width:24px;height:24px}.lab-wordmark>span{display:none}}
+
+.lab-wordmark{margin-inline:0}.lab-toolbar{pointer-events:none}.lab-toolbar>a{pointer-events:auto}
