@@ -26,7 +26,7 @@ export async function generateMetadata({ params }: { params: Params }): Promise<
 // clipping supplies the article's title.
 export default function ArticlePage({ params }: { params: Params }) {
   return (
-    <FacetPageShell facet={EDITORIAL_SHELL_FACET} showPageHeader={false}>
+    <FacetPageShell facet={EDITORIAL_SHELL_FACET} showPageHeader={false} mosaicOnly>
       <Suspense fallback={<ArticleSkeleton />}>
         <ArticleContent params={params} />
       </Suspense>

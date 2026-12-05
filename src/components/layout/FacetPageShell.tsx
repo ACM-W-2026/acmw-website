@@ -1,6 +1,7 @@
 "use client";
 
 import React from "react";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { ArrowLeft, Compass, Home, Sparkles } from "lucide-react";
 import { FacetDefinition, FACET_LIST } from "../../data/facets";
@@ -27,6 +28,7 @@ interface FacetPageShellProps {
   onNavigateFacet?: (facetId: string) => void;
   /** Show the badge + large title block. Article detail pages hide it to avoid a second h1. */
   showPageHeader?: boolean;
+  mosaicOnly?: boolean;
   children: React.ReactNode;
 }
 
@@ -36,6 +38,7 @@ export const FacetPageShell: React.FC<FacetPageShellProps> = ({
   onNavigateTimeline,
   onNavigateFacet,
   showPageHeader = true,
+  mosaicOnly = false,
   children,
 }) => {
   const router = useRouter();
@@ -76,71 +79,86 @@ export const FacetPageShell: React.FC<FacetPageShellProps> = ({
         />
       </div>
 
-      {/* Top Breadcrumb & Site Return Navigation Header */}
-      <header className="sticky top-0 z-40 bg-[#0D131C]/90 backdrop-blur-md border-b border-[#F5F8FA]/10 px-4 sm:px-8 py-3.5">
-        <div className="max-w-7xl mx-auto flex items-center justify-between">
-          {/* Breadcrumb Navigation */}
-          <div className="flex items-center gap-2 text-xs font-mono text-[#F5F8FA]/60">
-            <button
-              onClick={handleTimeline}
-              className="hover:text-[#1595D0] transition-colors flex items-center gap-1 min-h-[44px] px-1.5 py-2 rounded focus:outline-none focus-visible:ring-2 focus-visible:ring-[#1595D0]"
-              aria-label="Return to History Timeline"
-            >
-              <ArrowLeft className="w-3.5 h-3.5" />
-              <span>Timeline</span>
-            </button>
-            <span>/</span>
-            <button
-              onClick={handleHome}
-              className="hover:text-[#1595D0] transition-colors flex items-center gap-1 min-h-[44px] px-1.5 py-2 rounded focus:outline-none focus-visible:ring-2 focus-visible:ring-[#1595D0]"
-              aria-label="Return to Mosaic Homepage"
-            >
-              <Home className="w-3.5 h-3.5" />
-              <span>Mosaic Home</span>
-            </button>
-            <span>/</span>
-            <span className="text-[#1595D0] font-semibold">{facet.label}</span>
-          </div>
-
-          {/* Quick Facet Switcher */}
-          {/* Seven sections need ~1400px on one line; below that the scrollable strip is used. */}
-          <nav aria-label="Other Facets" className="hidden min-[1400px]:flex items-center gap-1">
-            {SITE_NAV.map((f) => (
-              <button
-                key={f.id}
-                onClick={() => handleFacet(f.id)}
-                className={`text-xs whitespace-nowrap px-3 py-2 min-h-[44px] rounded-md transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-[#1595D0] ${
-                  f.id === facet.id
-                    ? "bg-[#1595D0]/20 text-[#1595D0] font-semibold border border-[#1595D0]/30"
-                    : "text-[#F5F8FA]/60 hover:text-white hover:bg-white/5"
-                }`}
-              >
-                {f.label}
-              </button>
-            ))}
-          </nav>
-        </div>
-      </header>
-
-      {/* Mobile/Tablet Swipeable Facet Navigation Strip */}
-      <div
-        className="min-[1400px]:hidden border-b border-[#F5F8FA]/10 bg-[#0D131C]/80 backdrop-blur-md px-4 py-2 overflow-x-auto scrollbar-none flex items-center gap-2 z-30"
-        aria-label="Mobile Facet Selection"
-      >
-        {SITE_NAV.map((f) => (
-          <button
-            key={f.id}
-            onClick={() => handleFacet(f.id)}
-            className={`text-xs whitespace-nowrap px-3.5 py-1.5 min-h-[40px] rounded-full transition-colors flex items-center gap-1.5 focus:outline-none focus-visible:ring-2 focus-visible:ring-[#1595D0] ${
-              f.id === facet.id
-                ? "bg-[#1595D0]/20 text-[#1595D0] font-semibold border border-[#1595D0]/40"
-                : "text-[#F5F8FA]/60 hover:text-white hover:bg-white/5 border border-white/10"
-            }`}
+      {mosaicOnly ? (
+        <header className="relative z-40 mx-auto w-full max-w-[110rem] px-4 sm:px-8 2xl:px-12">
+          <Link
+            href="/home"
+            className="inline-flex min-h-11 items-center gap-2 rounded px-1 font-mono text-xs text-[#F5F8FA]/75 transition-colors hover:text-white focus-visible:outline-2 focus-visible:outline-[#1595D0]"
           >
-            <span>{f.label}</span>
-          </button>
-        ))}
-      </div>
+            <ArrowLeft className="size-3.5" aria-hidden="true" />
+            Mosaic Home
+          </Link>
+        </header>
+      ) : (
+        <>
+        {/* Top Breadcrumb & Site Return Navigation Header */}
+        <header className="sticky top-0 z-40 bg-[#0D131C]/90 backdrop-blur-md border-b border-[#F5F8FA]/10 px-4 sm:px-8 py-3.5">
+          <div className="max-w-7xl mx-auto flex items-center justify-between">
+            {/* Breadcrumb Navigation */}
+            <div className="flex items-center gap-2 text-xs font-mono text-[#F5F8FA]/60">
+              <button
+                onClick={handleTimeline}
+                className="hover:text-[#1595D0] transition-colors flex items-center gap-1 min-h-[44px] px-1.5 py-2 rounded focus:outline-none focus-visible:ring-2 focus-visible:ring-[#1595D0]"
+                aria-label="Return to History Timeline"
+              >
+                <ArrowLeft className="w-3.5 h-3.5" />
+                <span>Timeline</span>
+              </button>
+              <span>/</span>
+              <button
+                onClick={handleHome}
+                className="hover:text-[#1595D0] transition-colors flex items-center gap-1 min-h-[44px] px-1.5 py-2 rounded focus:outline-none focus-visible:ring-2 focus-visible:ring-[#1595D0]"
+                aria-label="Return to Mosaic Homepage"
+              >
+                <Home className="w-3.5 h-3.5" />
+                <span>Mosaic Home</span>
+              </button>
+              <span>/</span>
+              <span className="text-[#1595D0] font-semibold">{facet.label}</span>
+            </div>
+
+            {/* Quick Facet Switcher */}
+            {/* Seven sections need ~1400px on one line; below that the scrollable strip is used. */}
+            <nav aria-label="Other Facets" className="hidden min-[1400px]:flex items-center gap-1">
+              {SITE_NAV.map((f) => (
+                <button
+                  key={f.id}
+                  onClick={() => handleFacet(f.id)}
+                  className={`text-xs whitespace-nowrap px-3 py-2 min-h-[44px] rounded-md transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-[#1595D0] ${
+                    f.id === facet.id
+                      ? "bg-[#1595D0]/20 text-[#1595D0] font-semibold border border-[#1595D0]/30"
+                      : "text-[#F5F8FA]/60 hover:text-white hover:bg-white/5"
+                  }`}
+                >
+                  {f.label}
+                </button>
+              ))}
+            </nav>
+          </div>
+        </header>
+
+        {/* Mobile/Tablet Swipeable Facet Navigation Strip */}
+        <div
+          className="min-[1400px]:hidden border-b border-[#F5F8FA]/10 bg-[#0D131C]/80 backdrop-blur-md px-4 py-2 overflow-x-auto scrollbar-none flex items-center gap-2 z-30"
+          aria-label="Mobile Facet Selection"
+        >
+          {SITE_NAV.map((f) => (
+            <button
+              key={f.id}
+              onClick={() => handleFacet(f.id)}
+              className={`text-xs whitespace-nowrap px-3.5 py-1.5 min-h-[40px] rounded-full transition-colors flex items-center gap-1.5 focus:outline-none focus-visible:ring-2 focus-visible:ring-[#1595D0] ${
+                f.id === facet.id
+                  ? "bg-[#1595D0]/20 text-[#1595D0] font-semibold border border-[#1595D0]/40"
+                  : "text-[#F5F8FA]/60 hover:text-white hover:bg-white/5 border border-white/10"
+              }`}
+            >
+              <span>{f.label}</span>
+            </button>
+          ))}
+        </div>
+
+        </>
+      )}
 
       {/* Main Page Header */}
       {showPageHeader && (
@@ -169,7 +187,7 @@ export const FacetPageShell: React.FC<FacetPageShellProps> = ({
       {/* Page Content Body */}
       <main
         id="main-content"
-        className={`flex-1 px-4 sm:px-8 pb-16 max-w-7xl mx-auto w-full ${showPageHeader ? "" : "pt-10"}`}
+        className={`mx-auto w-full flex-1 px-4 pb-16 sm:px-8 ${mosaicOnly ? "max-w-[110rem] pt-3 2xl:px-12" : "max-w-7xl"} ${!mosaicOnly && !showPageHeader ? "pt-10" : ""}`}
       >
         {children}
       </main>
@@ -191,21 +209,23 @@ export const FacetPageShell: React.FC<FacetPageShellProps> = ({
             </p>
           </div>
 
-          <div className="flex items-center gap-4">
-            <button
-              onClick={handleHome}
-              className="text-xs font-mono min-h-[44px] px-4 py-2.5 rounded-lg bg-[#1595D0]/10 border border-[#1595D0]/30 text-[#1595D0] hover:bg-[#1595D0]/20 transition-colors flex items-center gap-2 focus:outline-none focus-visible:ring-2 focus-visible:ring-[#1595D0]"
-            >
-              <Compass className="w-3.5 h-3.5" />
-              <span>Return to Living Mosaic</span>
-            </button>
-            <button
-              onClick={handleTimeline}
-              className="text-xs font-mono min-h-[44px] px-4 py-2.5 rounded-lg bg-white/5 border border-white/10 text-[#F5F8FA]/75 hover:bg-white/10 transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-[#1595D0]"
-            >
-              Revisit Timeline
-            </button>
-          </div>
+          {!mosaicOnly && (
+            <div className="flex items-center gap-4">
+              <button
+                onClick={handleHome}
+                className="text-xs font-mono min-h-[44px] px-4 py-2.5 rounded-lg bg-[#1595D0]/10 border border-[#1595D0]/30 text-[#1595D0] hover:bg-[#1595D0]/20 transition-colors flex items-center gap-2 focus:outline-none focus-visible:ring-2 focus-visible:ring-[#1595D0]"
+              >
+                <Compass className="w-3.5 h-3.5" />
+                <span>Return to Living Mosaic</span>
+              </button>
+              <button
+                onClick={handleTimeline}
+                className="text-xs font-mono min-h-[44px] px-4 py-2.5 rounded-lg bg-white/5 border border-white/10 text-[#F5F8FA]/75 hover:bg-white/10 transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-[#1595D0]"
+              >
+                Revisit Timeline
+              </button>
+            </div>
+          )}
         </div>
       </footer>
     </div>

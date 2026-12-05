@@ -11,8 +11,7 @@ interface EditorialSectionProps {
 
 /*
  * Root of the Editorial & Gazette page, rendered inside the shared
- * FacetPageShell. On large screens everything fits on one screen without
- * scrolling: a slim newspaper masthead with a headline ticker, the Gazette
+ * FacetPageShell. On large screens, the layout has a slim newspaper masthead with a headline ticker, the Gazette
  * sphere at the centre and the stories "in focus" in the sidebar. Smaller
  * screens stack the same parts.
  */
@@ -25,7 +24,7 @@ export function EditorialSection({ articles, gazetteIssues }: EditorialSectionPr
   ];
 
   return (
-    <div className="relative isolate flex flex-col gap-4 pb-8 lg:-mt-6 lg:h-[calc(100svh-5.5rem-1px)] lg:min-h-[560px] lg:pb-4 lg:max-[1399px]:h-[calc(100svh-9.1rem)]">
+    <div className="relative isolate flex flex-col gap-4 pb-8 lg:pb-4">
       {/* Atmosphere: soft pink and blue light */}
       <div aria-hidden="true" className="pointer-events-none absolute inset-0 -z-10">
         <div className="absolute left-[8%] top-[30%] size-[520px] rounded-full bg-[#ED247A]/[0.10] blur-[120px]" />

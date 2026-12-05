@@ -12,7 +12,7 @@ export const metadata: Metadata = {
 export default async function EditorialPage() {
   const [articles, gazetteIssues] = await Promise.all([getArticles(), getGazetteIssues()]);
   return (
-    <FacetPageShell facet={EDITORIAL_SHELL_FACET} showPageHeader={false}>
+    <FacetPageShell facet={EDITORIAL_SHELL_FACET} showPageHeader={false} mosaicOnly>
       <EditorialSection articles={articles} gazetteIssues={gazetteIssues} />
     </FacetPageShell>
   );

@@ -24,15 +24,15 @@ export function GazetteArchive({ issues, aside }: { issues: GazetteIssue[]; asid
   const issue = issues[active];
 
   return (
-    <div className="grid min-h-0 flex-1 gap-x-10 gap-y-8 lg:grid-cols-[minmax(0,1.15fr)_minmax(0,0.95fr)_minmax(250px,290px)] 2xl:grid-cols-[minmax(0,1.15fr)_minmax(0,0.95fr)_minmax(300px,350px)] lg:grid-rows-[minmax(0,1fr)_auto] lg:gap-y-3">
+    <div className="grid min-h-0 flex-1 gap-x-8 gap-y-8 lg:grid-cols-[minmax(0,1.45fr)_minmax(0,1fr)_minmax(230px,24%)] lg:grid-rows-[auto_auto] lg:gap-y-5 xl:gap-x-10">
       {/* The sphere, as large as the space allows */}
-      <div className="flex min-h-0 items-center justify-center lg:[container-type:size]">
+      <div className="flex min-h-0 items-center justify-center">
         <GazetteSphere
           issues={issues}
           active={active}
           onActiveChange={setActive}
           onOpen={setReading}
-          className="w-full max-w-[520px] lg:w-[min(100cqw,calc(100cqh-3.5rem))] lg:max-w-none"
+          className="w-full max-w-[560px] lg:max-w-[clamp(25rem,72svh,44rem)]"
         />
       </div>
 
