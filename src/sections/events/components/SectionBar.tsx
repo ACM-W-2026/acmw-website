@@ -12,14 +12,14 @@ interface Crumb {
 /**
  * Section-local return affordance (no global navbar, per handbook).
  * Inside the mosaic shell it renders "Minimize". Otherwise it links back:
- * the /events page goes "Back to Loom", event pages pass `back` to go
+ * the /events page goes "Back to Living Mosaic", event pages pass `back` to go
  * "Back to Events" instead.
  * Swap for the shared common/ control once Aakash ships it.
  */
 export function SectionBar({
   crumbs,
   onMinimize,
-  back = { href: "/", label: "Back to Loom" },
+  back = { href: "/home", label: "Back to Living Mosaic" },
 }: {
   crumbs: Crumb[];
   onMinimize?: () => void;
