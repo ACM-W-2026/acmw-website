@@ -92,7 +92,7 @@ test.describe("Team CardDeal scroll experience", () => {
       const cards = page.locator("[data-card]");
       const portraits = page.locator("[data-member-id] img");
       await expect(cards).toHaveCount(41);
-      await expect(portraits).toHaveCount(39);
+      await expect(portraits).toHaveCount(41);
       const centeredRows = await verticals.evaluateAll((sections) =>
         sections.every((section) => {
           const cards = [...section.querySelectorAll<HTMLElement>("[data-card]")];
