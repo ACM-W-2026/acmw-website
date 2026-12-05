@@ -4,7 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { ArrowDown, ArrowLeft, ArrowUpRight, X } from "lucide-react";
 import { ProjectVisual, BoardSketch } from "./ProjectVisual";
-import ProjectNotes from "./ProjectNotes";
+import ProjectDossier from "./ProjectDossier";
 import { LAB_PROJECTS } from "./labData";
 import "./projects-lab.css";
 
@@ -56,7 +56,7 @@ export default function ProjectsLab() {
   const BoardHeading = flat ? "div" : "h1";
   useEffect(() => {
     if (!flat) return;
-    const notes = [...document.querySelectorAll<HTMLElement>(".project-paper")];
+    const notes = [...document.querySelectorAll<HTMLElement>(".dossier-section")];
     const updateActive = () => {
       let current = 0;
       notes.forEach((note, index) => { if (note.getBoundingClientRect().top <= innerHeight * 0.4) current = index; });
@@ -96,7 +96,7 @@ export default function ProjectsLab() {
 
       <nav id="lab-project-index" style={{ backdropFilter: "blur(8px)", WebkitBackdropFilter: "blur(8px)" }} className="lab-rail" aria-label="Project index">{["Projects", ...LAB_PROJECTS.map(p => p.title)].map((title, i) => <button key={title} aria-label={`Travel to ${title}`} aria-current={active === i ? "location" : undefined} onClick={() => flat ? document.getElementById(i === 0 ? "lab-heading" : LAB_PROJECTS[i - 1].slug)?.scrollIntoView() : goTo(i)}><span /><b>{title}</b></button>)}</nav>
 
-      {flat && <ProjectNotes />}
+      {flat && <ProjectDossier />}
       <div className="lab-screen-source" ref={screens} hidden={flat}>
         <section className="lab-blackboard" data-lab-screen="board" id={flat ? undefined : "lab-heading"}>
           <div className="board-rule"><span>SSN ACM-W</span><span>COMPUTER LAB</span></div>

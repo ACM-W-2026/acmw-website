@@ -12,4 +12,4 @@ To add content, update the chapter's `PROJECTS` records and the matching supplem
 
 Sources: https://www.acmw-ssn.tech/projects and the three repository links stored in `labData.ts`. Performance claims are not independently benchmarked. Diagrams are explanatory illustrations, not live project output.
 
-Reading view uses a separate vertical stack of paper notes (`ProjectNotes.tsx`) with readable HTML content. Touch scrolling stays native; pointer tilts and the corner lift settle back to the original transform, and reduced motion disables them. Reading-view navigation follows the visible note; fallback and mobile project hashes scroll to the selected note.
+Reading view uses a separate vertical editorial dossier (`ProjectDossier.tsx`) with readable HTML descriptions, project-specific SVG illustrations and source links. It uses the site typography and a restrained drafting-grid background, without paper styling or gesture-driven motion. Reading-view navigation follows the visible section; fallback and mobile hashes scroll to the selected project.
