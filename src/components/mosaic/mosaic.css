@@ -428,3 +428,7 @@
 @media (max-width: 1023px), (prefers-reduced-motion: reduce) {
   .journey-formation-skip { display: none; }
 }
+
+.mosaic-journey[data-formation-playing] .journey-formation-skip {
+  visibility: hidden;
+}

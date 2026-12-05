@@ -62,13 +62,6 @@ test.describe("The Thread We Carry & Mosaic formation", () => {
     const midProgress = await journeyPage.getAttribute("data-history-progress");
     expect(Number(midProgress)).toBeGreaterThan(0);
 
-    // Scroll through the Mosaic formation
-    await page.evaluate(() => window.scrollTo({ top: document.body.scrollHeight, behavior: "instant" }));
-    await page.waitForTimeout(500);
-
-    const forkProgress = await journeyPage.getAttribute("data-formation-progress");
-    expect(Number(forkProgress)).toBeGreaterThan(0);
-
     // Scroll backwards to verify reverse uncurling and stability
     await page.evaluate(() => window.scrollTo({ top: 0, behavior: "instant" }));
     await page.waitForTimeout(500);

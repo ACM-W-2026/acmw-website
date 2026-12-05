@@ -2,10 +2,12 @@
 
 import React, { useEffect, useRef, useState } from "react";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import gsap from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
 import { ThreadTimeline, EXHIBITION_MIN_VIEWPORT_WIDTH } from "../timeline/ThreadTimeline";
 import { bindMosaicFormation, terminalCameraLift, terminalMotion } from "../mosaic/formation";
+import { prepareMosaicArrival } from "../mosaic/MosaicArrival";
 import { LivingFluidAtmosphere } from "../atmosphere/LivingFluidAtmosphere";
 import { AmbientOrbCanvas } from "../atmosphere/AmbientOrbCanvas";
 import filmGrainTile from "../../assets/film-grain.webp";
@@ -81,6 +83,7 @@ export function computeAmbientHueWeights(
  * There is intentionally no second ScrollTrigger and no numeric scrub catch-up.
  */
 export function TimelinePage({ mosaic }: { mosaic: React.ReactNode }) {
+  const router = useRouter();
   const pageRef = useRef<HTMLElement>(null);
   const ambientLayerRef = useRef<HTMLCanvasElement>(null);
   const ambientWeightsRef = useRef<[number, number, number, number]>([0.85, 0.2, 0.2, 0.2]);
@@ -93,30 +96,18 @@ export function TimelinePage({ mosaic }: { mosaic: React.ReactNode }) {
   });
   const historyProgressRef = useRef<number>(0);
   const activeChapterIndexRef = useRef<number>(0);
-  const skipCheckpointBypassRef = useRef(false);
-  const releaseActiveCheckpointRef = useRef<(() => void) | null>(null);
   const [prefersReducedMotion, setPrefersReducedMotion] = useState(false);
   const [showAtmosphere, setShowAtmosphere] = useState(true);
   const formationStageRef = useRef<HTMLElement>(null);
   const formationRunwayRef = useRef<HTMLDivElement>(null);
-  const formationStartRef = useRef(0);
-
-  const rememberFormation = (event: React.MouseEvent<HTMLElement>) => {
-    const link = (event.target as Element).closest("a");
-    if (!link || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
-    if (link.getAttribute("href")?.startsWith("/#")) {
-      window.history.replaceState({ ...window.history.state, wovenMosaic: false }, "");
-    } else if (link.getAttribute("href")?.startsWith("/")) {
-      window.history.replaceState({ ...window.history.state, wovenMosaic: true }, "");
-    }
-  };
+  const startFormationRef = useRef<(() => void) | null>(null);
 
   useEffect(() => {
     if (typeof window !== "undefined") {
       if ("scrollRestoration" in window.history) {
         window.history.scrollRestoration = "manual";
       }
-      if (!window.history.state?.wovenMosaic) window.scrollTo({ top: 0, behavior: "instant" });
+      window.scrollTo({ top: window.history.state?.mosaicReturnY ?? 0, behavior: "instant" });
     }
     const mediaQuery = window.matchMedia("(prefers-reduced-motion: reduce)");
     setPrefersReducedMotion(mediaQuery.matches);
@@ -167,6 +158,11 @@ export function TimelinePage({ mosaic }: { mosaic: React.ReactNode }) {
     const media = window.matchMedia(terminalMotion);
     let activeFormation = media.matches;
     let atmosphereActive = true;
+    let playback: gsap.core.Timeline | null = null;
+    let leadTimer: number | undefined;
+    let releaseScrollInputs: (() => void) | undefined;
+    const restoredCheckpoint = typeof window.history.state?.mosaicReturnY === "number";
+    let awaitingReplay = restoredCheckpoint;
     let lastHistorySetter: JourneyProgressRegistry["history"] = null;
     let lastHistoricalProgress = -1;
     let lastHistoricalCamera = -1;
@@ -174,8 +170,8 @@ export function TimelinePage({ mosaic }: { mosaic: React.ReactNode }) {
     const registry = progressRegistryRef.current;
     const initialScrollY = window.scrollY;
     // This proxy follows native document scroll with a short visual response.
-    // It never writes to window.scrollY and is the single rendered position
-    // used to derive both sequential story stages.
+    // During the history it tracks native scroll. The formation supplies its
+    // own position once playback starts.
     const renderedScrollPosition = { value: initialScrollY };
     const MAX_CHECKPOINT_DROP_PX = 520;
     const CHECKPOINT_LINEAR_RUNWAY = 600;
@@ -219,7 +215,6 @@ export function TimelinePage({ mosaic }: { mosaic: React.ReactNode }) {
         maxScroll,
         activeFormation ? runway.offsetHeight : undefined,
       );
-      formationStartRef.current = ranges.forkStart;
       page.dataset.formationStart = String(ranges.forkStart);
       page.dataset.formationEnd = String(ranges.forkEnd);
       if (activeFormation) formation.measure();
@@ -273,7 +268,7 @@ export function TimelinePage({ mosaic }: { mosaic: React.ReactNode }) {
         }
       }
       const forkProgress = clampJourneyProgress(
-        activeFormation ? window.scrollY : scrollY,
+        activeFormation && !playback ? ranges.forkStart : scrollY,
         ranges.forkStart,
         ranges.forkEnd
       );
@@ -400,14 +395,6 @@ export function TimelinePage({ mosaic }: { mosaic: React.ReactNode }) {
         }
       }
 
-      if (skipCheckpointBypassRef.current) {
-        if (rawTargetY >= ranges.forkStart) {
-          skipCheckpointBypassRef.current = false;
-        }
-        clearCheckpointLock(false);
-        return rawTargetY;
-      }
-
       if (isTouchOrMobile || !chapters?.length) return effectiveTargetY;
 
       const softCushionedTarget = (targetY: number, startY: number) => {
@@ -466,7 +453,85 @@ export function TimelinePage({ mosaic }: { mosaic: React.ReactNode }) {
       return effectiveTargetY;
     };
 
+    const clearLeadTimer = () => {
+      window.clearTimeout(leadTimer);
+      leadTimer = undefined;
+    };
+
+    const playFormation = (skipLead: boolean) => {
+      if (!activeFormation || playback) return;
+      clearLeadTimer();
+      clearCheckpointLock();
+      easeStoryProgressToScroll.tween.pause();
+      router.prefetch("/home");
+      const returnY = Math.min(window.scrollY, ranges.forkStart - 1);
+      window.history.replaceState({ ...window.history.state, mosaicReturnY: returnY }, "");
+      page.setAttribute("data-formation-playing", "");
+
+      // The existing camera and sticky composition still use document
+      // coordinates. GSAP supplies those coordinates once playback takes over.
+      const preventScroll = (event: Event) => event.preventDefault();
+      const preventScrollKeys = (event: KeyboardEvent) => {
+        if (event.altKey || event.ctrlKey || event.metaKey) return;
+        if (["ArrowUp", "ArrowDown", "PageUp", "PageDown", "Home", "End"].includes(event.key) ||
+          (event.key === " " && !(event.target instanceof Element && event.target.closest("a, button")))) {
+          event.preventDefault();
+        }
+      };
+      window.addEventListener("wheel", preventScroll, { passive: false });
+      window.addEventListener("touchmove", preventScroll, { passive: false });
+      window.addEventListener("keydown", preventScrollKeys);
+      releaseScrollInputs = () => {
+        window.removeEventListener("wheel", preventScroll);
+        window.removeEventListener("touchmove", preventScroll);
+        window.removeEventListener("keydown", preventScrollKeys);
+        page.removeAttribute("data-formation-playing");
+      };
+
+      const show = (y: number) => {
+        window.scrollTo({ top: Math.round(y), behavior: "instant" });
+        renderedScrollPosition.value = y;
+        applyProgress(y);
+      };
+      const lead = { progress: 0 };
+      const weave = { progress: 0 };
+      const origin = Math.min(renderedScrollPosition.value, ranges.forkStart);
+      playback = gsap.timeline({
+        paused: true,
+        onComplete: () => {
+          // Keep the final frame mounted while Next commits the prefetched page.
+          releaseScrollInputs?.();
+          prepareMosaicArrival();
+          router.push("/home", { scroll: false });
+        },
+      });
+      if (!skipLead && origin < ranges.forkStart - 1) {
+        playback.to(lead, {
+          progress: 1, duration: 2.15, ease: "power1.inOut",
+          onUpdate: () => show(origin + (ranges.forkStart - origin) * lead.progress),
+        });
+      } else {
+        show(ranges.forkStart);
+      }
+      playback.to(weave, {
+        progress: 1, duration: 8.8, ease: "none",
+        onUpdate: () => show(ranges.forkStart + (ranges.forkEnd - ranges.forkStart) * weave.progress),
+      });
+      playback.play();
+    };
+    startFormationRef.current = () => playFormation(true);
+
     const targetRenderedScroll = (rawTargetY: number, fromCheckpointRelease = false) => {
+      if (playback) return;
+      if (activeFormation && rawTargetY >= ranges.forkStart) {
+        playFormation(true);
+        return;
+      }
+      const checkpoint = registry.chapters?.find(({ id }) => id === "PION-06");
+      if (checkpoint && rawTargetY < ranges.historyStart + checkpoint.nativeStart * (ranges.historyEnd - ranges.historyStart)) {
+        clearLeadTimer();
+        awaitingReplay = false;
+      }
       const targetY = fromCheckpointRelease ? rawTargetY : resolveCheckpointTarget(rawTargetY);
       if (!isTouchOrMobile && easeStoryProgressToScroll.tween) {
         const delta = Math.abs(targetY - renderedScrollPosition.value);
@@ -480,6 +545,13 @@ export function TimelinePage({ mosaic }: { mosaic: React.ReactNode }) {
     };
 
     registry.onExhibitProgress = (id: string, progress: number) => {
+      if (id === "PION-06" && activeFormation && !playback && !awaitingReplay) {
+        if (progress >= .99 && leadTimer === undefined) {
+          leadTimer = window.setTimeout(() => playFormation(false), 2200);
+        } else if (progress < .75) {
+          clearLeadTimer();
+        }
+      }
       if (activeCheckpointId === id && progress >= 0.99) {
         // Preserve exact visual position at completion (zero jump); resume smoothly on next scroll
         clearCheckpointLock(true);
@@ -487,9 +559,6 @@ export function TimelinePage({ mosaic }: { mosaic: React.ReactNode }) {
         // If exhibit closed while reversing near it (still in view), re-arm for next forward pass
         completedCheckpoints.delete(id);
       }
-    };
-    releaseActiveCheckpointRef.current = () => {
-      clearCheckpointLock();
     };
 
     const syncCurrentPosition = () => {
@@ -535,25 +604,24 @@ export function TimelinePage({ mosaic }: { mosaic: React.ReactNode }) {
     );
 
     let restoreFrame = 0;
-    const restoreWovenMosaic = () => {
-      const isWovenHistory = () => activeFormation && window.location.pathname === "/" && window.history.state?.wovenMosaic;
-      if (!isWovenHistory()) return;
-      const restore = () => {
-        if (!isWovenHistory()) return;
-        window.scrollTo({ top: Math.ceil(ranges.forkEnd), behavior: "instant" });
-        applyProgress(window.scrollY);
-      };
-      restore();
-      // The App Router can restore a cached route before its scroll work runs.
-      // Reapply after that commit so the returning links are interactive.
-      window.cancelAnimationFrame(restoreFrame);
+    if (restoredCheckpoint) {
+      const returnY = window.history.state.mosaicReturnY;
       restoreFrame = window.requestAnimationFrame(() => {
-        restoreFrame = window.requestAnimationFrame(restore);
+        if (window.location.pathname === "/" && !playback) {
+          window.scrollTo({ top: returnY, behavior: "instant" });
+          syncCurrentPosition();
+        }
       });
-    };
+    }
     const updateMotionMode = () => {
       activeFormation = media.matches;
       if (!activeFormation) {
+        clearLeadTimer();
+        if (playback) {
+          playback.kill();
+          releaseScrollInputs?.();
+          router.push("/home");
+        }
         formation.finish();
         page.removeAttribute("data-formation-active");
         page.removeAttribute("data-formation-settled");
@@ -563,10 +631,8 @@ export function TimelinePage({ mosaic }: { mosaic: React.ReactNode }) {
       syncCurrentPosition();
     };
     media.addEventListener("change", updateMotionMode);
-    window.addEventListener("popstate", restoreWovenMosaic);
     registry.sync = syncCurrentPosition;
     syncCurrentPosition();
-    restoreWovenMosaic();
 
     // Stage heights are responsive. Re-measure their document ranges whenever
     // typography, viewport width or responsive composition changes.
@@ -590,11 +656,13 @@ export function TimelinePage({ mosaic }: { mosaic: React.ReactNode }) {
         window.clearTimeout(checkpointSafetyTimer);
         checkpointSafetyTimer = null;
       }
-      releaseActiveCheckpointRef.current = null;
       registry.onExhibitProgress = null;
       resizeObserver.disconnect();
       media.removeEventListener("change", updateMotionMode);
-      window.removeEventListener("popstate", restoreWovenMosaic);
+      clearLeadTimer();
+      playback?.kill();
+      releaseScrollInputs?.();
+      startFormationRef.current = null;
       formation.finish();
       if (refreshFrame) window.cancelAnimationFrame(refreshFrame);
       window.cancelAnimationFrame(restoreFrame);
@@ -604,14 +672,9 @@ export function TimelinePage({ mosaic }: { mosaic: React.ReactNode }) {
       easeStoryProgressToScroll.tween.kill();
       masterTrigger.kill();
     };
-  }, [prefersReducedMotion]);
+  }, [prefersReducedMotion, router]);
 
-  const handleSkipToFormation = () => {
-    skipCheckpointBypassRef.current = true;
-    releaseActiveCheckpointRef.current?.();
-    window.scrollTo({ top: Math.ceil(formationStartRef.current) + 1, behavior: "instant" });
-    progressRegistryRef.current.sync?.();
-  };
+  const handleSkipToFormation = () => startFormationRef.current?.();
 
   return (
     <main
@@ -689,7 +752,7 @@ export function TimelinePage({ mosaic }: { mosaic: React.ReactNode }) {
       />
 
       <section ref={formationStageRef} className="mosaic-formation" aria-label="The Weaving of the Living Mosaic"
-        data-testid="mosaic-formation" onClickCapture={rememberFormation}>
+        data-testid="mosaic-formation">
         <div className="formation-home">{mosaic}</div>
         <div ref={formationRunwayRef} className="formation-runway" aria-hidden="true" />
       </section>
