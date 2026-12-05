@@ -51,8 +51,6 @@ export default function DossierThread() {
         path(trail, last, 0); context.strokeStyle = threadColor; context.lineWidth = 2; context.stroke();
       }
       context.drawImage(sprite, tipX - 192, tipY - 192);
-      context.beginPath(); context.arc(tipX, tipY, 3, 0, Math.PI * 2); context.fillStyle = "#fff1cb"; context.fill();
-      context.beginPath(); context.arc(tipX, tipY, 7, 0, Math.PI * 2); context.strokeStyle = "#f3cbd180"; context.lineWidth = 1; context.stroke();
       spill!.style.opacity = "1";
       spill!.style.transform = `translate3d(${tipX - 190}px,${tipY - 190}px,0)`;
       element!.dataset.progress = String(Math.max(0, Math.min(1, (tip - start) / Math.max(1, end - start))));
@@ -64,7 +62,7 @@ export default function DossierThread() {
       element.width = Math.round(width * ratio); element.height = Math.round(height * ratio);
       context.setTransform(ratio, 0, 0, ratio, 0, 0);
       threadColor = context.createLinearGradient(0, height * 0.46 - 150, 0, height * 0.46);
-      threadColor.addColorStop(0, "#1595d000"); threadColor.addColorStop(0.65, "#7ecff4aa"); threadColor.addColorStop(1, "#fff0cddd");
+      threadColor.addColorStop(0, "#1595d000"); threadColor.addColorStop(0.65, "#7ecff4aa"); threadColor.addColorStop(1, "#7ecff400");
       schedule();
     };
     resize();
