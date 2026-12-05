@@ -92,11 +92,8 @@ describe("Our Chapter Team page", () => {
     expect(tenure.verticals.flatMap(({ members }) => members)).toHaveLength(41);
     const members = tenure.verticals.flatMap(({ members }) => members);
     const photos = members.filter(({ image }) => image.kind === "photo");
-    expect(photos).toHaveLength(39);
-    expect(members.filter(({ image }) => image.kind === "placeholder").map(({ id }) => id)).toEqual([
-      "shrika",
-      "kaviya-e",
-    ]);
+    expect(photos).toHaveLength(41);
+    expect(members.filter(({ image }) => image.kind === "placeholder").map(({ id }) => id)).toEqual([]);
     for (const { image } of photos) {
       if (image.kind === "photo") {
         expect(image.src).toMatch(/^\/images\/team\/team_photos_ready\/[^/]+$/);
@@ -123,7 +120,10 @@ describe("Our Chapter Team page", () => {
     const memberIds = verticals.flatMap(({ members }) => members.map(({ id }) => id));
     expect((html.match(/data-testid="deal-card-/g) ?? [])).toHaveLength(41);
     for (const id of memberIds) expect(html).toContain(`data-member-id="${id}"`);
-    expect(html).toContain("Photograph not yet available for Shrika");
+    expect(html).not.toContain("Photograph not yet available for Shrika");
+    expect(html).not.toContain("Photograph not yet available for Kaviya E");
+    expect(html).toContain('src="/images/team/team_photos_ready/shrika.jpg"');
+    expect(html).toContain('src="/images/team/team_photos_ready/kaviya-e.jpg"');
     expect(html).toContain('href="#chapter-gazette"');
     expect(html).toContain('id="chapter-gazette"');
     expect(html).not.toContain("CSP");
