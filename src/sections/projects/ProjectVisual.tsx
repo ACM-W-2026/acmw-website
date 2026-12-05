@@ -36,12 +36,20 @@ export function ProjectVisual({ slug }: { slug: string }) {
 }
 
 export function BoardSketch() {
-  return <svg className="board-sketch" viewBox="0 0 300 240" aria-hidden="true">
-    <defs><pattern id="board-dots" width="20" height="20" patternUnits="userSpaceOnUse"><circle cx="1" cy="1" r="1" fill="#597a9c" opacity=".35"/></pattern></defs>
-    <rect width="300" height="240" fill="url(#board-dots)"/>
-    <path d="M52 65L145 35L245 90L155 140Z M52 65V132L155 192L245 140V90 M155 140V192" fill="#1595d00a" stroke="#65bdeb" strokeWidth="1.5"/>
-    <path d="M145 35V96L52 132M145 96L245 140M145 96L155 140" fill="none" stroke="#49708e" strokeDasharray="4 5"/>
-    <circle cx="52" cy="65" r="7" fill="#1595d0"/><circle cx="245" cy="90" r="7" fill="#ed247a"/><circle cx="155" cy="192" r="7" fill="#1595d0"/>
-    <text x="10" y="42" fill="#86c7ed">BUILD</text><text x="209" y="65" fill="#ef91bc">EXPLORE</text><text x="166" y="220" fill="#86c7ed">CONNECT</text>
+  return <svg className="board-sketch" viewBox="0 0 300 240" role="img" aria-label="Lab floor plan with Orderbook, IIsy and TCP Sniffer workstations">
+    <g fill="none" stroke="#36586b" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+      <path d="M25 38H275V211H174M126 211H25V38" />
+      <path d="M126 211V166A45 45 0 0 1 171 211" strokeWidth="1" />
+      <path d="M100 49H200V59H100Z M38 88H107V126H38Z M193 88H262V126H193Z M193 151H262V189H193Z" />
+      <path d="M47 96H98V117H47Z M202 96H253V117H202Z M202 159H253V180H202Z" />
+      <path d="M72 133V143M228 133V143M228 196V203" />
+      <path d="M149 155V97M143 104L149 97L155 104" strokeDasharray="4 5" />
+    </g>
+    <g fill="#364857" fontFamily="LabHand, cursive" textAnchor="middle">
+      <text x="150" y="27" fontSize="23">The project lab</text>
+      <text x="72" y="83" fontSize="17">Orderbook</text><text x="228" y="83" fontSize="17">IIsy</text>
+      <text x="228" y="148" fontSize="17">TCP Sniffer</text><text x="150" y="79" fontSize="14">Projects board</text>
+      <text x="68" y="185" fontSize="15">You are here ↗</text>
+    </g>
   </svg>;
 }

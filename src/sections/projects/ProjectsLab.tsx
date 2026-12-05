@@ -84,14 +84,14 @@ export default function ProjectsLab() {
       <div className="lab-screen-source" ref={screens} hidden={flat}>
         <section className="lab-blackboard" data-lab-screen="board" id={flat ? undefined : "lab-heading"}>
           <div className="board-rule"><span>SSN ACM-W</span><span>COMPUTER LAB</span></div>
-          <div className="board-pinned-diagram"><span className="board-magnet" /><BoardSketch /><span className="board-sketch-caption">Ideas → things that work</span></div>
+          <div className="board-pinned-diagram"><span className="board-magnet" /><BoardSketch /><span className="board-sketch-caption">Find your workstation</span></div>
           <BoardHeading>Projects &{" "}<br /><em>Research.</em></BoardHeading>
           <p>A room for things we build.<br />Choose a project. Take a closer look.</p>
           <div className="board-projects">{LAB_PROJECTS.map((p, i) => <button key={p.id} className={selectedNote === p.slug ? "note-selected" : ""} onClick={() => { setSelectedNote(p.slug); if (flat) document.getElementById(p.slug)?.scrollIntoView(); else goTo(i + 1); }}><span>0{i + 1}</span>{p.title}<ArrowUpRight size={22} /></button>)}</div>
           <div className="board-foot"><span>{LAB_PROJECTS.length} projects on the workbench</span><span>↓ Explore the room</span></div>
         </section>
         {LAB_PROJECTS.map((p, i) => <article key={p.id} id={flat ? undefined : p.slug} className="lab-project-screen" data-lab-screen={p.slug} style={{ "--station-color": p.color } as React.CSSProperties}>
-          <div className="screen-titlebar"><span className="screen-window-dots" aria-hidden="true"><i /><i /><i /></span><span>acmw / {p.slug}</span><span className="screen-connection"><i /> STATION 0{i + 1}</span></div>
+          <div className="screen-titlebar"><span className="screen-window-dots" aria-hidden="true"><i /><i /><i /></span><span>acmw / {p.slug}</span><span className="screen-connection">STATION 0{i + 1}<button className="screen-close" aria-label={`Return from ${p.title} to projects board`} title="Back to projects board" onClick={() => goTo(0)}><X size={20} /></button></span></div>
           <div className="screen-body">
             <div className="screen-project-heading"><span>{p.category}</span><span>0{i + 1} / 0{LAB_PROJECTS.length}</span></div>
             <h2>{p.title}</h2><p className="screen-subtitle">{p.lead}</p>

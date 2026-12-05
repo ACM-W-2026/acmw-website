@@ -10,6 +10,10 @@ test("lab travels through the index, reverses on scroll, and preserves source li
   await expect(page.locator("#iisy a").first()).toHaveAttribute("href", "https://github.com/gkavinrajanCodes/iisy");
   await page.getByRole("button", { name: "Travel to TCP Sniffer", exact: true }).click();
   await expect(page.locator("main")).toHaveAttribute("data-station", "3", { timeout: 10000 });
+  await page.getByRole("button", { name: "Return from TCP Sniffer to projects board", exact: true }).click();
+  await expect(page.locator("main")).toHaveAttribute("data-station", "0", { timeout: 10000 });
+  await page.getByRole("button", { name: "Travel to Orderbook", exact: true }).click();
+  await expect(page.locator("main")).toHaveAttribute("data-station", "1", { timeout: 10000 });
   await page.waitForTimeout(1500);
   await page.mouse.wheel(0, -10000);
   await expect(page.locator("main")).toHaveAttribute("data-station", "0", { timeout: 10000 });

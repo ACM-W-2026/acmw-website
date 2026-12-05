@@ -59,3 +59,11 @@
 #lab-project-index.lab-rail button[aria-current]{color:#8ed7ff}
 #lab-project-index.lab-rail button>span{background:#9bacccaa}
 @media(max-width:700px){#lab-project-index.lab-rail{padding:4px 8px}#lab-project-index.lab-rail button>b{font-size:11px}}
+
+/* Monitor copy uses a quieter humanist face; reading-view typography stays unchanged. */
+.lab-project-screen,.lab-project-screen p,.lab-project-screen span,.lab-project-screen li,.lab-project-screen a,.lab-project-screen button{font-family:'Avenir Next',Avenir,'Segoe UI',sans-serif}
+.lab-project-screen .screen-description{font-size:20px;line-height:1.55}
+.screen-connection{display:flex;align-items:center;gap:18px}
+.screen-close{display:inline-flex;align-items:center;justify-content:center;width:44px;height:36px;border:1px solid #6885a859;border-radius:4px;background:transparent;color:#c7d6e9;cursor:pointer;letter-spacing:normal}
+.screen-close:hover{background:#ffffff12;color:#fff}.screen-close:focus-visible{outline:2px solid #65bdeb;outline-offset:3px}
+.board-pinned-diagram .board-sketch{filter:none}

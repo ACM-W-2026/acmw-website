@@ -104,6 +104,7 @@ export function createLab(host: HTMLElement, source: HTMLElement, onStation: (in
   for (let y = 0.4; y < 2.4; y += 0.55) box(scene, [2.95, 0.03, 0.02], [8.8, y, -9.91], "#25333a", 0);
   // Original advocacy notices: decorative copy, not quotations or news reports.
   const noticeTextures: THREE.CanvasTexture[] = [];
+  const noticeLogo = new Image();
   for (const side of [-1, 1]) {
     const notice = document.createElement("canvas"); notice.width = 800; notice.height = 850;
     const ink = notice.getContext("2d")!;
@@ -112,13 +113,17 @@ export function createLab(host: HTMLElement, source: HTMLElement, onStation: (in
     ink.fillStyle = "#f0e7d4"; ink.fillRect(45, 50, 710, 410);
     ink.fillStyle = side < 0 ? "#a12762" : "#18557b"; ink.fillRect(45, 50, 710, 90);
     ink.fillStyle = "#fff4e5"; ink.font = "22px sans-serif"; ink.fillText("SSN ACM-W  /  VOICES & IDEAS", 75, 105);
-    ink.fillStyle = "#273448"; ink.font = "bold 64px sans-serif"; ink.fillText(headlines[0], 75, 235); ink.fillText(headlines[1], 75, 315);
+    ink.fillStyle = "#273448"; ink.font = side < 0 ? "bold 64px sans-serif" : "bold 54px sans-serif"; ink.fillText(headlines[0], 75, 235); ink.fillText(headlines[1], 75, 315);
     ink.font = "27px Georgia"; ink.fillText(headlines[2], 75, 380); ink.fillText(headlines[3], 75, 422);
     ink.save(); ink.translate(390, 640); ink.rotate(side * 0.04); ink.fillStyle = side < 0 ? "#dce9ee" : "#efd9e3"; ink.fillRect(-340,-130,680,270);
     ink.fillStyle = "#334057"; ink.font = "bold 37px Georgia"; ink.fillText(headlines[4], -300, -30); ink.fillText(headlines[5], -300, 25);
     ink.font = "20px sans-serif"; ink.fillText("Learn. Lead. Lift each other.", -300, 91); ink.restore();
     for (const [x,y] of [[100,70],[700,70],[130,530],[650,540]]) { ink.beginPath(); ink.arc(x,y,10,0,Math.PI*2); ink.fillStyle="#b8326c"; ink.fill(); }
     const texture = new THREE.CanvasTexture(notice); texture.colorSpace = THREE.SRGBColorSpace; noticeTextures.push(texture);
+    if (side > 0) {
+      noticeLogo.onload = () => { ink.drawImage(noticeLogo, 535, 145, 190, 238); texture.needsUpdate = true; invalid = true; };
+      noticeLogo.src = "/assets/ssn-acmw-logo.png";
+    }
     box(scene, [3.6, 4, 0.17], [side * 7.2, 4.35, -10.65], "#6b7c91", 0.05);
     const poster = new THREE.Mesh(new THREE.PlaneGeometry(3.4,3.8),new THREE.MeshStandardMaterial({map:texture,roughness:.95})); poster.position.set(side * 7.2,4.35,-10.55); scene.add(poster);
   }
@@ -144,7 +149,7 @@ export function createLab(host: HTMLElement, source: HTMLElement, onStation: (in
     return object;
   }
   attach(source.querySelector<HTMLElement>('[data-lab-screen="board"]')!, new THREE.Vector3(0, 4.15, -10.23), 0, 6.9, 1000);
-  const poses: Pose[] = [{ position: new THREE.Vector3(0, 4.4, 2.8), target: new THREE.Vector3(0, 3.9, -10.3) }];
+  const poses: Pose[] = [{ position: new THREE.Vector3(0, 4.25, -0.8), target: new THREE.Vector3(0, 4.05, -10.3) }];
   const stations: { group: THREE.Group; center: THREE.Vector3; rotation: number }[] = [];
   LAB_PROJECTS.forEach((project, index) => {
     const group = new THREE.Group();
@@ -280,6 +285,7 @@ export function createLab(host: HTMLElement, source: HTMLElement, onStation: (in
     document.documentElement.style.scrollBehavior = previousBehavior;
     originals.reverse().forEach(({ element, parent, next, style }) => { if (style === null) element.removeAttribute("style"); else element.setAttribute("style", style); element.inert = false; parent.insertBefore(element, next && next.parentNode === parent ? next : null); });
     scene.traverse(object => { if (object instanceof THREE.Mesh) { object.geometry.dispose(); const list = Array.isArray(object.material) ? object.material : [object.material]; list.forEach(m => m.dispose()); } });
+    noticeLogo.onload = null; noticeLogo.src = "";
     noticeTextures.forEach(texture => texture.dispose()); wallpaper.dispose(); renderer.dispose(); host.replaceChildren();
   } };
 }
