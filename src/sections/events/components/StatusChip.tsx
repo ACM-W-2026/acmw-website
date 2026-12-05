@@ -10,7 +10,6 @@ const LABEL: Record<EventStatus, string> = { upcoming: "Upcoming", ongoing: "Ong
 export function StatusChip({ status }: { status: EventStatus }) {
   return (
     <span className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 text-[0.8rem] font-medium ring-1 ring-inset ${STYLE[status]}`}>
-      {status === "upcoming" && <span aria-hidden className="size-1.5 rounded-full bg-(--ev-pink)" />}
       {LABEL[status]}
     </span>
   );

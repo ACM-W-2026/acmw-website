@@ -59,7 +59,7 @@ const GW = 5; // glyph width in dots
 const GH = 7; // glyph height in dots
 const LINE_GAP = 2; // empty font rows between lines
 const MAX_PITCH = 9; // spacing of the fine dot grid, in CSS px
-const MIN_PITCH = 5;
+const MIN_PITCH = 4; // below this the dots blur together
 
 type Dot = { x: number; y: number; on: boolean };
 
@@ -135,6 +135,7 @@ export function DotMatrix({ label, active = false, band = [0.08, 0.92] }: { labe
       }
       const k = best.k;
       pitch = best.pitch;
+      canvas.dataset.k = String(k); // stroke thickness in dots, handy for checking
 
       // Text block position snapped to the grid, then one grid across the panel.
       const blockW = best.cols * k * pitch;

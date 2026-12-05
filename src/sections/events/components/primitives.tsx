@@ -1,17 +1,10 @@
 import type { ReactNode } from "react";
 import { assetHref } from "../lib";
-import type { EventDocument, EventKind } from "../types";
+import type { EventDocument } from "../types";
 import { Icon } from "./Icon";
 
 export const focusRing =
   "focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-(--ev-blue)";
-
-export const KIND_DOT: Record<EventKind, string> = {
-  flagship: "bg-(--ev-pink)",
-  contest: "bg-(--ev-blue)",
-  celebration: "bg-(--ev-rose)",
-  workshop: "bg-(--ev-teal)",
-};
 
 export function ReportLink({ report, label }: { report: EventDocument; label?: string }) {
   return (

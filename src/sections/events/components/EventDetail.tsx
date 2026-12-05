@@ -9,7 +9,7 @@ import { DotMatrix } from "./DotMatrix";
 import { StatusChip } from "./StatusChip";
 import { ThreadArt } from "./ThreadArt";
 import { Icon } from "./Icon";
-import { focusRing, KIND_DOT, ReportLink } from "./primitives";
+import { focusRing, ReportLink } from "./primitives";
 import { SectionBar } from "./SectionBar";
 
 const MONTH_SHORT = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
@@ -42,7 +42,6 @@ export function EventDetail({ event }: { event: EventRecord }) {
             <div className="ev-in flex flex-wrap items-center gap-3">
               <StatusChip status={event.status} />
               <span className="ev-mono inline-flex items-center gap-2 text-[0.75rem] tracking-[0.12em] text-(--ev-muted) uppercase">
-                <span aria-hidden className={`size-1.5 rounded-full ${KIND_DOT[event.kind]}`} />
                 {KIND_LABEL[event.kind]} · {event.edition}
               </span>
             </div>
@@ -85,7 +84,6 @@ export function EventDetail({ event }: { event: EventRecord }) {
               <ul className="mt-2">
                 {event.highlights.map((h) => (
                   <li key={h} className="flex gap-3 border-b border-(--ev-rule) py-3">
-                    <span aria-hidden className="mt-2.5 size-1.5 shrink-0 rounded-full bg-(--ev-pink)" />
                     {h}
                   </li>
                 ))}

@@ -9,7 +9,7 @@ import { DotMatrix } from "./DotMatrix";
 import { StatusChip } from "./StatusChip";
 import { ThreadArt } from "./ThreadArt";
 import { Icon } from "./Icon";
-import { focusRing, KIND_DOT, OutLink, ReportLink } from "./primitives";
+import { focusRing, OutLink, ReportLink } from "./primitives";
 
 type Filter = "all" | "upcoming" | "past" | "ongoing";
 
@@ -29,7 +29,6 @@ export function EventCards({ upcoming, past, ongoing, openIds }: { upcoming: Eve
       <div className="flex flex-col gap-6 border-b border-(--ev-rule) pb-6 sm:flex-row sm:items-end sm:justify-between">
         <div>
           <p className="ev-mono text-[0.75rem] tracking-[0.14em] text-(--ev-pink-soft) uppercase">
-            <span aria-hidden className="mr-2 inline-block size-1.5 -translate-y-px rounded-full bg-(--ev-pink)" />
             Archive
           </p>
           <h2 id="ev-all" className="ev-display mt-2 text-5xl sm:text-6xl">
@@ -126,7 +125,6 @@ function Group({ id, label, count, children }: { id?: string; label: string; cou
 function Meta({ event }: { event: EventRecord }) {
   return (
     <p className="ev-mono flex flex-wrap items-center gap-x-2 text-[0.72rem] tracking-[0.12em] uppercase">
-      <span aria-hidden className={`size-1.5 rounded-full ${KIND_DOT[event.kind]}`} />
       <span className="text-(--ev-muted)">{KIND_LABEL[event.kind]}</span>
       <span aria-hidden className="text-(--ev-faint)">/</span>
       <span className="text-(--ev-pink-soft)">{formatEventDate(event)}</span>

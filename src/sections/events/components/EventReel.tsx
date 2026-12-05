@@ -20,8 +20,9 @@ export type ReelItem = { event: EventRecord; registrationOpen: boolean } | { nex
  *
  * It loops: the panels are rendered three times and the scroll position is
  * quietly moved back into the middle copy whenever it nears either end, so
- * it never runs out. The two outer copies are hidden from screen readers and
- * keyboard focus, which see each event once.
+ * it never runs out. The two outer copies still work with the mouse and touch
+ * (hover, click), but are hidden from screen readers and skipped by Tab, so
+ * those see each event once.
  */
 export function EventReel({ items }: { items: ReelItem[] }) {
   const clipId = useId().replace(/:/g, "");
@@ -196,13 +197,12 @@ export function EventReel({ items }: { items: ReelItem[] }) {
   );
 }
 
-const panelSize = "relative h-[clamp(22rem,36vw,30rem)] w-[80vw] shrink-0 snap-center sm:w-[46vw] lg:w-[min(30vw,26rem)]";
+const panelSize = "relative h-[clamp(22rem,36vw,30rem)] w-[80vw] shrink-0 snap-center sm:w-[46vw] xl:w-[min(30vw,26rem)]";
 
 type CopyProps = { pulling: boolean; clone: boolean; first: boolean };
-/** Outer loop copies: visible, but skipped by screen readers and Tab. */
+/** Outer loop copies: work with mouse and touch, skipped by screen readers and Tab. */
 const copyAttrs = ({ clone, first }: CopyProps) => ({
   "aria-hidden": clone || undefined,
-  inert: clone || undefined,
   "data-first": first ? "" : undefined,
 });
 
@@ -212,6 +212,7 @@ function Panel({ item, pulling, ...copy }: { item: Extract<ReelItem, { event: Ev
     <li className={panelSize} {...copyAttrs({ pulling, ...copy })}>
       <Link
         href={`/events/${e.slug}`}
+        tabIndex={copy.clone ? -1 : undefined}
         draggable={false}
         data-dm-host
         className={`group relative block size-full overflow-hidden bg-[#0b1119] focus-visible:outline-2 focus-visible:-outline-offset-4 focus-visible:outline-(--ev-blue)`}
@@ -227,7 +228,14 @@ function Panel({ item, pulling, ...copy }: { item: Extract<ReelItem, { event: Ev
           </div>
           <div data-dm-avoid="bottom" className="pb-6">
             <p className="ev-mono text-[0.75rem] tracking-[0.12em] text-(--ev-pink-soft) uppercase">{formatEventDate(e)}</p>
-            <h3 className="ev-display mt-2 text-[clamp(2rem,3.4vw,2.9rem)] leading-[0.95] transition-colors group-hover:text-(--ev-accent)">{e.title}</h3>
+            <h3
+              className={`ev-display mt-2 leading-[0.95] transition-colors group-hover:text-(--ev-accent) ${
+                // Long titles step down a size, so they wrap less and leave room for the dot date.
+                e.title.length > 14 ? "text-[clamp(1.6rem,2.5vw,2.2rem)]" : "text-[clamp(2rem,3.4vw,2.9rem)]"
+              }`}
+            >
+              {e.title}
+            </h3>
             <p className="ev-mono mt-4 inline-flex items-center gap-2 text-[0.72rem] tracking-[0.14em] uppercase">
               {item.registrationOpen ? (
                 <span className="rounded-full bg-(--ev-pink-strong) px-3 py-1.5 text-white">Register now</span>
@@ -246,7 +254,7 @@ function Panel({ item, pulling, ...copy }: { item: Extract<ReelItem, { event: Ev
 function NextPanel({ pulling, ...copy }: CopyProps) {
   return (
     <li className={panelSize} {...copyAttrs({ pulling, ...copy })}>
-      <a href="#ev-upcoming" draggable={false} data-dm-host className="group relative block size-full overflow-hidden bg-[#0b1119] focus-visible:outline-2 focus-visible:-outline-offset-4 focus-visible:outline-(--ev-blue)">
+      <a href="#ev-upcoming" tabIndex={copy.clone ? -1 : undefined} draggable={false} data-dm-host className="group relative block size-full overflow-hidden bg-[#0b1119] focus-visible:outline-2 focus-visible:-outline-offset-4 focus-visible:outline-(--ev-blue)">
         <ThreadArt seed="next-knot" kind="next" className="absolute inset-0 opacity-70" />
         <DotMatrix label={"SOON"} active={pulling} />
         <div className="absolute inset-0 flex flex-col justify-between bg-linear-to-t from-[#0b1119] via-[#0b1119]/30 to-transparent p-6 sm:p-8">
