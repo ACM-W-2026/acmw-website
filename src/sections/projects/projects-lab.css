@@ -73,3 +73,5 @@
 @media(max-width:700px){.lab-wordmark{display:flex;margin-inline:0;font-size:13px;gap:6px}.lab-header-logo{width:24px;height:24px}.lab-wordmark>span{display:none}}
 
 .lab-wordmark{margin-inline:0}.lab-toolbar{pointer-events:none}.lab-toolbar>a{pointer-events:auto}
+
+.lab-screen-close-overlay{position:fixed;z-index:5;pointer-events:auto;background:#18243a;padding:0}

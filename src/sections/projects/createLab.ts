@@ -112,7 +112,7 @@ export function createLab(host: HTMLElement, source: HTMLElement, onStation: (in
     const headlines = side < 0 ? ["WOMEN BELONG", "IN EVERY LAB.", "Equal opportunity.", "Extraordinary ideas.", "Build a world where", "every voice is heard."] : ["HER IDEAS.", "OUR FUTURE.", "More women in computing.", "More possibilities for everyone.", "Challenge the bias.", "Change the system."];
     ink.fillStyle = "#f0e7d4"; ink.fillRect(45, 50, 710, 410);
     ink.fillStyle = side < 0 ? "#a12762" : "#18557b"; ink.fillRect(45, 50, 710, 90);
-    ink.fillStyle = "#fff4e5"; ink.font = "22px sans-serif"; ink.fillText("SSN ACM-W  /  VOICES & IDEAS", 75, 105);
+    ink.fillStyle = "#fff4e5"; ink.font = "22px sans-serif"; ink.fillText("SSN ACM-W  /  VOICES & IDEAS", side > 0 ? 155 : 75, 105);
     ink.fillStyle = "#273448"; ink.font = side < 0 ? "bold 64px sans-serif" : "bold 54px sans-serif"; ink.fillText(headlines[0], 75, 235); ink.fillText(headlines[1], 75, 315);
     ink.font = "27px Georgia"; ink.fillText(headlines[2], 75, 380); ink.fillText(headlines[3], 75, 422);
     ink.save(); ink.translate(390, 640); ink.rotate(side * 0.04); ink.fillStyle = side < 0 ? "#dce9ee" : "#efd9e3"; ink.fillRect(-340,-130,680,270);
@@ -121,7 +121,7 @@ export function createLab(host: HTMLElement, source: HTMLElement, onStation: (in
     for (const [x,y] of [[100,70],[700,70],[130,530],[650,540]]) { ink.beginPath(); ink.arc(x,y,10,0,Math.PI*2); ink.fillStyle="#b8326c"; ink.fill(); }
     const texture = new THREE.CanvasTexture(notice); texture.colorSpace = THREE.SRGBColorSpace; noticeTextures.push(texture);
     if (side > 0) {
-      noticeLogo.onload = () => { ink.drawImage(noticeLogo, 535, 145, 190, 238); texture.needsUpdate = true; invalid = true; };
+      noticeLogo.onload = () => { ink.drawImage(noticeLogo, 535, 145, 190, 238); ink.fillStyle = "#f0e7d4"; ink.fillRect(65, 62, 75, 68); ink.drawImage(noticeLogo, 20, 75, 410, 410, 73, 66, 59, 59); texture.needsUpdate = true; invalid = true; };
       noticeLogo.src = "/assets/ssn-acmw-logo.png";
     }
     box(scene, [3.6, 4, 0.17], [side * 7.2, 4.35, -10.65], "#6b7c91", 0.05);
@@ -219,6 +219,13 @@ export function createLab(host: HTMLElement, source: HTMLElement, onStation: (in
     poses.push({ position: center.clone().addScaledVector(normal, 4.6), target: center.clone() });
     stations.push({ group, center, rotation: angle });
   });
+  // Keep the close control outside CSS3D so browser hit testing stays reliable.
+  const closeOverlay = document.createElement("button");
+  closeOverlay.className = "screen-close lab-screen-close-overlay";
+  closeOverlay.innerHTML = '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M6 6L18 18M6 18L18 6"/></svg>';
+  closeOverlay.style.display = "none";
+  closeOverlay.onclick = () => goTo(0);
+  host.append(closeOverlay);
   let frame = 0;
   let progress = 0;
   let active = -1;
@@ -292,9 +299,22 @@ export function createLab(host: HTMLElement, source: HTMLElement, onStation: (in
       element.style.pointerEvents = interactive ? "auto" : "none";
     });
     renderer.render(scene, camera); css.render(cssScene, camera);
+    closeOverlay.style.display = "none";
+    cssObjects.forEach(object => {
+      const close = object.element.querySelector<HTMLElement>(".screen-close");
+      if (!close) return;
+      close.style.visibility = "hidden";
+      if (object.element.inert || object.element.style.visibility === "hidden") return;
+      const rect = close.getBoundingClientRect();
+      closeOverlay.setAttribute("aria-label", close.getAttribute("aria-label")!);
+      closeOverlay.title = "Back to projects board";
+      Object.assign(closeOverlay.style, { display: "flex", left: `${rect.left}px`, top: `${rect.top}px`, width: `${rect.width}px`, height: `${rect.height}px` });
+    });
   }
   frame = requestAnimationFrame(render);
   return { goTo, dispose() {
+    closeOverlay.remove();
+    cssObjects.forEach(object => object.element.querySelectorAll<HTMLElement>(".screen-close").forEach(close => { close.style.visibility = ""; }));
     host.removeEventListener("click", onScreenClick);
     cancelAnimationFrame(frame); observer.disconnect();
     window.removeEventListener("scroll", onScroll); window.removeEventListener("wheel", cancel); window.removeEventListener("touchstart", cancel); window.removeEventListener("keydown", onKey); window.removeEventListener("hashchange", onHash);

@@ -61,6 +61,7 @@ test("dossier keeps phone content readable without an obstructing index", async 
   const note = page.locator("#orderbook.dossier-section");
   await note.scrollIntoViewIfNeeded();
   await expect(note).toBeVisible();
+  expect(await note.evaluate(e => getComputedStyle(e, "::before").display)).toBe("none");
   await expect(page.locator("#lab-project-index")).toHaveCount(0);
   await expect(note.getByRole("link", { name: "Explore the code" })).toHaveAttribute("href", "https://github.com/gkavinrajanCodes/Orderbook");
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
@@ -100,6 +101,7 @@ test("fully focused monitors return to the board by clicking the visible X", asy
     await expect(page.locator("main")).toHaveAttribute("data-station", String(index + 1));
     await page.waitForTimeout(3500);
     const close = page.getByRole("button", { name: `Return from ${title} to projects board`, exact: true });
+    await close.click({ trial: true });
     const rect = await close.boundingBox();
     expect(rect).not.toBeNull();
     await page.mouse.click(rect!.x + rect!.width / 2, rect!.y + rect!.height / 2);
