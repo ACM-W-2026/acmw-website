@@ -38,7 +38,7 @@ test.describe("Canonical Eight-Route Topology & Accessibility Smoke Suite", () =
   }
 });
 
-test.describe("The Thread We Carry & Terminal Fork Journey", () => {
+test.describe("The Thread We Carry & Mosaic formation", () => {
   test("native scroll journey advances forward and reverses cleanly", async ({ page }) => {
     await page.goto("/");
     const journeyPage = page.locator('[data-testid="journey-page"]');
@@ -62,11 +62,11 @@ test.describe("The Thread We Carry & Terminal Fork Journey", () => {
     const midProgress = await journeyPage.getAttribute("data-history-progress");
     expect(Number(midProgress)).toBeGreaterThan(0);
 
-    // Scroll down to Terminal Fork
+    // Scroll through the Mosaic formation
     await page.evaluate(() => window.scrollTo({ top: document.body.scrollHeight, behavior: "instant" }));
     await page.waitForTimeout(500);
 
-    const forkProgress = await journeyPage.getAttribute("data-fork-progress");
+    const forkProgress = await journeyPage.getAttribute("data-formation-progress");
     expect(Number(forkProgress)).toBeGreaterThan(0);
 
     // Scroll backwards to verify reverse uncurling and stability
@@ -101,26 +101,7 @@ test.describe("The Thread We Carry & Terminal Fork Journey", () => {
     }
   });
 
-  test("terminal fork enables selecting a facet strand and navigating", async ({ page }) => {
-    await page.goto("/");
-    const journeyPage = page.locator('[data-testid="journey-page"]');
-    await expect(journeyPage).toBeVisible();
-    await page.waitForTimeout(600);
 
-    // Scroll to bottom and ensure fork progress is fully active
-    await page.evaluate(() => window.scrollTo({ top: document.body.scrollHeight, behavior: "instant" }));
-    await page.waitForTimeout(800);
-
-    const aboutBranch = page.locator('[data-testid="fork-branch-about"]').or(
-      page.locator('[data-testid="mobile-fork-branch-about"]')
-    );
-    await expect(aboutBranch.first()).toBeAttached();
-    await aboutBranch.first().click({ force: true });
-
-    // Verifies navigation to /about
-    await expect(page).toHaveURL(/\/about$/, { timeout: 10000 });
-    await expect(page.getByRole("heading", { name: "About ACM-W" })).toBeVisible();
-  });
 });
 
 test.describe("Living Mosaic Homepage & Interactive Exploration", () => {
@@ -205,19 +186,7 @@ test.describe("Living Mosaic Homepage & Interactive Exploration", () => {
     await expect(page.getByRole("heading", { name: "Become part of the thread." })).toBeInViewport();
   });
 
-  test("keeps the Fork geometry while routing Join Us to the anchor and disabling CSpathshala", async ({ page }) => {
-    await page.setViewportSize({ width: 1600, height: 1000 });
-    await page.goto("/");
-    const fork = page.getByTestId("journey-page");
-    await page.evaluate(() => window.scrollTo({ top: document.documentElement.scrollHeight, behavior: "instant" }));
-    await expect(fork).toHaveAttribute("data-fork-progress", /^1(?:\.0+)?$/);
-    const unavailable = page.getByTestId("fork-branch-outreach");
-    await expect(unavailable).toBeDisabled();
-    await expect(unavailable).toContainText("Coming Soon");
-    await page.getByTestId("fork-branch-join-us").click();
-    await expect(page).toHaveURL(/\/home#join-us$/);
-    await expect(page.getByRole("heading", { name: "Become part of the thread." })).toBeInViewport();
-  });
+
 });
 
 test.describe("Responsive Viewport & Reduced Motion Adaptability", () => {
@@ -353,24 +322,26 @@ test.describe("Governance, Safety & Quarantine Invariants", () => {
       await page.evaluate((y) => window.scrollTo({ top: y, behavior: "instant" }), 2200);
       await page.waitForTimeout(300);
 
-      const maxScroll = await page.evaluate(
-        () => document.documentElement.scrollHeight - window.innerHeight
+      const historyEnd = await page.getByTestId("journey-page").evaluate(
+        (journey) => Number(journey.dataset.formationStart)
       );
       let lo = 0;
-      let hi = maxScroll;
+      let hi = historyEnd;
       for (let i = 0; i < 12; i++) {
         const mid = Math.round((lo + hi) / 2);
         await page.evaluate((top) => window.scrollTo({ top, behavior: "instant" }), mid);
-        await page.waitForTimeout(250);
-        const anchorY = await page.evaluate(() => {
+        await page.waitForTimeout(580);
+        const station = await page.evaluate(() => {
           const circle = document.querySelector('[data-testid="station-anchor-PION-01"] circle');
           if (!circle) return null;
           const r = circle.getBoundingClientRect();
-          return r.top + r.height / 2;
+          const exhibit = document.querySelector('[data-exhibit-id="PION-01"]');
+          return { y: r.top + r.height / 2, open: exhibit?.getAttribute("data-exhibit-state") === "open" };
         });
-        if (anchorY === null) break;
-        if (Math.abs(anchorY - targetAnchorY) <= 12) break;
-        if (anchorY > targetAnchorY) lo = mid;
+        if (station === null) break;
+        const atDwellCenter = Math.abs(station.y - targetAnchorY) <= 12;
+        if (atDwellCenter && station.open) break;
+        if (station.y > targetAnchorY || atDwellCenter) lo = mid;
         else hi = mid;
       }
 
@@ -409,7 +380,7 @@ test.describe("Governance, Safety & Quarantine Invariants", () => {
     }
   });
 
-  test("supports direct Skip to Fork, Living Mosaic navigation, and interactive atmosphere without errors", async ({
+  test("supports direct Skip to Formation, Living Mosaic navigation, and interactive atmosphere without errors", async ({
     page,
   }) => {
     const errors: string[] = [];
@@ -424,13 +395,13 @@ test.describe("Governance, Safety & Quarantine Invariants", () => {
     await page.mouse.click(240, 420);
     await page.waitForTimeout(150);
 
-    // Direct Skip to Fork jumps straight to Terminal Fork without snapping back
-    const skipForkBtn = page.getByTestId("skip-to-fork-button");
-    await expect(skipForkBtn).toBeVisible();
-    await skipForkBtn.click();
+    // Skip to Formation jumps to the historical endpoint without snapping back
+    const skipFormationBtn = page.getByTestId("skip-to-formation-button");
+    await expect(skipFormationBtn).toBeVisible();
+    await skipFormationBtn.click();
     await expect
       .poll(
-        () => page.locator('[data-testid="journey-page"]').getAttribute("data-fork-progress"),
+        () => page.locator('[data-testid="journey-page"]').getAttribute("data-formation-progress"),
         { timeout: 6000 }
       )
       .not.toBe("0.0000");

@@ -23,23 +23,25 @@ const socialLinks = [
   ["YouTube", socials?.youtube],
 ] as const;
 
-export function MosaicHomePage() {
+export function MosaicHomePage({ embedded = false }: { embedded?: boolean }) {
+  const Content = embedded ? "div" : "main";
   return (
     <div className={`${display.variable} living-mosaic-page`}>
+      {embedded && <p className="formation-narrative">Everything they began, we carry forward.</p>}
       <header className="living-mosaic-top">
-        <Link href="/" className="living-mosaic-timeline"><ArrowLeft size={14} aria-hidden="true" /> Back to Timeline Story</Link>
+        <Link href={embedded ? "/#main-content" : "/"} className="living-mosaic-timeline"><ArrowLeft size={14} aria-hidden="true" /> Back to Timeline Story</Link>
         <span className="living-mosaic-identity">
           <svg viewBox="-40 -42 80 84" aria-hidden="true"><ChapterEmblem /></svg>
           SSN ACM-W
         </span>
       </header>
 
-      <main id="main-content">
+      <Content id={embedded ? undefined : "main-content"}>
         <header className="living-mosaic-hero">
           <h1 className="living-mosaic-heading">The Living Mosaic</h1>
           <p className="living-mosaic-tagline">Many paths. One thread.</p>
         </header>
-        <LivingMosaic />
+        <LivingMosaic forming={embedded} />
         <div className="living-mosaic-fallback" role="navigation" aria-label="Chapter destinations">
           {mosaicRegions.map(({ id, label, href }) => href
             ? <Link key={id} href={href}>{label}</Link>
@@ -75,7 +77,7 @@ export function MosaicHomePage() {
             </section>
           </div>
         </section>
-      </main>
+      </Content>
 
       <footer className="living-mosaic-footer">
         <div>

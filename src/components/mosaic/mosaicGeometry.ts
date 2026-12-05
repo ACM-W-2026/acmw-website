@@ -101,3 +101,29 @@ const sharedEdges = [
 export const seams = sharedEdges.map((id) => trace([[id]]));
 
 export const knots = [upperLeft, upperRight, lowerRight, lowerLeft, midLeft];
+
+// Both outer strands begin at the southern junction. The inner routes grow
+// from completed rim junctions and meet around About's shared cell.
+export const weavingRim = [
+  { path: trace([["southWest"], ["westNorth"], ["northEast"]]), start: .27, end: .51 },
+  { path: trace([["lowerRim", true], ["eastSouth", true]]), start: .27, end: .51 },
+];
+export const weaveOrigin = south;
+
+const schedules: Record<(typeof sharedEdges)[number], readonly [number, number, true?]> = {
+  northSpoke: [.43, .52],
+  eastSpoke: [.51, .66],
+  southeastSpoke: [.40, .64],
+  southSpoke: [.48, .66],
+  westSpoke: [.38, .51],
+  centreTop: [.52, .56],
+  centreRight: [.56, .61],
+  centreBottom: [.61, .66],
+  centreLowerLeft: [.57, .66, true],
+  centreUpperLeft: [.51, .57],
+};
+
+export const weavingSeams = sharedEdges.map((id) => {
+  const [start, end, reverse] = schedules[id];
+  return { path: trace([[id, reverse]]), start, end };
+});

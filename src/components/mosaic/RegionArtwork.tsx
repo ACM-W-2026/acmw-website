@@ -47,7 +47,7 @@ function ProjectArtwork() {
         <path opacity=".4" d="M575 145h44l24-21h40m-61 49h76l20-20h31m210-31h87l30-31h112m-129 108h43l24-22h51m-214 50h43l27-20h70" />
         <path opacity=".35" d="M680 215h102l35-17h90l17-10h62M641 227h136l56-13h109M717 245h35l27-9h126" />
       </g>
-      <g transform="translate(686 75) rotate(-7 116 65)">
+      <g data-art-start=".755" transform="translate(686 75) rotate(-7 116 65)">
         <path d="M2 4h221l10 9v96l-10 11H2Z" fill="#101922" stroke="#729bad" strokeOpacity=".75" />
         <path d="M10 13h205v94H10Z" fill="url(#mosaic-screen)" stroke="#79a8c4" strokeOpacity=".58" />
         <path d="M22 31h181M116 33v64M29 93V42m0 51h74m30-1h63" fill="none" stroke="#abc8cc" opacity=".34" />
@@ -56,7 +56,7 @@ function ProjectArtwork() {
         <path d="M102 121v13l-43 9h99l-39-10v-12" fill="#1c303c" stroke="#60889b" />
         <circle cx="224" cy="101" r="1.5" fill="#ecc29e" />
       </g>
-      <g transform="translate(938 89) rotate(7 91 52)" opacity=".79">
+      <g data-art-start=".777" transform="translate(938 89) rotate(7 91 52)" opacity=".79">
         <path d="M0 0h183v104H0Z" fill="#0e1a21" stroke="#6e98a9" />
         <path d="M7 8h169v86H7Z" fill="url(#mosaic-screen)" stroke="#577b8b" />
         <g transform="translate(19 22)" fill="none" stroke="#9cb7bf" strokeWidth=".9">
@@ -84,8 +84,8 @@ function EditorialArtwork() {
         <ellipse cx="1072" cy="430" rx="201" ry="128" transform="rotate(-16 1072 430)" opacity=".21" strokeDasharray="1 7" />
         <path d="M781 531c132 30 241 20 408-28M799 546c133 29 252 16 393-24" opacity=".19" />
       </g>
-      {covers.map(({ issue, transform, opacity }) => (
-        <g key={issue} transform={transform} opacity={opacity}>
+      {covers.map(({ issue, transform, opacity }, index) => (
+        <g key={issue} transform={transform} opacity={opacity} data-art-start={.789 + .012 * index}>
           <rect x="6" y="8" width="107" height="146" fill="#100e15" opacity=".72" />
           <rect x="1" y="2" width="105" height="145" fill="#d0bbb0" />
           <image href={`/assets/editorial/gazette/${issue}/page-01.webp`} width="105" height="144" preserveAspectRatio="xMidYMid slice" />
@@ -123,16 +123,16 @@ function TeamArtwork() {
   return (
     <g fill="none">
       <path d="M66 445Q231 318 468 439M66 459Q231 331 476 451M107 464Q273 392 460 468" stroke="#b69ead" opacity=".24" />
-      <g transform="translate(158 410) scale(.76)" fill="#514153" fillOpacity=".87" stroke="#bc96b0" strokeOpacity=".58">
+      <g data-art-start=".795" transform="translate(158 410) scale(.76)" fill="#514153" fillOpacity=".87" stroke="#bc96b0" strokeOpacity=".58">
         <path d={figure} />
       </g>
-      <g transform="translate(301 410) scale(.88)" fill="#314654" stroke="#8fb0bf" strokeOpacity=".64">
+      <g data-art-start=".805" transform="translate(301 410) scale(.88)" fill="#314654" stroke="#8fb0bf" strokeOpacity=".64">
         <path d={figure} />
       </g>
-      <g transform="translate(224 421) scale(1.02)" fill="#505061" stroke="#d1abb7" strokeOpacity=".79">
+      <g data-art-start=".818" transform="translate(224 421) scale(1.02)" fill="#505061" stroke="#d1abb7" strokeOpacity=".79">
         <path d={figure} />
       </g>
-      <g transform="translate(361 428) scale(.66)" fill="#56444f" stroke="#c493a9" strokeOpacity=".6">
+      <g data-art-start=".827" transform="translate(361 428) scale(.66)" fill="#56444f" stroke="#c493a9" strokeOpacity=".6">
         <path d={figure} />
       </g>
       <path d="M113 452c69 32 112-26 167-6s86 25 155-11" stroke="#d39eae" strokeOpacity=".64" />
@@ -149,7 +149,7 @@ function PathshalaArtwork() {
         <path d="M479 522c49 8 66-19 94-18m-79 48c9-20 14-47 27-72m192 12c9 26 35 10 43 43m10 28c-22-2-37 20-66 22" />
         <path d="M437 578c51-29 63-52 112-55m138 33c19 26 44 29 101 8M467 520c43-24 84-23 113-7" opacity=".49" />
       </g>
-      {nodes.map(([x, y]) => <circle key={x} cx={x} cy={y} r="2.3" fill="#93b5ae" opacity=".72" />)}
+      {nodes.map(([x, y]) => <circle key={x} cx={x} cy={y} r="2.3" fill="#93b5ae" opacity=".72" data-art-start={.83 + (y % 7) * .003} />)}
     </>
   );
 }

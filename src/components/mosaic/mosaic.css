@@ -4,9 +4,10 @@
   --rule: #b6a39536;
   color: var(--cream);
   min-height: 100vh;
-  background:
+  --mosaic-background:
     radial-gradient(ellipse 56% 42rem at 48% 26rem, #262229 0%, #18191f 55%, transparent 100%),
     #111217;
+  background: var(--mosaic-background);
 }
 
 .living-mosaic-page a {
@@ -323,4 +324,107 @@
 
 @media (prefers-reduced-motion: reduce) {
   .living-mosaic-cell-light, .living-mosaic-region-arrow { transition: none; }
+}
+
+/* The timeline overlaps the pinned composition during the first act. */
+.mosaic-formation {
+  position: relative;
+  z-index: 5;
+}
+
+.formation-silk,
+.formation-narrative {
+  display: none;
+}
+
+@media (min-width: 1024px) and (prefers-reduced-motion: no-preference) {
+  .mosaic-journey { --formation-history-hold: 104svh; overflow-anchor: none; }
+
+  .mosaic-formation {
+    margin-top: calc(-100vh - var(--formation-history-hold));
+    pointer-events: none;
+  }
+
+  .formation-home {
+    position: sticky;
+    top: 0;
+  }
+
+  .formation-runway { height: 340svh; }
+  .mosaic-formation[data-ready]:not([data-weaving]) { pointer-events: auto; }
+
+  .mosaic-formation:not([data-ready]) .formation-home {
+    visibility: hidden;
+  }
+
+  .mosaic-formation[data-weaving] .living-mosaic-page {
+    background: none;
+    isolation: isolate;
+  }
+
+  .mosaic-formation[data-weaving] .living-mosaic-page::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    background: var(--mosaic-background);
+    opacity: var(--formation-background, 0);
+  }
+
+  .mosaic-formation[data-weaving] :is(.living-mosaic-top, .living-mosaic-hero) {
+    opacity: var(--formation-title, 0);
+  }
+
+  .mosaic-formation[data-weaving] :is(.living-mosaic-join, .living-mosaic-footer) {
+    visibility: hidden;
+  }
+
+  .mosaic-formation[data-weaving] .living-mosaic-shadow {
+    opacity: var(--formation-seams, 0);
+  }
+
+  .mosaic-formation[data-weaving] .living-mosaic-seams {
+    opacity: var(--formation-seams, 0);
+  }
+
+  .mosaic-formation[data-weaving] .formation-tails {
+    opacity: var(--formation-tails, 0);
+  }
+
+  .mosaic-formation[data-weaving] .formation-silk {
+    display: inline;
+    fill: none;
+    stroke: url(#formation-silk);
+    stroke-width: 1.5;
+    stroke-linecap: round;
+    opacity: calc(1 - var(--formation-seams, 0));
+  }
+
+  .formation-silk circle { stroke: none; }
+
+  .mosaic-formation[data-weaving] .formation-narrative {
+    position: absolute;
+    z-index: 1;
+    top: 62vh;
+    left: 50%;
+    transform: translateX(-50%);
+    display: block;
+    margin: 0;
+    text-align: center;
+    width: min(80vw, 27em);
+    color: #f4e8d6;
+    font: italic 500 clamp(1.4rem, 2.6vw, 2.6rem) / 1.15 var(--mosaic-serif), Georgia, serif;
+    text-shadow: 0 2px 10px #04070c, 0 0 24px #04070c;
+    opacity: var(--formation-narrative, 0);
+    pointer-events: none;
+  }
+
+  .mosaic-journey[data-formation-active] .journey-quick-nav [data-testid="skip-to-formation-button"],
+  .mosaic-journey[data-formation-settled] .journey-quick-nav {
+    visibility: hidden;
+  }
+}
+
+@media (max-width: 1023px), (prefers-reduced-motion: reduce) {
+  .journey-formation-skip { display: none; }
 }

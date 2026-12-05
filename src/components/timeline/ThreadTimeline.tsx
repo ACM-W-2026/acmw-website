@@ -1557,7 +1557,7 @@ export const ThreadTimeline: React.FC<ThreadTimelineProps> = ({
       data-testid="thread-timeline"
       suppressHydrationWarning
       className="relative w-full text-[#F5F8FA] selection:bg-[#1595D0]/30 selection:text-[#F5F8FA]"
-      style={{ height: `${outerStageHeight}px`, backgroundColor: "transparent" }}
+      style={{ height: prefersReducedMotion ? `${outerStageHeight}px` : `calc(${outerStageHeight}px + var(--formation-history-hold, 0px))`, backgroundColor: "transparent" }}
       aria-label="The Thread We Carry — Darkness-First Historical Timeline"
     >
       {/* Sticky Camera Frame: pins during opening logo birth & per-station dwell windows */}
