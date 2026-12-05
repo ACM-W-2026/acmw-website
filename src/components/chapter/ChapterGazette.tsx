@@ -7,7 +7,11 @@ export default function ChapterGazette() {
   );
 
   return (
-    <section aria-labelledby="chapter-gazette-heading" className="relative border-t border-white/10 pt-7">
+    <section
+      id="chapter-gazette"
+      aria-labelledby="chapter-gazette-heading"
+      className="relative scroll-mt-24 border-t border-white/10 pt-7"
+    >
       <div aria-hidden="true" className="pointer-events-none absolute right-2 top-5 flex items-center gap-2 text-[#1595D0]/60">
         <span className="h-px w-10 bg-gradient-to-r from-transparent to-current" />
         <span className="text-xs">✦</span>

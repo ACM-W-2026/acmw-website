@@ -61,6 +61,18 @@ test.describe("Team CardDeal scroll experience", () => {
           }),
         );
         expect(landedCards).toBe(true);
+
+        if (expectedCounts[index] === 5) {
+          const rowCounts = await deal.locator("[data-card]").evaluateAll((cards) => {
+            const rows = new Map<number, number>();
+            for (const card of cards) {
+              const row = Math.round(card.getBoundingClientRect().top);
+              rows.set(row, (rows.get(row) ?? 0) + 1);
+            }
+            return [...rows.values()];
+          });
+          expect(rowCounts).toEqual(width < 700 ? [1, 1, 1, 1, 1] : [3, 2]);
+        }
       }
 
       const noHorizontalOverflow = await page.evaluate(
@@ -72,18 +84,73 @@ test.describe("Team CardDeal scroll experience", () => {
 
   test("renders every card immediately without 3D motion when reduced motion is preferred", async ({ page }) => {
     await page.emulateMedia({ reducedMotion: "reduce" });
-    await page.setViewportSize({ width: 390, height: 844 });
-    await page.goto("/team");
+    for (const width of [1280, 768, 390]) {
+      await page.setViewportSize({ width, height: width < 640 ? 844 : 900 });
+      await page.goto("/team");
 
-    const cards = page.locator("[data-card]");
-    await expect(cards).toHaveCount(41);
-    await expect.poll(async () => cards.evaluateAll((items) =>
-      items.every((card) => (card as HTMLElement).style.visibility === "visible"),
-    ), { timeout: 10000 }).toBe(true);
-    const remainingFill = await cards.evaluateAll((items) => items.map((card) =>
-      Number((card as HTMLElement).style.getPropertyValue("--fill")),
-    ));
-    expect(remainingFill.every((fill) => fill < 0.001)).toBe(true);
-    await expect(page.locator('[data-testid="card-deal-sequence"][data-reduced-motion="true"]')).toHaveCount(8);
+      const verticals = page.getByTestId("team-vertical");
+      const cards = page.locator("[data-card]");
+      const portraits = page.locator("[data-member-id] img");
+      await expect(cards).toHaveCount(41);
+      await expect(portraits).toHaveCount(39);
+      const centeredRows = await verticals.evaluateAll((sections) =>
+        sections.every((section) => {
+          const cards = [...section.querySelectorAll<HTMLElement>("[data-card]")];
+          const grid = cards[0]?.parentElement;
+          if (!grid) return false;
+          const gridCenter = grid.getBoundingClientRect().left + grid.clientWidth / 2;
+          const rows = new Map<number, DOMRect[]>();
+          for (const card of cards) {
+            const rect = card.getBoundingClientRect();
+            const row = Math.round(rect.top);
+            rows.set(row, [...(rows.get(row) ?? []), rect]);
+          }
+          return [...rows.values()].every((row) => {
+            const rowCenter = (row[0].left + row[row.length - 1].right) / 2;
+            return Math.abs(rowCenter - gridCenter) < 2;
+          });
+        }),
+      );
+      expect(centeredRows).toBe(true);
+
+      const fiveMemberRows = await verticals.evaluateAll((sections) =>
+        sections
+          .filter((section) => section.getAttribute("data-card-count") === "5")
+          .map((section) => {
+            const rows = new Map<number, number>();
+            for (const card of section.querySelectorAll<HTMLElement>("[data-card]")) {
+              const row = Math.round(card.getBoundingClientRect().top);
+              rows.set(row, (rows.get(row) ?? 0) + 1);
+            }
+            return [...rows.values()];
+          }),
+      );
+      expect(fiveMemberRows).toHaveLength(4);
+      expect(fiveMemberRows).toEqual(
+        Array.from({ length: 4 }, () =>
+          width < 700 ? [1, 1, 1, 1, 1] : [3, 2],
+        ),
+      );
+
+      await portraits.evaluateAll((images) => {
+        for (const image of images) {
+          (image as HTMLImageElement).loading = "eager";
+        }
+      });
+      await expect.poll(async () => portraits.evaluateAll((images) =>
+        images.every((image) => {
+          const portrait = image as HTMLImageElement;
+          return portrait.complete && portrait.naturalWidth > 0;
+        }),
+      ), { timeout: 10000 }).toBe(true);
+      await expect.poll(async () => cards.evaluateAll((items) =>
+        items.every((card) => (card as HTMLElement).style.visibility === "visible"),
+      ), { timeout: 10000 }).toBe(true);
+      const remainingFill = await cards.evaluateAll((items) => items.map((card) =>
+        Number((card as HTMLElement).style.getPropertyValue("--fill")),
+      ));
+      expect(remainingFill.every((fill) => fill < 0.001)).toBe(true);
+      await expect(page.locator('[data-testid="card-deal-sequence"][data-reduced-motion="true"]')).toHaveCount(8);
+    }
   });
 });

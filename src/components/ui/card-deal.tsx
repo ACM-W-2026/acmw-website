@@ -305,8 +305,10 @@ export function CardDeal({
       grid = els.map((_, i) => {
         const r = Math.floor(i / cols);
         const c = i % cols;
+        const rowCount = Math.min(cols, n - r * cols);
+        const rowWidth = rowCount * w + (rowCount - 1) * gap;
         return {
-          x: -totalW / 2 + c * (w + gap) + w / 2,
+          x: -rowWidth / 2 + c * (w + gap) + w / 2,
           y: top + r * (size.h + gap) + size.h / 2,
         };
       });
@@ -568,7 +570,15 @@ export function CardDeal({
 
   if (reducedMotion) {
     const desktopCols = Math.min(columns, cards.length);
-    const mdCols = Math.min(3, desktopCols);
+    const cardGridClass = desktopCols === 2 ? "md:mx-auto md:max-w-[660px]" : "";
+    const cardBasis =
+      desktopCols === 2
+        ? "sm:basis-[calc(50%_-_0.625rem)]"
+        : desktopCols === 3
+          ? "md:basis-[calc(33.333%_-_0.833rem)]"
+          : desktopCols >= 4
+            ? "md:basis-[calc(33.333%_-_0.833rem)] lg:basis-[calc(25%_-_0.9375rem)]"
+            : "";
 
     return (
       <section
@@ -608,11 +618,7 @@ export function CardDeal({
           <div className="relative z-10 mx-auto w-full max-w-[1100px] px-4 sm:px-6">
             {header ? <div className="mb-6">{header}</div> : null}
             <div
-              className={
-                desktopCols === 2
-                  ? "grid grid-cols-1 gap-3.5 sm:grid-cols-2 sm:gap-5 md:mx-auto md:max-w-[660px]"
-                  : `grid grid-cols-1 gap-3.5 sm:gap-5 ${mdCols >= 3 ? "md:grid-cols-3" : "md:grid-cols-2"} ${desktopCols >= 4 ? "lg:grid-cols-4" : desktopCols === 3 ? "lg:grid-cols-3" : "lg:grid-cols-2"}`
-              }
+              className={`flex flex-wrap justify-center gap-3.5 sm:gap-5 ${cardGridClass}`}
             >
               {cards.map((card) => (
                 <div
@@ -621,7 +627,7 @@ export function CardDeal({
                   data-member-id={card.id}
                   data-testid={`deal-card-${card.id}`}
                   aria-hidden="true"
-                  className="mx-auto w-full max-w-[400px] overflow-hidden md:max-w-none"
+                  className={`w-full max-w-[400px] overflow-hidden md:max-w-none ${cardBasis}`}
                   style={
                     {
                       visibility: "visible",

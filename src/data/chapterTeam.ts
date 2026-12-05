@@ -31,6 +31,57 @@ export interface ChapterTenure {
 }
 
 const placeholder = { kind: "placeholder" } as const;
+const MEMBER_PHOTOS: Record<string, string> = {
+  "akshaya-lakshmi-s": "akshaya-lakshmi-s.jpg",
+  "ananya-raman": "ananya-raman.jpeg",
+  "gopika-ganesan": "gopika-ganesan.jpeg",
+  "rethanya-p": "rethanya-p.jpg",
+  nilaa: "nilaa-a-j.jpg",
+
+  "darshana-n": "darshana-n.jpg",
+  "isha-venkataraman": "isha-venkataraman.jpeg",
+
+  shrika: "shrika.jpg",
+  "kaviya-e": "kaviya-e.jpg",
+
+  saranya: "saranya-senthilkumar.jpg",
+  harshini: "harshini-ps.jpg",
+  "abdiel-a": "abdiel-a.png",
+  bhavani: "bhavani-sadasivan.jpg",
+
+  "aakash-b": "aakash-balasubramanian.jpg",
+  "aarthi-a": "aarthi-a.jpeg",
+  "raghunandan-shaji": "raghunandan-shaji.jpg",
+  "naren-karthik-kandasamy": "naren-karthik-kandasamy.jpeg",
+  "tejaswin-bhola": "tejaswin-bhola.jpg",
+  "nethra-balaji": "nethra-balaji.jfif",
+
+  "hemnath-d": "hemnath-d.jpg",
+  "shree-m": "shree-m.jpg",
+  "akkshaya-kumar-r-v": "akkshaya-kumar-r-v.jpeg",
+  "s-r-aadhithya": "s-r-aadhithya.jpg",
+  "anagha-p": "anagha-p.jpg",
+  "mantha-sai-manaswini": "mantha-sai-manaswini.jpeg",
+
+  "yadushree-v": "yadushree-v.jpg",
+  "ramanan-m": "ramanan-m.jpg",
+  "balakumaran-s": "balakumaran-m.jpeg",
+  "sadhana-m": "sadhana-m.png",
+  "preethi-sree-m": "preethi-sree-m.jpg",
+
+  "vijaya-raghavan-k-s": "vijaya-raghavan-k-s.jpg",
+  "hrithika-s": "hrithika-s.jpg",
+  "subhiksha-g": "subhiksha-g.jpeg",
+  "poojashree-v": "poojashree-v.jpg",
+  "ashritha-a": "ashritha-a.jpeg",
+
+  "rhea-sankar": "rhea-sankar.jpeg",
+  "madhav-subash-kesavan": "madhav-subash-kesavan.jpeg",
+  "srivathsan-g": "srivathsan-g.png",
+  "diya-bharath": "diya-bharath.jpeg",
+  "ashwinkumar-dhanasekaran": "ashwinkumar-dhanasekaran.jpg",
+  "adhiti-sudhakar": "adhiti-sudhakar.jpg",
+};
 
 const member = (
   id: string,
@@ -39,15 +90,25 @@ const member = (
   yearOfStudy: string,
   level: MemberLevel,
   displayOrder: number,
-): ChapterMember => ({
-  id,
-  name,
-  designation,
-  yearOfStudy,
-  level,
-  image: placeholder,
-  displayOrder,
-});
+): ChapterMember => {
+  const filename = MEMBER_PHOTOS[id];
+
+  return {
+    id,
+    name,
+    designation,
+    yearOfStudy,
+    level,
+    image: filename
+      ? {
+          kind: "photo",
+          src: `/images/team/team_photos_ready/${filename}`,
+          alt: `${name} - ${designation}`,
+        }
+      : placeholder,
+    displayOrder,
+  };
+};
 
 export const CHAPTER_TENURES: ChapterTenure[] = [
   {
@@ -119,14 +180,14 @@ export const CHAPTER_TENURES: ChapterTenure[] = [
       },
       {
         id: "csp",
-        name: "Community Service Programme (CSP)",
+        name: "CS Pathsala",
         displayOrder: 5,
         members: [
-          member("yadushree-v", "Yadushree V", "CSP Head", "CSE – IV", "head", 0),
-          member("ramanan-m", "Ramanan M", "CSP Member", "CSE – IV", "member", 1),
-          member("balakumaran-s", "Balakumaran S", "CSP Member", "M.Tech CSE – III", "member", 2),
-          member("sadhana-m", "Sadhana M", "CSP Member", "CSE – III", "member", 3),
-          member("preethi-sree-m", "Preethi Sree M", "CSP Member", "M.Tech CSE – II", "member", 4),
+          member("yadushree-v", "Yadushree V", "CS Pathsala Head", "CSE – IV", "head", 0),
+          member("ramanan-m", "Ramanan M", "CS Pathsala Member", "CSE – IV", "member", 1),
+          member("balakumaran-s", "Balakumaran S", "CS Pathsala Member", "M.Tech CSE – III", "member", 2),
+          member("sadhana-m", "Sadhana M", "CS Pathsala Member", "CSE – III", "member", 3),
+          member("preethi-sree-m", "Preethi Sree M", "CS Pathsala Member", "M.Tech CSE – II", "member", 4),
         ],
       },
       {

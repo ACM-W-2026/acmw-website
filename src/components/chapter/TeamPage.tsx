@@ -1,7 +1,7 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { ArrowLeft, Compass, Home, Sparkles } from "lucide-react";
+import { ArrowDown, ArrowLeft, Compass, Home, Sparkles } from "lucide-react";
 import { CHAPTER_INFO } from "../../data/acmwData";
 import { FACET_DEFINITIONS, FACET_LIST } from "../../data/facets";
 import { CHAPTER_TENURES, DEFAULT_CHAPTER_TENURE_ID } from "../../data/chapterTeam";
@@ -123,6 +123,16 @@ export default function TeamPage() {
       <main id="main-content" className="relative z-10 flex-1 pb-16">
         <div className="mx-auto w-full max-w-7xl px-4 sm:px-8">
           <FacultySpotlight />
+        </div>
+
+        <div className="mx-auto mt-8 flex w-full max-w-7xl justify-end px-4 sm:px-8">
+          <a
+            href="#chapter-gazette"
+            className="inline-flex min-h-11 items-center gap-2 rounded-lg border border-[#C96C8E]/35 bg-[#C96C8E]/[0.06] px-4 py-2 font-mono text-xs font-semibold tracking-wide text-[#C96C8E] transition-colors hover:bg-[#C96C8E]/10 focus:outline-none focus-visible:ring-2 focus-visible:ring-[#C96C8E]"
+          >
+            View Archive
+            <ArrowDown aria-hidden="true" className="h-3.5 w-3.5" />
+          </a>
         </div>
 
         <div className="mt-12">

@@ -14,8 +14,31 @@ interface CouncilSectionProps {
   defaultTenureId: string;
 }
 
+const portraitPositions: Record<string, string> = {
+  "akshaya-lakshmi-s": "center 20%",
+  "aarthi-a": "center 60%",
+  "ashritha-a": "center 50%",
+  "balakumaran-s": "center 38%",
+  "darshana-n": "center 8%",
+  "diya-bharath": "center 72%",
+  "gopika-ganesan": "center 46%",
+  "harshini": "center 18%",
+  "mantha-sai-manaswini": "center 38%",
+  "naren-karthik-kandasamy": "center 42%",
+  "ramanan-m": "38% 38%",
+  "rhea-sankar": "center 38%",
+  "rethanya-p": "68% 32%",
+  "s-r-aadhithya": "center 25%",
+  "sadhana-m": "center 2%",
+  "shree-m": "center 38%",
+  "srivathsan-g": "center 38%",
+  "subhiksha-g": "center 16%",
+  "tejaswin-bhola": "center 42%",
+  "adhiti-sudhakar": "center 38%",
+  "yadushree-v": "center 6%",
+};
+
 function MemberCard({ member }: { member: ChapterMember }) {
-  const leader = member.level !== "member";
   const accent = member.level === "head" ? "#1595D0" : "#C96C8E";
 
   return (
@@ -26,7 +49,7 @@ function MemberCard({ member }: { member: ChapterMember }) {
         borderColor: `${accent}55`,
       }}
     >
-      <div className="relative min-h-0 flex-[0_0_41%] overflow-hidden border-b border-white/10 bg-[#060A10]/55">
+      <div className="relative min-h-0 flex-[0_0_75%] overflow-hidden border-b border-white/10 bg-[#060A10]/55">
         {member.image.kind === "photo" ? (
           <Image
             src={member.image.src}
@@ -34,6 +57,7 @@ function MemberCard({ member }: { member: ChapterMember }) {
             fill
             sizes="(max-width: 699px) 90vw, (max-width: 899px) 32vw, 24vw"
             className="object-cover"
+            style={{ objectPosition: portraitPositions[member.id] ?? "center 30%" }}
             unoptimized
           />
         ) : (
@@ -56,24 +80,14 @@ function MemberCard({ member }: { member: ChapterMember }) {
         )}
       </div>
 
-      <div className="flex min-h-0 flex-1 flex-col p-[5.2cqw]">
-        {leader ? (
-          <span className="mb-[2.2cqw] inline-flex items-center gap-1.5 self-start rounded border border-white/20 bg-white/[0.06] px-[2.4cqw] py-[0.8cqw] font-mono text-[clamp(8px,3.2cqw,10px)] uppercase tracking-wider text-[var(--deal-ink,#F5F8FA)]">
-            <span
-              aria-hidden="true"
-              className="h-1.5 w-1.5 rounded-full"
-              style={{ backgroundColor: accent }}
-            />
-            {member.level === "co-head" ? "Co-head" : "Head"}
-          </span>
-        ) : null}
-        <h4 className="font-serif text-[clamp(14px,6.4cqw,20px)] leading-[1.2] text-[var(--deal-ink,#F5F8FA)]">
+      <div className="flex min-h-0 flex-1 flex-col p-[2.4cqw]">
+        <h4 className="font-serif text-[clamp(12px,5cqw,16px)] font-semibold leading-[1.05] text-[var(--deal-ink,#F5F8FA)]">
           {member.name}
         </h4>
-        <p className="mt-[1.4cqw] text-[clamp(11px,4.5cqw,14px)] leading-[1.3] text-[var(--deal-mute,#A0B0C0)]">
+        <p className="mt-[0.7cqw] text-[clamp(10px,3.8cqw,12px)] font-semibold leading-[1.15] text-[var(--deal-mute,#A0B0C0)]">
           {member.designation}
         </p>
-        <p className="mt-auto pt-[2cqw] font-mono text-[clamp(10px,3.8cqw,12px)] text-[var(--deal-mute,#A0B0C0)]">
+        <p className="mt-auto pt-[0.8cqw] font-mono text-[clamp(9px,3.2cqw,10px)] leading-[1.1] text-[var(--deal-mute,#A0B0C0)]">
           {member.yearOfStudy}
         </p>
       </div>
@@ -85,7 +99,7 @@ function VerticalSection({ vertical }: { vertical: ChapterVertical }) {
   const members = [...vertical.members].sort((a, b) => a.displayOrder - b.displayOrder);
   const cards: DealCard[] = members.map((member) => ({
     id: member.id,
-    label: `${member.name}, ${member.designation}, ${member.yearOfStudy}${member.level === "member" ? "" : `, ${member.level === "co-head" ? "Co-head" : "Head"}`}`,
+    label: `${member.name}, ${member.designation}, ${member.yearOfStudy}`,
     content: <MemberCard member={member} />,
   }));
   const sequenceLength = 1.3 + cards.length * 0.28;
@@ -103,9 +117,6 @@ function VerticalSection({ vertical }: { vertical: ChapterVertical }) {
         >
           {vertical.name}
         </h3>
-        <span className="font-mono text-xs text-[#A0B0C0]">
-          {cards.length.toString().padStart(2, "0")} members
-        </span>
       </div>
       <div className="flex items-center gap-3" aria-hidden="true">
         <svg viewBox="0 0 112 18" className="h-4 w-24 text-[#1595D0]" fill="none">
@@ -134,7 +145,7 @@ function VerticalSection({ vertical }: { vertical: ChapterVertical }) {
         cards={cards}
         sectionLabel={`${vertical.name} members`}
         header={verticalHeader}
-        columns={4}
+        columns={members.length === 5 ? 3 : 4}
         maxCardWidth={300}
         aspect={0.96}
         mobileAspect={0.8}

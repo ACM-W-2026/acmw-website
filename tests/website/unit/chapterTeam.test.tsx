@@ -43,12 +43,12 @@ const expectedRoster = [
     ["Mantha Sai Manaswini", "Event Management Member", "CSE – II"],
     ["Kaviya E", "Event Management Member", "CSE – II"],
   ]],
-  ["Community Service Programme (CSP)", [
-    ["Yadushree V", "CSP Head", "CSE – IV"],
-    ["Ramanan M", "CSP Member", "CSE – IV"],
-    ["Balakumaran S", "CSP Member", "M.Tech CSE – III"],
-    ["Sadhana M", "CSP Member", "CSE – III"],
-    ["Preethi Sree M", "CSP Member", "M.Tech CSE – II"],
+  ["CS Pathsala", [
+    ["Yadushree V", "CS Pathsala Head", "CSE – IV"],
+    ["Ramanan M", "CS Pathsala Member", "CSE – IV"],
+    ["Balakumaran S", "CS Pathsala Member", "M.Tech CSE – III"],
+    ["Sadhana M", "CS Pathsala Member", "CSE – III"],
+    ["Preethi Sree M", "CS Pathsala Member", "M.Tech CSE – II"],
   ]],
   ["Editorial Team", [
     ["Vijaya Raghavan K S", "Editorial Head", "M.Tech CSE – III"],
@@ -90,9 +90,18 @@ describe("Our Chapter Team page", () => {
     ]);
     expect(actualRoster).toEqual(expectedRoster);
     expect(tenure.verticals.flatMap(({ members }) => members)).toHaveLength(41);
-    expect(tenure.verticals.flatMap(({ members }) => members).every(
-      ({ image }) => image.kind === "placeholder",
-    )).toBe(true);
+    const members = tenure.verticals.flatMap(({ members }) => members);
+    const photos = members.filter(({ image }) => image.kind === "photo");
+    expect(photos).toHaveLength(39);
+    expect(members.filter(({ image }) => image.kind === "placeholder").map(({ id }) => id)).toEqual([
+      "shrika",
+      "kaviya-e",
+    ]);
+    for (const { image } of photos) {
+      if (image.kind === "photo") {
+        expect(image.src).toMatch(/^\/images\/team\/team_photos_ready\/[^/]+$/);
+      }
+    }
   });
 
   it("renders the shell, faculty card, ordered vertical deals, all members and Gazette", () => {
@@ -114,7 +123,12 @@ describe("Our Chapter Team page", () => {
     const memberIds = verticals.flatMap(({ members }) => members.map(({ id }) => id));
     expect((html.match(/data-testid="deal-card-/g) ?? [])).toHaveLength(41);
     for (const id of memberIds) expect(html).toContain(`data-member-id="${id}"`);
-    expect(html).toContain("Photograph not yet available for Akshaya Lakshmi S");
+    expect(html).toContain("Photograph not yet available for Shrika");
+    expect(html).toContain('href="#chapter-gazette"');
+    expect(html).toContain('id="chapter-gazette"');
+    expect(html).not.toContain("CSP");
+    expect(html).not.toContain(">Head</span>");
+    expect(html).not.toContain("members</span>");
     expect(html).toContain("Dr. P. Mirunalini");
     expect(html).toContain("Monogram for Dr. P. Mirunalini");
     expect((html.match(/data-testid="newsletter-card-NEWS-/g) ?? [])).toHaveLength(5);
