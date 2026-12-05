@@ -51,26 +51,26 @@ test("phones default to reading view and can explicitly opt into 3D", async ({ p
 });
 
 
-test("dossier keeps phone content readable and index follows rotation", async ({ page }) => {
+test("dossier keeps phone content readable without an obstructing index", async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto("/projects");
   const note = page.locator("#orderbook.dossier-section");
   await note.scrollIntoViewIfNeeded();
   await expect(note).toBeVisible();
-  await expect(page.getByRole("button", { name: "Travel to Orderbook", exact: true })).toHaveAttribute("aria-current", "location");
+  await expect(page.locator("#lab-project-index")).toHaveCount(0);
   await expect(note.getByRole("link", { name: "Explore the code" })).toHaveAttribute("href", "https://github.com/gkavinrajanCodes/Orderbook");
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
   await expect(page.locator("h1")).toHaveCount(1);
   await page.setViewportSize({ width: 844, height: 390 });
   await page.locator("#tcp-sniffer.dossier-section").scrollIntoViewIfNeeded();
-  await expect(page.getByRole("button", { name: "Travel to TCP Sniffer", exact: true })).toHaveAttribute("aria-current", "location");
+  await expect(page.locator("#lab-project-index")).toHaveCount(0);
 });
 
 test("desktop reduced-motion deep links open the requested dossier", async ({ page }) => {
   await page.emulateMedia({ reducedMotion: "reduce" });
   await page.goto("/projects#iisy");
   await expect(page.locator("#iisy.dossier-section").getByRole("heading", { name: "IIsy", exact: true })).toBeInViewport();
-  await expect(page.getByRole("button", { name: "Travel to IIsy", exact: true })).toHaveAttribute("aria-current", "location");
+  await expect(page.locator("#lab-project-index")).toHaveCount(0);
 });
 
 test("reading thread advances and reverses with scroll and stops for reduced motion", async ({ page }) => {

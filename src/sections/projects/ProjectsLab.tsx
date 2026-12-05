@@ -56,28 +56,12 @@ export default function ProjectsLab() {
   const BoardHeading = flat ? "div" : "h1";
   useEffect(() => {
     if (!flat) return;
-    const notes = [...document.querySelectorAll<HTMLElement>(".dossier-section")];
-    const updateActive = () => {
-      let current = 0;
-      notes.forEach((note, index) => { if (note.getBoundingClientRect().top <= innerHeight * 0.4) current = index; });
-      setActive(current);
-    };
-    let observer: IntersectionObserver;
-    const observe = () => {
-      observer?.disconnect();
-      observer = new IntersectionObserver(updateActive, { rootMargin: `-${Math.round(innerHeight * 0.39)}px 0px -${Math.round(innerHeight * 0.6)}px 0px` });
-      notes.forEach(note => observer.observe(note));
-      updateActive();
-    };
-    observe();
-    window.addEventListener("resize", observe);
     const slug = location.hash.slice(1).replace("proj-", "").toLowerCase();
     const project = LAB_PROJECTS.find(p => p.slug === slug || p.id.toLowerCase() === slug);
     const frame = requestAnimationFrame(() => {
       if (project) document.getElementById(project.slug)?.scrollIntoView({ behavior: "instant" });
-      updateActive();
     });
-    return () => { cancelAnimationFrame(frame); observer.disconnect(); window.removeEventListener("resize", observe); };
+    return () => { cancelAnimationFrame(frame); };
   }, [flat]);
 
   return (
@@ -94,7 +78,7 @@ export default function ProjectsLab() {
 
       </>}
 
-      <nav id="lab-project-index" style={{ backdropFilter: "blur(8px)", WebkitBackdropFilter: "blur(8px)" }} className="lab-rail" aria-label="Project index">{["Projects", ...LAB_PROJECTS.map(p => p.title)].map((title, i) => <button key={title} aria-label={`Travel to ${title}`} aria-current={active === i ? "location" : undefined} onClick={() => flat ? document.getElementById(i === 0 ? "lab-heading" : LAB_PROJECTS[i - 1].slug)?.scrollIntoView() : goTo(i)}><span /><b>{title}</b></button>)}</nav>
+      {!flat && <nav id="lab-project-index" style={{ backdropFilter: "blur(8px)", WebkitBackdropFilter: "blur(8px)" }} className="lab-rail" aria-label="Project index">{["Projects", ...LAB_PROJECTS.map(p => p.title)].map((title, i) => <button key={title} aria-label={`Travel to ${title}`} aria-current={active === i ? "location" : undefined} onClick={() => goTo(i)}><span /><b>{title}</b></button>)}</nav>}
 
       {flat && <ProjectDossier />}
       <div className="lab-screen-source" ref={screens} hidden={flat}>
