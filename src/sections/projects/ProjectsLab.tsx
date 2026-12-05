@@ -67,7 +67,7 @@ export default function ProjectsLab() {
   return (
     <main id="main-content" className={`projects-lab ${flat ? "lab-reading" : ""}`} data-testid="projects-lab" data-station={active}>
       <header className="lab-toolbar">
-        <Link className="lab-wordmark" href="/home">SSN ACM-W <span>/ Projects & Research</span></Link>
+        <Link className="lab-wordmark" href="/home"><svg className="lab-header-logo" viewBox="20 75 410 410" aria-hidden="true"><image href="/assets/ssn-acmw-logo.png" width="447" height="559" /></svg>SSN ACM-W <span>/ Projects & Research</span></Link>
         <Link className="lab-control" href="/home"><ArrowLeft size={15} /> Back to Loom</Link>
       </header>
 
@@ -83,7 +83,7 @@ export default function ProjectsLab() {
       {flat && <ProjectDossier />}
       <div className="lab-screen-source" ref={screens} hidden={flat}>
         <section className="lab-blackboard" data-lab-screen="board" id={flat ? undefined : "lab-heading"}>
-          <div className="board-rule"><span>SSN ACM-W</span><span>COMPUTER LAB</span></div>
+          <div className="board-rule"><span className="board-chapter"><svg className="board-chalk-logo" viewBox="20 75 410 410" aria-hidden="true"><image href="/assets/ssn-acmw-logo.png" width="447" height="559" /></svg>SSN ACM-W</span><span>COMPUTER LAB</span></div>
           <div className="board-pinned-diagram"><span className="board-magnet" /><BoardSketch /><span className="board-sketch-caption">Find your workstation</span></div>
           <BoardHeading>Projects &{" "}<br /><em>Research.</em></BoardHeading>
           <p>A room for things we build.<br />Choose a project. Take a closer look.</p>
