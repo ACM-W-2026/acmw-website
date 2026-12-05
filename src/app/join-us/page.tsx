@@ -1,5 +1,5 @@
-import { FacetPage } from "../../components/pages/FacetPage";
+import { JoinUsPage as JoinUsView } from "../../components/pages/JoinUsPage";
 
 export default function JoinUsPage() {
-  return <FacetPage facetId="join-us" />;
+  return <JoinUsView />;
 }

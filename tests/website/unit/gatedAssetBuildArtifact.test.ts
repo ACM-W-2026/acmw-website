@@ -2,13 +2,14 @@ import { describe, it, expect } from "vitest";
 import crypto from "crypto";
 import fs from "fs";
 import path from "path";
+import { DOCS_03_INTERNAL } from "../support/internalDocuments";
 
 /**
  * Gated Asset Exclusion & Build-Artifact Protection Test (Next.js Edition)
  *
  * Verifies fail-closed asset governance across:
  * 1. public/ tree via exact approved relative-path allowlist & SHA-256 digests
- * 2. .next/ build output (manifests, HTML, static JS/CSS bundles, RSC payloads)
+ * 2. production .next output (excluding dev/cache) including source maps
  */
 
 describe("Gated Asset Exclusion & Next.js Build-Artifact Protection", () => {
@@ -150,6 +151,88 @@ describe("Gated Asset Exclusion & Next.js Build-Artifact Protection", () => {
       "85b1f3938316e88a8e008f98abac7269beae165d05091e9a39a5cb4a4787963e",
     "assets/pioneers/silhouette/radia-perlman-silhouette.webp":
       "2cd224c0977666ad99abc747e0005195134b6852df8cb1051c0fb722e6592443",
+    "images/team/team_photos_ready/aakash-balasubramanian.jpg":
+      "3fa364e791cc208cc4c5a9f752664b8b7212870af589a601bc14d593543d3a66",
+    "images/team/team_photos_ready/aarthi-a.jpeg":
+      "8c1ba4ac60872ed9f18061efd445cff628a86d39477c47584d4a25b9a5c74ad6",
+    "images/team/team_photos_ready/abdiel-a.png":
+      "4f0abbea21be295a72e65396263bd2bb26b938c3ec6f073d7c8e09dc395085f5",
+    "images/team/team_photos_ready/adhiti-sudhakar.jpg":
+      "253b73602ce5a76d7acf0ebafac0e2433cf913980850db7fa664426d42bb1ea8",
+    "images/team/team_photos_ready/akkshaya-kumar-r-v.jpeg":
+      "072bd9da3b568f6aa7ab0a1f6c39bdc0113e9e3812fd6ca12b43f09915d0741d",
+    "images/team/team_photos_ready/akshaya-lakshmi-s.jpg":
+      "b1c80c976f7095970fb24021f1c35d445cd6fd2429422725ec74a6da99ddb5e4",
+    "images/team/team_photos_ready/anagha-p.jpg":
+      "308db1bcc36e35109bcc8b7348fb34146d64128ad8f5d702af6db50d01a30c77",
+    "images/team/team_photos_ready/ananya-raman.jpeg":
+      "ade736c2c13eecbea18ded8a49298c3031049edd97aa29aca9ee3d4ad81653c6",
+    "images/team/team_photos_ready/ashritha-a.jpeg":
+      "605cae2cd2500ccf9ec9fd1dc06a8920928e4ca2acda7feeaacb0baa7c9ec7a2",
+    "images/team/team_photos_ready/ashwinkumar-dhanasekaran.jpg":
+      "41fe7e78df9f579871bdab75eb7b841f93a134f0be761fdb3b219ab4e3a9dd01",
+    "images/team/team_photos_ready/balakumaran-m.jpeg":
+      "3a77ad91c94266b29fee3a73b23ccac2d6e9dd9b14f0509ca17f9f653e7eff0d",
+    "images/team/team_photos_ready/bhavani-sadasivan.jpg":
+      "c0607b4909864c58911f65974b182746a59bb36d9874efd277f32366ed3ed2fd",
+    "images/team/team_photos_ready/darshana-n.jpg":
+      "6e20879d7a6625d89448f16c49f2bc496a67b57c8ec9dd624c6e34eabbe86955",
+    "images/team/team_photos_ready/diya-bharath.jpeg":
+      "1a3058cf954113275c686d1e4e47c43e3541a7b3275b4bff26c9b5135ce6cfcc",
+    "images/team/team_photos_ready/gopika-ganesan.jpeg":
+      "a4f723f0ad731cd43d9c5d962870bbee12a568beef68c952455897855d7f9e2a",
+    "images/team/team_photos_ready/harshini-ps.jpg":
+      "7ecfe1d1516f38260f8b2be59032ee3b75b632e01580664a513382f108822e4b",
+    "images/team/team_photos_ready/hemnath-d.jpg":
+      "4276e7b9cf9b41162199b15be16b19771864b4de8f6755df19232d8c8d7af848",
+    "images/team/team_photos_ready/hrithika-s.jpg":
+      "791567302be2b8b116dcd5717b314309f5edd44891223ed0d16c9574fbf9d84a",
+    "images/team/team_photos_ready/isha-venkataraman.jpeg":
+      "9b2969ac2171dae7c1c9bc53c4cc3126ecbfcc7bbfc305b11244b36332bdd082",
+    "images/team/team_photos_ready/kaviya-e.jpg":
+      "8ada03032eb56f78df7938f7ab93028d530f0b177154120672fda37cb16b0fb4",
+    "images/team/team_photos_ready/madhav-subash-kesavan.jpeg":
+      "2a52135a84cdfcc10c689bb1f542eb374279dafe385d2aaa97a28b3df2bf1bf1",
+    "images/team/team_photos_ready/mantha-sai-manaswini.jpeg":
+      "2ef8e4336ea343ddadc9ecf9761f39514322c0ae07c3a79043f9b7358c2de4c1",
+    "images/team/team_photos_ready/naren-karthik-kandasamy.jpeg":
+      "ba4ff5f3f3121f3bf88bfa15f189d0a6de694793f7ada519dc19aa6175203d05",
+    "images/team/team_photos_ready/nethra-balaji.jfif":
+      "e8434c7b93f25e3183c71e497c198ed01a37afc2600f23c737e0b3b00cc6f45e",
+    "images/team/team_photos_ready/nilaa-a-j.jpg":
+      "de7b586479b3ec340a6d28973765aaa5052b17836d7681217dff962e201ca3ba",
+    "images/team/team_photos_ready/poojashree-v.jpg":
+      "191b521e279871d7c7a337a88537ed5e5eb3406993c22cc18db0315842b05ee1",
+    "images/team/team_photos_ready/preethi-sree-m.jpg":
+      "efdeb09e7efbbc29f73a84473c90ce3b59b0ba67d55da4b5bc3ace9c51394ee0",
+    "images/team/team_photos_ready/raghunandan-shaji.jpg":
+      "52d0a4e31b0f5164f4d00ea7a36b9f218ba8e17cf92b1974a9358ffe9cc30e8e",
+    "images/team/team_photos_ready/ramanan-m.jpg":
+      "c9cf93228832f5af7e523204a581f09e01c8ef2ed670dbf5867e25dbe142b31e",
+    "images/team/team_photos_ready/rethanya-p.jpg":
+      "ba839fce22edc4dbe2feb62ef1bab0a3ed665bcef18913cd54fe5d4b2b04970a",
+    "images/team/team_photos_ready/rhea-sankar.jpeg":
+      "73655c8b7d18f3806f04938bce33e54c181825932b220a4e6eb6b4eebd3495cf",
+    "images/team/team_photos_ready/sadhana-m.png":
+      "5b8f5b5ab1d1631be371bb2ce98a9f745a9149881cee36fe0ecbed3103a0cb6f",
+    "images/team/team_photos_ready/saranya-senthilkumar.jpg":
+      "ee5654a80aa3baad5fed39413b9669a00cb296c594bff690e7bdbc391c1afa10",
+    "images/team/team_photos_ready/shree-m.jpg":
+      "8055cd3aaf151b075186c42dc3f89b202332a900e2a904f8be2dbb3f087c501c",
+    "images/team/team_photos_ready/shrika.jpg":
+      "ec2c4c74b9b79a95093f9119d823ed6c34ce3e7bd998727aaa05952718aa9a51",
+    "images/team/team_photos_ready/s-r-aadhithya.jpg":
+      "3b863c28425141a546068234cae3efae54dd26a6a50fe897c37d2720a7ef9658",
+    "images/team/team_photos_ready/srivathsan-g.png":
+      "925558daba1655a28502317f4dee2a2ded62c58ab729d74643879c0c92269028",
+    "images/team/team_photos_ready/subhiksha-g.jpeg":
+      "190c2052f2e836c8610393ff1c339060a3772e5df82361a13362d681ebcdb6a2",
+    "images/team/team_photos_ready/tejaswin-bhola.jpg":
+      "e416b146ee7397209dd4cc431a52b874bc865198e1f41d33f4faf0f414f96aac",
+    "images/team/team_photos_ready/vijaya-raghavan-k-s.jpg":
+      "48e04a7c4b7dcc8ef2e0dd648b8247a94faa535fc9b8881b740dc3561faa49c7",
+    "images/team/team_photos_ready/yadushree-v.jpg":
+      "d8b0b0358f6285cfdce3378a9ae51e8d22ad57f84c3600a35404c6eb7083c385",
   };
 
   // Gated files from content ledger (verified absent across build artifacts & bundles)
@@ -182,7 +265,7 @@ describe("Gated Asset Exclusion & Next.js Build-Artifact Protection", () => {
     "yugo_winner2.jpeg",
 
     // 1 Signed Chapter Executive Roster PDF (DOCS-03)
-    "SSN ACM-W Team.pdf",
+    DOCS_03_INTERNAL.fileName,
 
     // 1 Physical Byte-Duplicate of csp2.jpeg
     "placeholder.jpeg",
@@ -214,6 +297,16 @@ describe("Gated Asset Exclusion & Next.js Build-Artifact Protection", () => {
       }
     }
     return files;
+  }
+
+  function getProductionBuildFiles(): string[] {
+    const rootFiles = fs.readdirSync(nextDir, { withFileTypes: true })
+      .filter((entry) => entry.isFile())
+      .map((entry) => path.join(nextDir, entry.name));
+    const productionDirectories = ["server", "static", "standalone"];
+    return rootFiles.concat(
+      ...productionDirectories.map((directory) => getAllFiles(path.join(nextDir, directory))),
+    );
   }
 
   it("enforces an exact allowlist and SHA-256 integrity across the entire public/ tree", () => {
@@ -253,34 +346,34 @@ describe("Gated Asset Exclusion & Next.js Build-Artifact Protection", () => {
     }
   });
 
-  it("verifies Next.js production build output exists and contains zero gated assets", () => {
+  it("verifies production build output exists and contains zero gated assets", () => {
     expect(
-      fs.existsSync(nextDir),
-      "SECURITY CHECK FAILED: .next/ directory does not exist! Run 'npm run build' before running gated asset verification."
+      fs.existsSync(path.join(nextDir, "BUILD_ID")) && fs.existsSync(path.join(nextDir, "server")),
+      "SECURITY CHECK FAILED: production build output is missing! Run 'npm run build' before running gated asset verification."
     ).toBe(true);
 
-    const allNextFiles = getAllFiles(nextDir);
-    expect(allNextFiles.length).toBeGreaterThan(0);
+    const productionFiles = getProductionBuildFiles();
+    expect(productionFiles.length).toBeGreaterThan(0);
 
-    for (const filePath of allNextFiles) {
+    for (const filePath of productionFiles) {
       const baseName = path.basename(filePath);
       for (const gated of GATED_FILENAMES) {
         expect(
           baseName.toLowerCase() === gated.toLowerCase(),
-          `SECURITY VIOLATION: Gated asset "${gated}" leaked into .next output at "${filePath}"!`
+          `SECURITY VIOLATION: Gated asset "${gated}" leaked into production output at "${filePath}"!`
         ).toBe(false);
       }
     }
   });
 
-  it("scans Next.js manifests, bundles, and route output for embedded gated references", () => {
+  it("scans production manifests, bundles, route output, and source maps for gated references", () => {
     expect(
-      fs.existsSync(nextDir),
-      "SECURITY CHECK FAILED: .next/ directory does not exist! Run 'npm run build' before running gated asset verification."
+      fs.existsSync(path.join(nextDir, "BUILD_ID")) && fs.existsSync(path.join(nextDir, "server")),
+      "SECURITY CHECK FAILED: production build output is missing! Run 'npm run build' before running gated asset verification."
     ).toBe(true);
 
-    const allNextFiles = getAllFiles(nextDir);
-    // Explicitly scan text, JSON, manifest, and bundle formats emitted by Next.js
+    const productionFiles = getProductionBuildFiles();
+    // Source maps are included because they can embed original source text.
     const scannedExtensions = [
       ".html",
       ".js",
@@ -290,9 +383,10 @@ describe("Gated Asset Exclusion & Next.js Build-Artifact Protection", () => {
       ".json",
       ".txt",
       ".rsc",
+      ".map",
     ];
 
-    const textFiles = allNextFiles.filter((fp) =>
+    const textFiles = productionFiles.filter((fp) =>
       scannedExtensions.some((ext) => fp.toLowerCase().endsWith(ext))
     );
 
@@ -300,6 +394,17 @@ describe("Gated Asset Exclusion & Next.js Build-Artifact Protection", () => {
 
     for (const filePath of textFiles) {
       const content = fs.readFileSync(filePath, "utf-8");
+      for (const metadata of [
+        DOCS_03_INTERNAL.id,
+        DOCS_03_INTERNAL.title,
+        DOCS_03_INTERNAL.description,
+      ]) {
+        expect(
+          content.includes(metadata),
+          `SECURITY VIOLATION: Internal DOCS-03 metadata "${metadata}" leaked into production artifact at "${filePath}"!`
+        ).toBe(false);
+      }
+
       for (const filename of GATED_FILENAMES) {
         const encoded = encodeURIComponent(filename);
         expect(
