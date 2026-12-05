@@ -2,13 +2,14 @@ import { describe, it, expect } from "vitest";
 import crypto from "crypto";
 import fs from "fs";
 import path from "path";
+import { DOCS_03_INTERNAL } from "../support/internalDocuments";
 
 /**
  * Gated Asset Exclusion & Build-Artifact Protection Test (Next.js Edition)
  *
  * Verifies fail-closed asset governance across:
  * 1. public/ tree via exact approved relative-path allowlist & SHA-256 digests
- * 2. .next/ build output (manifests, HTML, static JS/CSS bundles, RSC payloads)
+ * 2. production .next output (excluding dev/cache) including source maps
  */
 
 describe("Gated Asset Exclusion & Next.js Build-Artifact Protection", () => {
@@ -96,7 +97,7 @@ describe("Gated Asset Exclusion & Next.js Build-Artifact Protection", () => {
     "yugo_winner2.jpeg",
 
     // 1 Signed Chapter Executive Roster PDF (DOCS-03)
-    "SSN ACM-W Team.pdf",
+    DOCS_03_INTERNAL.fileName,
 
     // 1 Physical Byte-Duplicate of csp2.jpeg
     "placeholder.jpeg",
@@ -128,6 +129,16 @@ describe("Gated Asset Exclusion & Next.js Build-Artifact Protection", () => {
       }
     }
     return files;
+  }
+
+  function getProductionBuildFiles(): string[] {
+    const rootFiles = fs.readdirSync(nextDir, { withFileTypes: true })
+      .filter((entry) => entry.isFile())
+      .map((entry) => path.join(nextDir, entry.name));
+    const productionDirectories = ["server", "static", "standalone"];
+    return rootFiles.concat(
+      ...productionDirectories.map((directory) => getAllFiles(path.join(nextDir, directory))),
+    );
   }
 
   it("enforces an exact allowlist and SHA-256 integrity across the entire public/ tree", () => {
@@ -167,34 +178,34 @@ describe("Gated Asset Exclusion & Next.js Build-Artifact Protection", () => {
     }
   });
 
-  it("verifies Next.js production build output exists and contains zero gated assets", () => {
+  it("verifies production build output exists and contains zero gated assets", () => {
     expect(
-      fs.existsSync(nextDir),
-      "SECURITY CHECK FAILED: .next/ directory does not exist! Run 'npm run build' before running gated asset verification."
+      fs.existsSync(path.join(nextDir, "BUILD_ID")) && fs.existsSync(path.join(nextDir, "server")),
+      "SECURITY CHECK FAILED: production build output is missing! Run 'npm run build' before running gated asset verification."
     ).toBe(true);
 
-    const allNextFiles = getAllFiles(nextDir);
-    expect(allNextFiles.length).toBeGreaterThan(0);
+    const productionFiles = getProductionBuildFiles();
+    expect(productionFiles.length).toBeGreaterThan(0);
 
-    for (const filePath of allNextFiles) {
+    for (const filePath of productionFiles) {
       const baseName = path.basename(filePath);
       for (const gated of GATED_FILENAMES) {
         expect(
           baseName.toLowerCase() === gated.toLowerCase(),
-          `SECURITY VIOLATION: Gated asset "${gated}" leaked into .next output at "${filePath}"!`
+          `SECURITY VIOLATION: Gated asset "${gated}" leaked into production output at "${filePath}"!`
         ).toBe(false);
       }
     }
   });
 
-  it("scans Next.js manifests, bundles, and route output for embedded gated references", () => {
+  it("scans production manifests, bundles, route output, and source maps for gated references", () => {
     expect(
-      fs.existsSync(nextDir),
-      "SECURITY CHECK FAILED: .next/ directory does not exist! Run 'npm run build' before running gated asset verification."
+      fs.existsSync(path.join(nextDir, "BUILD_ID")) && fs.existsSync(path.join(nextDir, "server")),
+      "SECURITY CHECK FAILED: production build output is missing! Run 'npm run build' before running gated asset verification."
     ).toBe(true);
 
-    const allNextFiles = getAllFiles(nextDir);
-    // Explicitly scan text, JSON, manifest, and bundle formats emitted by Next.js
+    const productionFiles = getProductionBuildFiles();
+    // Source maps are included because they can embed original source text.
     const scannedExtensions = [
       ".html",
       ".js",
@@ -204,9 +215,10 @@ describe("Gated Asset Exclusion & Next.js Build-Artifact Protection", () => {
       ".json",
       ".txt",
       ".rsc",
+      ".map",
     ];
 
-    const textFiles = allNextFiles.filter((fp) =>
+    const textFiles = productionFiles.filter((fp) =>
       scannedExtensions.some((ext) => fp.toLowerCase().endsWith(ext))
     );
 
@@ -214,6 +226,17 @@ describe("Gated Asset Exclusion & Next.js Build-Artifact Protection", () => {
 
     for (const filePath of textFiles) {
       const content = fs.readFileSync(filePath, "utf-8");
+      for (const metadata of [
+        DOCS_03_INTERNAL.id,
+        DOCS_03_INTERNAL.title,
+        DOCS_03_INTERNAL.description,
+      ]) {
+        expect(
+          content.includes(metadata),
+          `SECURITY VIOLATION: Internal DOCS-03 metadata "${metadata}" leaked into production artifact at "${filePath}"!`
+        ).toBe(false);
+      }
+
       for (const filename of GATED_FILENAMES) {
         const encoded = encodeURIComponent(filename);
         expect(
