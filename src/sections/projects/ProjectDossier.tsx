@@ -1,10 +1,12 @@
 import { ArrowDown, ArrowUpRight } from "lucide-react";
 import { LAB_PROJECTS } from "./labData";
 import { ProjectVisual } from "./ProjectVisual";
+import DossierThread from "./DossierThread";
 import "./project-dossier.css";
 
 export default function ProjectDossier() {
   return <div className="project-dossier-page lab-flat-content">
+    <DossierThread />
     <section className="dossier-section dossier-intro" id="lab-heading">
       <div className="dossier-drawing" aria-hidden="true"><svg viewBox="0 0 360 180"><path d="M0 150H80L160 70H250L320 0M40 180V130L130 40H240L280 0M180 180V130L260 50H360"/><circle cx="160" cy="70" r="5"/><circle cx="260" cy="50" r="5"/></svg></div>
       <h1>Projects &{" "}<br />Research.</h1>

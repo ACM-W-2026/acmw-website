@@ -72,3 +72,17 @@ test("desktop reduced-motion deep links open the requested dossier", async ({ pa
   await expect(page.locator("#iisy.dossier-section").getByRole("heading", { name: "IIsy", exact: true })).toBeInViewport();
   await expect(page.getByRole("button", { name: "Travel to IIsy", exact: true })).toHaveAttribute("aria-current", "location");
 });
+
+test("reading thread advances and reverses with scroll and stops for reduced motion", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto("/projects");
+  const thread = page.getByTestId("dossier-thread");
+  await expect(thread).toHaveAttribute("data-progress", /[0-9]/);
+  const initial = Number(await thread.getAttribute("data-progress"));
+  await page.evaluate(() => window.scrollTo({ top: 1200, behavior: "instant" }));
+  await expect.poll(async () => Number(await thread.getAttribute("data-progress"))).toBeGreaterThan(initial + 0.1);
+  await page.evaluate(() => window.scrollTo({ top: 0, behavior: "instant" }));
+  await expect.poll(async () => Number(await thread.getAttribute("data-progress"))).toBeCloseTo(initial, 2);
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await expect(thread).toBeHidden();
+});
