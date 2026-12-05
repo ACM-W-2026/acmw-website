@@ -123,7 +123,7 @@ test.describe("The Thread We Carry & Terminal Fork Journey", () => {
 });
 
 test.describe("Living Mosaic Homepage & Interactive Exploration", () => {
-  test("renders 6 organic regions and allows navigation to facet pages", async ({ page }) => {
+  test("renders 7 organic regions and allows navigation to facet pages", async ({ page }) => {
     await page.goto("/home");
     await expect(page.locator("h1")).toContainText("The Living World of SSN ACM-W");
 
@@ -132,7 +132,7 @@ test.describe("Living Mosaic Homepage & Interactive Exploration", () => {
     await expect(mosaicSvg).toBeVisible();
 
     // Verify regions
-    const regions = ["about", "events", "projects", "outreach", "team", "join-us"];
+    const regions = ["about", "editorial", "events", "projects", "outreach", "team", "join-us"];
     for (const r of regions) {
       await expect(page.locator(`[data-testid="mosaic-region-${r}"]`)).toBeAttached();
     }

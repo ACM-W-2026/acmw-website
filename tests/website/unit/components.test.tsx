@@ -83,7 +83,7 @@ describe("Component Rendering & Visual Hierarchy Suite", () => {
     expect(html).toContain("✦ CHAPTER NEXUS ✦");
 
     // All 7 facet branch test IDs present
-    const branchIds = ["about", "projects", "team", "events", "outreach", "join-us"];
+    const branchIds = ["about", "projects", "editorial", "team", "events", "outreach", "join-us"];
     for (const id of branchIds) {
       expect(html).toContain(`data-testid="fork-branch-${id}"`);
       expect(html).toContain(`data-testid="mobile-fork-branch-${id}"`);
@@ -101,7 +101,7 @@ describe("Component Rendering & Visual Hierarchy Suite", () => {
       />
     );
     const pathTags = html.match(/<path\b[^>]*>/g) ?? [];
-    const branchIds = ["about", "projects", "team", "events", "outreach", "join-us", "home"];
+    const branchIds = ["about", "projects", "editorial", "team", "events", "outreach", "join-us", "home"];
 
     for (const branchId of branchIds) {
       for (const fibre of ["core", "f2", "f3"]) {
@@ -134,12 +134,13 @@ describe("Component Rendering & Visual Hierarchy Suite", () => {
     expect(mobileChoices).toContain("visibility:hidden");
   });
 
-  it("renders LivingMosaic with all 6 organic regions and vector lattice texture", () => {
+  it("renders LivingMosaic with all 7 organic regions and vector lattice texture", () => {
     const html = renderToStaticMarkup(
       <LivingMosaic focusedRegion={null} setFocusedRegion={() => {}} />
     );
     expect(html).toContain('viewBox="0 0 1200 700"');
     expect(html).toContain("About ACM-W");
+    expect(html).toContain("Editorial &amp; Gazette");
     expect(html).toContain("Events &amp; Flagships");
     expect(html).toContain("Projects &amp; Tech");
     expect(html).toContain("Outreach &amp; CSpathshala");

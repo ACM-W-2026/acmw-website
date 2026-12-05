@@ -28,6 +28,92 @@ describe("Gated Asset Exclusion & Next.js Build-Artifact Protection", () => {
       "56196dcdc7a24af5e0c5bd876c519dc7b40794821a48d5314885928c91114668",
     "assets/Womens-Day-Event-Report.pdf":
       "b4e985e0291fcaa17ac28fd94d933a523ce4575558e2c6a9d776b624ebd0efdf",
+    // Editorial: every page of each Gazette PDF, for the flip-book reader (page 1 is the cover)
+    "assets/editorial/gazette/2026-02/page-01.webp":
+      "9bc628149772e59af984ee4b9b74d4f6b2f4a0bc3eef0e7a01e6953d115d715a",
+    "assets/editorial/gazette/2026-02/page-02.webp":
+      "2c5faa2749785e0c8f1f03e6e1e16a519b43be59200046f83fa128db520c9a2a",
+    "assets/editorial/gazette/2026-02/page-03.webp":
+      "29bf7abaf376dc0c61137420a911a73eaf21ecb916d3cd247f7518a504fa09f4",
+    "assets/editorial/gazette/2026-02/page-04.webp":
+      "d0cd53e6264554b233a1257d7d713e6c2d98a12807783e391847749412191222",
+    "assets/editorial/gazette/2026-02/page-05.webp":
+      "5ee3e7f040155aaf31677615c6819da5d02c6e3e3db58073cc4af002b98305d9",
+    "assets/editorial/gazette/2026-02/page-06.webp":
+      "36ecbc8c863ef49f746d6018bb0922af8ce27cf5cf12cd0822be103f8340df1b",
+    "assets/editorial/gazette/2026-02/page-07.webp":
+      "bbb75336b0016d6eb769f7c1df30f211c1c69f064cc9a8a2afd24e649f27d9ca",
+    "assets/editorial/gazette/2026-02/page-08.webp":
+      "85f8a72f77b7211b66ceb4359c5c5d26f1ef9b8f844b0360e0eb148178e24c5f",
+    "assets/editorial/gazette/2026-02/page-09.webp":
+      "f1c1af252acd87b0cd3255706ca690862e4d3f7dd4ef38da6a5d6ffb8b887e60",
+    "assets/editorial/gazette/2026-02/page-10.webp":
+      "b0d18718335d847d35d9dc9031d1d8b44ba10cf65077e8b34cf79588c7110295",
+    "assets/editorial/gazette/2026-01/page-01.webp":
+      "4d906e3ce9f96d74e0662d90bfbf6eb45fad179f8ac2ea28110145f8c4e4c66b",
+    "assets/editorial/gazette/2026-01/page-02.webp":
+      "3edc944d5d2ef9849522735ec424d00fd3f373a5a38aff5a4f30fc98423d0a67",
+    "assets/editorial/gazette/2026-01/page-03.webp":
+      "d200ea12ded42458d1ee49ceb8da6d5eb4ae3dea2abc7f2221f98f2fbd076064",
+    "assets/editorial/gazette/2026-01/page-04.webp":
+      "24344fac0495c8f9fe9653e70c9f32909b6a6527e666a0c1eb2e6c9024a1a90d",
+    "assets/editorial/gazette/2026-01/page-05.webp":
+      "c64897b6d819f84318325e7c41ee5a59c3fcf86d83493f423d589cc3283d7d2f",
+    "assets/editorial/gazette/2026-01/page-06.webp":
+      "46b21263bdc7acb38d41b8ce59c0ece2cb923d67ef283e39dc0bf61bf6a735b3",
+    "assets/editorial/gazette/2026-03/page-01.webp":
+      "0dfced561acab59407ad48d2d7cd420d5b7dbd22cbb9b2c74420c70602f95695",
+    "assets/editorial/gazette/2026-03/page-02.webp":
+      "6ef7573926c5b4099059e07658f88f7570a78d978269fed8668cb81ff53eaad9",
+    "assets/editorial/gazette/2026-03/page-03.webp":
+      "878364ece60145a392900163ac977d82e457cbcbabda9898651fab2c17bc7ddc",
+    "assets/editorial/gazette/2026-03/page-04.webp":
+      "75944495161f21acf9f9c2773619508d792880b2b1c18769506a49da84d1c6a0",
+    "assets/editorial/gazette/2026-03/page-05.webp":
+      "32eff27299ca2ff675e901ac0a8cb37d369b16cd9926a78d7d905da2121b3e6d",
+    "assets/editorial/gazette/2026-03/page-06.webp":
+      "177572891a5ba13607f54dc54a2b20ecbda8ba0703854a600bcb82384ae09668",
+    "assets/editorial/gazette/2026-03/page-07.webp":
+      "2ff5822a986381dfda39203e4adf00685155bd7c85167342d5c2069c923bcca2",
+    "assets/editorial/gazette/2026-03/page-08.webp":
+      "956bd3bdb3ccefae0be04f77c6d8423d2e20e28dda8062c86cfa544dbc6beb43",
+    "assets/editorial/gazette/2026-03/page-09.webp":
+      "eb64aa3ec504c855208432a6e336f1efcd9b9b505fedb16150781e94e9fcbad1",
+    "assets/editorial/gazette/2025-09/page-01.webp":
+      "aef2dc8f7950592ce995ecb0c9b181e15d68f3b7668fb3f5b3bfa67713cb2af6",
+    "assets/editorial/gazette/2025-09/page-02.webp":
+      "17debf15c0a7cd02af70a9cb0dad1ff6d5d77070d377621f55949fcec78209f2",
+    "assets/editorial/gazette/2025-09/page-03.webp":
+      "6bbeaa124829059e00ce39aafc2d04dab1c18a73b85f5a9afdbc85cb539319ee",
+    "assets/editorial/gazette/2025-09/page-04.webp":
+      "96b136645fb2372d5d1f931b5a855ed3ee721863d91bca8cb006a268ec53c7dc",
+    "assets/editorial/gazette/2025-09/page-05.webp":
+      "003a673b5a3d4b4f8327e0c0653931734c5414052de999da1917c0427260faf8",
+    "assets/editorial/gazette/2025-09/page-06.webp":
+      "d7f15e448f5ccced0dad1172b604eba3a422fb68ca73f8a910a658ef6456e2a7",
+    "assets/editorial/gazette/2025-12/page-01.webp":
+      "4d1f697b3024b80addef487977864186f61abf471e5834d6150e7bcc9b02d13a",
+    "assets/editorial/gazette/2025-12/page-02.webp":
+      "bb75b0e6ed8442610ee7204863e2ca98df5e2982aa549d4083b6a49e0a8282a0",
+    "assets/editorial/gazette/2025-12/page-03.webp":
+      "cfaceb4d15cefeb5098cf21159f85de378412561c71cb6199d6cdb24902a3d3f",
+    "assets/editorial/gazette/2025-12/page-04.webp":
+      "2aeacda46ca89b7f683666586ee8b7267050258e2afe9b77b6080dac7e0e8d3b",
+    "assets/editorial/gazette/2025-12/page-05.webp":
+      "e675aa4aa4c427c727dbf6136a4a35bdeca4a358a2f787e200bc2c80d5d5a350",
+    "assets/editorial/gazette/2025-12/page-06.webp":
+      "d77bc6142f9e02b6a45460f7e0cd3d549a468d546df8be9d135d64bebaa3d064",
+    // Editorial: article photos (Unsplash License or public domain; credits in src/sections/editorial/data.ts)
+    "assets/editorial/samples/inline-desk.webp":
+      "41b698f2aeb80cca4bdf7d308e98f48c555965f95fdecfa0704ec71ff3fa2e73",
+    "assets/editorial/samples/inline-notebook.webp":
+      "520bd97b67d9ce87a3e0138ee363f551f1338363d1d4856b0ece26263e6229d3",
+    "assets/editorial/samples/inline-pages.webp":
+      "c73ec4d69606384e033337a832da502a9ce5a773f0eedabe223351d2eaaeef81",
+    "assets/editorial/samples/ada-lovelace.webp":
+      "1549894887b4399365345a7391f8e02390d18ff3d61eedd200b02032845619f9",
+    "assets/editorial/samples/grace-hopper.webp":
+      "1b4f2eeb466ac2a7ffd93f1cc0b3edfb369da457fdeac9a0418de7831b3943c0",
     "assets/pioneers/ada-lovelace.jpg":
       "29fc073ce78ba2e0697d18c65a33117ec682ce62d2ce3cf75385e9768dbcf2e6",
     "assets/pioneers/cutout/ada-lovelace-cutout.webp":

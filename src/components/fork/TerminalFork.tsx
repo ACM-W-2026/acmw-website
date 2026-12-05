@@ -2,16 +2,20 @@
 import React, { useRef, useState, useEffect, useCallback, useMemo } from "react";
 import gsap from "gsap";
 import { useGSAP } from "@gsap/react";
-import { Compass, Calendar, Code, Heart, Shield, Sparkles, ArrowRight, Users, BookOpen } from "lucide-react";
+import { Compass, Calendar, Code, Heart, Shield, Sparkles, ArrowRight, Users, BookOpen, Newspaper } from "lucide-react";
 import { FACET_DEFINITIONS } from "../../data/facets";
 import type { FacetId } from "../../data/facets";
 import type { JourneyProgressRegistry } from "../../state/journeyScroll";
 import { measureTextFast } from "../../utils/pretextText";
 
-
+/**
+ * Every side branch of the fork: the six chapter facets plus the Editorial &
+ * Gazette section, which has its own route (/editorial) rather than a FacetPage.
+ */
+export type ForkDestinationId = FacetId | "editorial";
 
 interface TerminalForkProps {
-  onSelectFacet: (facetId: FacetId, route: string) => void;
+  onSelectFacet: (facetId: ForkDestinationId, route: string) => void;
   onSelectCentre: () => void;
   journeyProgressRef: React.MutableRefObject<JourneyProgressRegistry>;
 }
@@ -26,7 +30,7 @@ interface PhysicalNode {
 }
 
 interface BranchConfig {
-  id: FacetId | "home";
+  id: ForkDestinationId | "home";
   name: string;
   category: string;
   route: string;
@@ -42,6 +46,7 @@ interface BranchConfig {
 
 const BRANCH_ICONS: Record<string, React.ComponentType<{ className?: string; style?: React.CSSProperties; strokeWidth?: number }>> = {
   projects: Code,
+  editorial: Newspaper,
   about: Shield,
   team: Users,
   home: Compass,
@@ -63,13 +68,37 @@ const BRANCH_CONFIGS: Record<string, BranchConfig> = {
     accent: "#1595D0",
     glowColor: "rgba(21, 149, 208, 0.5)",
     phase: 1.6,
+    // Raised slightly (end y 230 -> 170) to make room for the Editorial branch below it.
     points: [
       [600, 0],
-      [530, 80],
-      [420, 115],
-      [300, 155],
-      [210, 190],
-      [150, 230],
+      [530, 60],
+      [420, 95],
+      [300, 125],
+      [210, 150],
+      [150, 170],
+    ],
+    plaqueOffset: [0, 36],
+  },
+  editorial: {
+    id: "editorial",
+    name: "Editorial & Gazette",
+    category: "IDEAS & STORIES",
+    route: "/editorial",
+    badge: "IDEAS & STORIES",
+    // Kept close in length to the other teasers so the server-side estimate and
+    // the browser measurement agree on two lines (avoids a hydration mismatch).
+    teaser: "Blogs, editorials, chapter stories & the monthly Gazette",
+    accent: "#C96C8E",
+    glowColor: "rgba(201, 108, 142, 0.5)",
+    phase: 2.0,
+    // Runs between the Projects (above) and About (below) strands without crossing either.
+    points: [
+      [600, 0],
+      [540, 100],
+      [440, 165],
+      [320, 225],
+      [200, 280],
+      [130, 310],
     ],
     plaqueOffset: [0, 36],
   },
@@ -1177,7 +1206,7 @@ export const TerminalFork: React.FC<TerminalForkProps> = ({
       if (config.isCentre) {
         onSelectCentre();
       } else {
-        onSelectFacet(config.id as FacetId, config.route);
+        onSelectFacet(config.id as ForkDestinationId, config.route);
       }
     }, duration);
   };
@@ -1196,7 +1225,7 @@ export const TerminalFork: React.FC<TerminalForkProps> = ({
     <section
       id="terminal-fork"
       ref={containerRef}
-      aria-label="Terminal Decision Fork — Seven Independent Continuations"
+      aria-label="Terminal Decision Fork — Eight Independent Continuations"
       className="fork-atmosphere relative min-h-screen px-4 sm:px-8 pt-0 pb-12 max-w-7xl mx-auto flex flex-col items-center text-[#F5F8FA] overflow-visible"
     >
       {/* Background Ambient Glow & Atmospheric Continuity (C-07 / C-08) */}
