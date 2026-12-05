@@ -11,3 +11,5 @@ Project hashes (`#orderbook`, `#iisy`, `#tcp-sniffer`) open the associated stati
 To add content, update the chapter's `PROJECTS` records and the matching supplementary record in `labData.ts`, then review the physical placement and camera route. Room dimensions and furniture composition currently target the three confirmed projects; expanding the collection requires extending the room.
 
 Sources: https://www.acmw-ssn.tech/projects and the three repository links stored in `labData.ts`. Performance claims are not independently benchmarked. Diagrams are explanatory illustrations, not live project output.
+
+Reading view uses a separate vertical stack of paper notes (`ProjectNotes.tsx`) with readable HTML content. Touch scrolling stays native; pointer tilts and the corner lift settle back to the original transform, and reduced motion disables them. Reading-view navigation follows the visible note; fallback and mobile project hashes scroll to the selected note.
