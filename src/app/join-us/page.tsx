@@ -1,5 +1,6 @@
-import { FacetPage } from "../../components/pages/FacetPage";
+import { JOIN_US_ROUTE } from "@/data/facets";
+import { permanentRedirect } from "next/navigation";
 
-export default function JoinUsPage() {
-  return <FacetPage facetId="join-us" />;
+export default function LegacyJoinUsPage() {
+  permanentRedirect(JOIN_US_ROUTE);
 }

@@ -4,28 +4,24 @@ import React from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { ArrowLeft, Compass, Home, Sparkles } from "lucide-react";
-import { FacetDefinition, FACET_LIST } from "../../data/facets";
+import { FacetDefinition, FACET_LIST, getPublicFacetRoute } from "../../data/facets";
 import { CHAPTER_INFO } from "../../data/acmwData";
 
 /** The fields the shell needs. Chapter facets and the Editorial section both provide these. */
 export type ShellFacet = Pick<FacetDefinition, "label" | "badge" | "color"> & { id: string };
 
-/**
- * Header/footer navigation: the six chapter facets plus Editorial & Gazette,
- * which has its own route (/editorial) rather than a FacetPage.
- */
-const SITE_NAV: Array<{ id: string; label: string }> = (() => {
-  const items: Array<{ id: string; label: string }> = FACET_LIST.map((f) => ({ id: f.id, label: f.label }));
-  const afterProjects = items.findIndex((item) => item.id === "projects") + 1;
-  items.splice(afterProjects, 0, { id: "editorial", label: "Editorial & Gazette" });
-  return items;
-})();
+const SITE_NAV = FACET_LIST.flatMap<{ id: string; label: string; route: string }>((facet) => {
+  const route = getPublicFacetRoute(facet);
+  return route ? [{ id: facet.id, label: facet.label, route }] : [];
+});
+const afterProjects = SITE_NAV.findIndex(({ id }) => id === "projects") + 1;
+SITE_NAV.splice(afterProjects, 0, { id: "editorial", label: "Editorial & Gazette", route: "/editorial" });
 
 interface FacetPageShellProps {
   facet: ShellFacet;
   onNavigateHome?: () => void;
   onNavigateTimeline?: () => void;
-  onNavigateFacet?: (facetId: string) => void;
+  onNavigateFacet?: (facetId: string, route: string) => void;
   /** Show the badge + large title block. Article detail pages hide it to avoid a second h1. */
   showPageHeader?: boolean;
   mosaicOnly?: boolean;
@@ -53,9 +49,9 @@ export const FacetPageShell: React.FC<FacetPageShellProps> = ({
     else router.push("/");
   };
 
-  const handleFacet = (id: string) => {
-    if (onNavigateFacet) onNavigateFacet(id);
-    else router.push(`/${id}`);
+  const handleFacet = (id: string, route: string) => {
+    if (onNavigateFacet) onNavigateFacet(id, route);
+    else router.push(route);
   };
 
   return (
@@ -118,12 +114,12 @@ export const FacetPageShell: React.FC<FacetPageShellProps> = ({
             </div>
 
             {/* Quick Facet Switcher */}
-            {/* Seven sections need ~1400px on one line; below that the scrollable strip is used. */}
+            {/* The scrollable switcher is used below 1400px. */}
             <nav aria-label="Other Facets" className="hidden min-[1400px]:flex items-center gap-1">
               {SITE_NAV.map((f) => (
                 <button
                   key={f.id}
-                  onClick={() => handleFacet(f.id)}
+                  onClick={() => handleFacet(f.id, f.route)}
                   className={`text-xs whitespace-nowrap px-3 py-2 min-h-[44px] rounded-md transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-[#1595D0] ${
                     f.id === facet.id
                       ? "bg-[#1595D0]/20 text-[#1595D0] font-semibold border border-[#1595D0]/30"
@@ -145,7 +141,7 @@ export const FacetPageShell: React.FC<FacetPageShellProps> = ({
           {SITE_NAV.map((f) => (
             <button
               key={f.id}
-              onClick={() => handleFacet(f.id)}
+              onClick={() => handleFacet(f.id, f.route)}
               className={`text-xs whitespace-nowrap px-3.5 py-1.5 min-h-[40px] rounded-full transition-colors flex items-center gap-1.5 focus:outline-none focus-visible:ring-2 focus-visible:ring-[#1595D0] ${
                 f.id === facet.id
                   ? "bg-[#1595D0]/20 text-[#1595D0] font-semibold border border-[#1595D0]/40"

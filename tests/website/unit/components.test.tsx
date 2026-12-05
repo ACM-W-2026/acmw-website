@@ -134,31 +134,22 @@ describe("Component Rendering & Visual Hierarchy Suite", () => {
     expect(mobileChoices).toContain("visibility:hidden");
   });
 
-  it("renders LivingMosaic with all 7 organic regions and vector lattice texture", () => {
-    const html = renderToStaticMarkup(
-      <LivingMosaic focusedRegion={null} setFocusedRegion={() => {}} />
-    );
-    expect(html).toContain('viewBox="0 0 1200 700"');
-    expect(html).toContain("About ACM-W");
-    expect(html).toContain("Editorial &amp; Gazette");
-    expect(html).toContain("Events &amp; Flagships");
-    expect(html).toContain("Projects &amp; Tech");
-    expect(html).toContain("Outreach &amp; CSpathshala");
-    expect(html).toContain("Team &amp; Leadership");
-    expect(html).toContain("Join Us · The Future");
-
-    // Events diamond vector pattern instead of yugo1.jpeg raster
-    expect(html).toContain('id="eventsPattern"');
-    expect(html).not.toContain("yugo1.jpeg");
+  it("renders six clipped organic regions with only five public destination links", () => {
+    const html = renderToStaticMarkup(<LivingMosaic />);
+    expect(html).toContain('viewBox="0 0 1280 650"');
+    const regions = ["about", "editorial", "events", "projects", "cspathshala", "team"];
+    expect(html.match(/data-testid="mosaic-region-/g)).toHaveLength(regions.length);
+    for (const region of regions) {
+      expect(html).toContain(`id="mosaic-clip-${region}"`);
+    }
+    expect(html).toContain('aria-label="CSpathshala, Coming Soon" aria-disabled="true"');
+    expect(html).toContain('id="mosaic-weave"');
+    expect(html).not.toMatch(/href="\/(?:outreach|join-us)"/);
   });
 
-  it("verifies accessible keyboard focus and touch target attributes across Mosaic and Fork controls", () => {
-    const mosaicHtml = renderToStaticMarkup(
-      <LivingMosaic focusedRegion={null} setFocusedRegion={() => {}} />
-    );
-    expect(mosaicHtml).toContain('aria-label="Open About ACM-W facet (CHAPTER IDENTITY)"');
-    expect(mosaicHtml).toContain("focus-visible:ring-2");
-    expect(mosaicHtml).toContain("touch-manipulation");
+  it("provides native Mosaic links and preserves visible focus and touch targets in the Fork", () => {
+    const mosaicHtml = renderToStaticMarkup(<LivingMosaic />);
+    expect(mosaicHtml).toMatch(/<a[^>]*aria-label="About ACM-W"[^>]*href="\/about"/);
 
     const forkHtml = renderToStaticMarkup(
       <TerminalFork
@@ -180,7 +171,7 @@ describe("Component Rendering & Visual Hierarchy Suite", () => {
       />
     );
     const mosaicHtml = renderToStaticMarkup(
-      <LivingMosaic focusedRegion={null} setFocusedRegion={() => {}} />
+      <LivingMosaic />
     );
     const timelineHtml = renderToStaticMarkup(
       <ThreadTimeline

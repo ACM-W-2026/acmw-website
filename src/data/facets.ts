@@ -2,7 +2,7 @@
  * SSN ACM-W — Facet Definitions & Independent Route Architecture
  * 
  * Sourced under ACMW_DESIGN_SPECIFICATION.md and ACMW_DESIGN_DECISIONS.md (D-06, D-08, D-13).
- * Canonical 6 website facets: About, Events, Projects, Outreach, Team, Join Us.
+ * Chapter content groups, including the archived outreach route and the homepage membership anchor.
  */
 
 export type FacetId =
@@ -13,10 +13,13 @@ export type FacetId =
   | "team"
   | "join-us";
 
+export const JOIN_US_ROUTE = "/home#join-us";
+
 export interface FacetDefinition {
   id: FacetId;
   label: string;
   route: string;
+  unavailable?: true;
   summary: string;
   terminalId: string; // Guaranteed unique terminal identifier
   badge: string;
@@ -43,7 +46,7 @@ export const FACET_LIST: FacetDefinition[] = [
   },
   {
     id: "events",
-    label: "Events & Flagships",
+    label: "Events & Experiences",
     route: "/events",
     summary: "YŪGO'26, Code in Tandem, WISE, and CS Pathshala workshops.",
     terminalId: "terminal-events",
@@ -56,7 +59,7 @@ export const FACET_LIST: FacetDefinition[] = [
   },
   {
     id: "projects",
-    label: "Projects & Tech",
+    label: "Projects & Research",
     route: "/projects",
     summary: "C++ orderbook engineering, in-network ML classification, and TCP network analysis.",
     terminalId: "terminal-projects",
@@ -71,6 +74,7 @@ export const FACET_LIST: FacetDefinition[] = [
     id: "outreach",
     label: "Outreach & CSpathshala",
     route: "/outreach",
+    unavailable: true,
     summary: "Tactile computational thinking workshops across rural secondary schools with strict child privacy protection.",
     terminalId: "terminal-outreach",
     badge: "COMMUNITY IMPACT",
@@ -95,8 +99,8 @@ export const FACET_LIST: FacetDefinition[] = [
   },
   {
     id: "join-us",
-    label: "Join Us · The Future",
-    route: "/join-us",
+    label: "Join Us",
+    route: JOIN_US_ROUTE,
     summary: "Student chapter registration and the global ACM membership pathway.",
     terminalId: "terminal-join-us",
     badge: "NEXT HORIZON",
@@ -116,6 +120,10 @@ export const FACET_DEFINITIONS: Record<FacetId, FacetDefinition> = FACET_LIST.re
   {} as Record<FacetId, FacetDefinition>
 );
 
+export function getPublicFacetRoute(facet: FacetDefinition): string | null {
+  return facet.unavailable ? null : facet.route;
+}
+
 export const CENTRE_ROUTE = {
   id: "home" as const,
   label: "Chapter Living Mosaic",
@@ -124,7 +132,7 @@ export const CENTRE_ROUTE = {
   badge: "CHAPTER HOMEPAGE",
   color: "#F5F8FA",
   glowColor: "rgba(245, 248, 250, 0.5)",
-  summary: "The organic butterfly-like centerpiece where the continuing thread unfolds into chapter boundaries.",
+  summary: "The chapter directory where the historical thread continues into the Living Mosaic.",
 };
 
 /**

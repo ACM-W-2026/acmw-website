@@ -1,0 +1,326 @@
+.living-mosaic-page {
+  --cream: #f4e8d6;
+  --muted: #bfb3ac;
+  --rule: #b6a39536;
+  color: var(--cream);
+  min-height: 100vh;
+  background:
+    radial-gradient(ellipse 56% 42rem at 48% 26rem, #262229 0%, #18191f 55%, transparent 100%),
+    #111217;
+}
+
+.living-mosaic-page a {
+  text-decoration: none;
+}
+
+.living-mosaic-page a:focus-visible {
+  outline: 2px solid #f5dfb5;
+  outline-offset: 5px;
+}
+
+.living-mosaic-top,
+.living-mosaic-footer {
+  width: min(88%, 1440px);
+  margin-inline: auto;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+}
+
+.living-mosaic-top {
+  min-height: 67px;
+  border-bottom: 1px solid var(--rule);
+}
+
+.living-mosaic-timeline,
+.living-mosaic-identity {
+  display: inline-flex;
+  align-items: center;
+  gap: .65rem;
+}
+
+.living-mosaic-timeline {
+  color: var(--muted);
+  min-height: 44px;
+  font-size: .8rem;
+}
+
+.living-mosaic-timeline:hover,
+.living-mosaic-footer a:hover {
+  color: var(--cream);
+}
+
+.living-mosaic-identity {
+  font-family: var(--mosaic-serif), Georgia, serif;
+  font-size: 1.15rem;
+  font-weight: 600;
+}
+
+.living-mosaic-identity svg {
+  width: 27px;
+  height: 27px;
+}
+
+.living-mosaic-hero {
+  text-align: center;
+  padding-block: clamp(1.7rem, 3.4vh, 3.4rem) .8rem;
+}
+
+.living-mosaic-heading,
+.living-mosaic-join-title {
+  margin: 0;
+  font-family: var(--mosaic-serif), Georgia, serif;
+  font-weight: 500;
+  line-height: .94;
+  letter-spacing: -.045em;
+}
+
+.living-mosaic-heading {
+  font-size: clamp(3.5rem, 7.1vw, 7.1rem);
+}
+
+.living-mosaic-tagline,
+.living-mosaic-join-intro {
+  margin: .8rem 0 0;
+  font-family: var(--mosaic-serif), Georgia, serif;
+  color: #d5beb4;
+  font-size: clamp(1.12rem, 1.6vw, 1.5rem);
+  font-style: italic;
+}
+
+.living-mosaic-stage {
+  width: min(84vw, 1420px);
+  margin-inline: auto;
+}
+
+.living-mosaic-art {
+  width: 100%;
+  height: auto;
+  overflow: visible;
+  display: block;
+}
+
+.living-mosaic-shadow {
+  fill: #111218;
+  filter: drop-shadow(0 20px 25px #05060abc);
+}
+
+.living-mosaic-cell-light {
+  fill: #ffdfc2;
+  opacity: 0;
+  transition: opacity 180ms ease;
+}
+
+.living-mosaic-region:hover .living-mosaic-cell-light,
+.living-mosaic-region:focus-visible .living-mosaic-cell-light {
+  opacity: .09;
+}
+
+.living-mosaic-region-title {
+  font-family: var(--mosaic-serif), Georgia, serif;
+  font-weight: 600;
+  letter-spacing: -.025em;
+  fill: var(--cream, #f4e8d6);
+  paint-order: stroke;
+  stroke: #1b171fa3;
+  stroke-width: 2px;
+  stroke-linejoin: round;
+}
+
+.living-mosaic-region-arrow {
+  color: #e7cbbd;
+  opacity: .72;
+  transition: opacity 180ms ease;
+}
+
+.living-mosaic-region {
+  touch-action: manipulation;
+}
+
+.living-mosaic-region:hover .living-mosaic-region-arrow,
+.living-mosaic-region:focus-visible .living-mosaic-region-arrow {
+  opacity: 1;
+}
+
+.living-mosaic-page .living-mosaic-region:focus-visible {
+  outline: none;
+}
+
+.living-mosaic-hit-area {
+  pointer-events: all;
+}
+
+.living-mosaic-focus-ring {
+  fill: none;
+  stroke: #ffedc5;
+  stroke-width: 2.5;
+  vector-effect: non-scaling-stroke;
+  opacity: 0;
+  pointer-events: none;
+}
+
+.living-mosaic-region:focus-visible .living-mosaic-focus-ring {
+  opacity: 1;
+}
+
+.living-mosaic-seams {
+  fill: none;
+  stroke: url(#mosaic-thread);
+  stroke-width: 1.48;
+  stroke-linecap: round;
+  pointer-events: none;
+}
+
+.living-mosaic-fibre {
+  stroke: #eee0cf;
+  stroke-width: .65;
+  stroke-dasharray: 1 3.5;
+  opacity: .5;
+  transform: translate(.85px, 1.35px);
+}
+
+.living-mosaic-status {
+  fill: #e9e5d7;
+  font: 600 12px system-ui, sans-serif;
+  letter-spacing: .07em;
+}
+
+.living-mosaic-join {
+  position: relative;
+  width: min(76%, 1060px);
+  margin-inline: auto;
+  padding: clamp(6.25rem, 12vh, 8.3rem) 0 6rem;
+  scroll-margin-top: 2rem;
+}
+
+.living-mosaic-continuation {
+  position: absolute;
+  top: 0;
+  left: 50%;
+  transform: translateX(-50%);
+  width: min(72%, 600px);
+  height: 95px;
+  pointer-events: none;
+}
+
+.living-mosaic-join-header {
+  text-align: center;
+}
+
+.living-mosaic-join-title {
+  font-size: clamp(2.8rem, 6.4vw, 6.2rem);
+}
+
+.living-mosaic-pathways {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: clamp(2rem, 6vw, 6rem);
+  margin-top: 3.5rem;
+}
+
+.living-mosaic-pathway {
+  --accent: #add0df;
+  border-top: 1px solid #83acbf8c;
+  padding-top: 1.35rem;
+}
+
+.living-mosaic-pathway-global {
+  --accent: #e8aebf;
+  border-color: #cc8aa68c;
+}
+
+.living-mosaic-pathway h3 {
+  margin: 0;
+  font: 600 clamp(1.7rem, 2.4vw, 2.35rem) / 1.05 var(--mosaic-serif), Georgia, serif;
+}
+
+.living-mosaic-pathway p {
+  margin: .95rem 0 1rem;
+  max-width: 36ch;
+  color: var(--muted);
+  font-size: .92rem;
+  line-height: 1.7;
+}
+
+.living-mosaic-pathway a {
+  display: flex;
+  align-items: center;
+  gap: .65rem;
+  width: fit-content;
+  min-height: 44px;
+  color: var(--accent);
+  font-size: .85rem;
+  font-weight: 600;
+}
+
+.living-mosaic-pathway a:hover,
+.living-mosaic-footer a:hover {
+  text-decoration: underline;
+  text-underline-offset: .3em;
+}
+
+.living-mosaic-pathway .living-mosaic-secondary-link {
+  color: var(--muted);
+  font-size: .8rem;
+  font-weight: 400;
+}
+
+.living-mosaic-footer {
+  border-top: 1px solid var(--rule);
+  padding-block: 1.55rem 2.35rem;
+  flex-wrap: wrap;
+}
+
+.living-mosaic-footer-identity {
+  margin: 0;
+  font: 600 1.35rem / 1.2 var(--mosaic-serif), Georgia, serif;
+}
+
+.living-mosaic-footer p:not(.living-mosaic-footer-identity),
+.living-mosaic-footer a {
+  color: var(--muted);
+  font-size: .78rem;
+}
+
+.living-mosaic-footer p:not(.living-mosaic-footer-identity) {
+  margin-block: .35rem 0;
+}
+
+.living-mosaic-footer-links {
+  display: flex;
+  gap: .55rem 1.3rem;
+  align-items: center;
+  flex-wrap: wrap;
+}
+
+.living-mosaic-footer a {
+  min-height: 44px;
+  display: inline-flex;
+  align-items: center;
+}
+
+.living-mosaic-fallback {
+  display: none;
+}
+
+@media (max-width: 767px) {
+  .living-mosaic-stage { width: 95%; }
+  .living-mosaic-top, .living-mosaic-footer { width: 90%; }
+  .living-mosaic-join { width: 88%; }
+  .living-mosaic-pathways { grid-template-columns: 1fr; }
+  .living-mosaic-fallback {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: .15rem 1rem;
+    padding: .5rem 1rem;
+    color: var(--muted);
+    font-size: .86rem;
+  }
+  .living-mosaic-fallback > * { display: flex; align-items: center; min-height: 44px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .living-mosaic-cell-light, .living-mosaic-region-arrow { transition: none; }
+}

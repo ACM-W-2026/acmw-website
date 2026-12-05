@@ -1,115 +1,92 @@
-"use client";
-
-import React, { useState, useEffect } from "react";
-import { useRouter } from "next/navigation";
-import { ArrowLeft, Sparkles } from "lucide-react";
+import { ArrowDownRight, ArrowLeft, ArrowUpRight, Mail } from "lucide-react";
+import { Cormorant_Garamond } from "next/font/google";
+import Link from "next/link";
+import { CHAPTER_INFO, INTEGRATIONS } from "@/data/acmwData";
+import { ChapterEmblem } from "../mosaic/ChapterEmblem";
 import { LivingMosaic } from "../mosaic/LivingMosaic";
-import { LivingFluidAtmosphere } from "../atmosphere/LivingFluidAtmosphere";
-import { CHAPTER_INFO } from "../../data/acmwData";
+import { mosaicRegions } from "../mosaic/mosaicRegions";
 
-interface MosaicHomePageProps {
-  onNavigateTimeline?: () => void;
-  onNavigateFacet?: (facetId: string) => void;
-}
+const display = Cormorant_Garamond({
+  subsets: ["latin"],
+  weight: ["400", "500", "600"],
+  style: ["normal", "italic"],
+  variable: "--mosaic-serif",
+});
 
-export const MosaicHomePage: React.FC<MosaicHomePageProps> = ({
-  onNavigateTimeline,
-  onNavigateFacet,
-}) => {
-  const router = useRouter();
-  const [focusedRegion, setFocusedRegion] = useState<string | null>(null);
-  const [prefersReducedMotion, setPrefersReducedMotion] = useState(false);
+const contact = INTEGRATIONS.find((item) => item.id === "INTG-01")?.data;
+const socials = INTEGRATIONS.find((item) => item.id === "INTG-02")?.data;
+const membership = INTEGRATIONS.find((item) => item.id === "INTG-03")?.data;
+const chapterEmail = contact?.chapterEmail ?? "acm-w@ssn.edu.in";
+const socialLinks = [
+  ["Instagram", socials?.instagram],
+  ["LinkedIn", socials?.linkedin],
+  ["YouTube", socials?.youtube],
+] as const;
 
-  const handleTimeline = () => {
-    if (onNavigateTimeline) onNavigateTimeline();
-    else router.push("/");
-  };
-
-  const handleFacet = (id: string) => {
-    if (onNavigateFacet) onNavigateFacet(id);
-    else router.push(`/${id}`);
-  };
-
-  useEffect(() => {
-    const mq = window.matchMedia("(prefers-reduced-motion: reduce)");
-    setPrefersReducedMotion(mq.matches);
-    const handler = (e: MediaQueryListEvent) => setPrefersReducedMotion(e.matches);
-    mq.addEventListener("change", handler);
-    return () => mq.removeEventListener("change", handler);
-  }, []);
-
+export function MosaicHomePage() {
   return (
-    <div className="min-h-screen bg-[#04070C] text-[#F5F8FA] flex flex-col selection:bg-[#1595D0]/30 selection:text-white relative overflow-hidden">
-      {/* Living Fluid Air-Pocket Physics Simulation behind the Mosaic */}
-      <div className="fixed inset-0 pointer-events-none z-0 overflow-hidden opacity-35" aria-hidden="true">
-        <LivingFluidAtmosphere prefersReducedMotion={prefersReducedMotion} />
-      </div>
-
-      {/* Top Header Navigation */}
-      <header className="sticky top-0 z-40 bg-[#04070C]/90 backdrop-blur-md border-b border-[#F5F8FA]/10 px-4 sm:px-8 py-3.5">
-        <div className="max-w-7xl mx-auto flex items-center justify-between">
-          <div className="flex items-center gap-3">
-            <button
-              onClick={handleTimeline}
-              className="text-xs font-mono text-[#F5F8FA]/75 hover:text-[#1595D0] transition-colors flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg border border-white/5 hover:border-[#1595D0]/30 hover:bg-[#1595D0]/10 focus:outline-none focus-visible:ring-2 focus-visible:ring-[#1595D0]"
-            >
-              <ArrowLeft className="w-3.5 h-3.5" />
-              <span>Back to Timeline Story</span>
-            </button>
-            <span className="text-[#F5F8FA]/30">|</span>
-            <span className="font-serif font-semibold text-white text-sm sm:text-base flex items-center gap-2">
-              <span>SSN ACM-W · Living Mosaic Homepage</span>
-            </span>
-          </div>
-
-          <div className="flex items-center gap-3">
-            <span className="hidden sm:inline-flex items-center gap-1.5 font-mono text-[11px] text-[#1595D0] px-3 py-1 rounded-full bg-[#1595D0]/15 border border-[#1595D0]/30">
-              <span className="w-1.5 h-1.5 rounded-full bg-[#1595D0] animate-pulse" />
-              {CHAPTER_INFO.charter}
-            </span>
-          </div>
-        </div>
+    <div className={`${display.variable} living-mosaic-page`}>
+      <header className="living-mosaic-top">
+        <Link href="/" className="living-mosaic-timeline"><ArrowLeft size={14} aria-hidden="true" /> Back to Timeline Story</Link>
+        <span className="living-mosaic-identity">
+          <svg viewBox="-40 -42 80 84" aria-hidden="true"><ChapterEmblem /></svg>
+          SSN ACM-W
+        </span>
       </header>
 
-      {/* Hero Intro to Living Mosaic — Single Canonical Page H1 */}
-      <section className="px-4 sm:px-8 pt-8 pb-3 max-w-7xl mx-auto w-full text-center relative z-10">
-        <div className="inline-flex items-center gap-1.5 text-[10px] font-mono tracking-[0.2em] uppercase text-[#1595D0] mb-2 px-3 py-1 rounded-full bg-[#1595D0]/10 border border-[#1595D0]/25">
-          <Sparkles className="w-3 h-3 text-[#1595D0]" />
-          <span>Interactive Chapter Universe</span>
+      <main id="main-content">
+        <header className="living-mosaic-hero">
+          <h1 className="living-mosaic-heading">The Living Mosaic</h1>
+          <p className="living-mosaic-tagline">Many paths. One thread.</p>
+        </header>
+        <LivingMosaic />
+        <div className="living-mosaic-fallback" role="navigation" aria-label="Chapter destinations">
+          {mosaicRegions.map(({ id, label, href }) => href
+            ? <Link key={id} href={href}>{label}</Link>
+            : <span key={id} aria-disabled="true">{label} · Coming Soon</span>)}
         </div>
-        <h1 className="text-3xl sm:text-4xl lg:text-5xl font-serif text-[#F5F8FA] tracking-tight">
-          The Living World of SSN ACM-W
-        </h1>
-      </section>
 
-      {/* Centerpiece Living Mosaic Canvas */}
-      <main className="flex-1 flex flex-col justify-center w-full relative z-10">
-        <LivingMosaic
-          focusedRegion={focusedRegion}
-          setFocusedRegion={setFocusedRegion}
-          onNavigateFacet={handleFacet}
-        />
+        <section id="join-us" className="living-mosaic-join" aria-labelledby="join-title">
+          <svg className="living-mosaic-continuation" viewBox="0 0 600 95" preserveAspectRatio="none" fill="none" aria-hidden="true">
+            <path d="M300 0c12 35 4 75-92 80-53 3-126 5-168 15" stroke="#c297a9" opacity=".68" />
+            <path d="M300 0c-12 35-4 75 92 80 53 3 126 5 168 15" stroke="#8baebe" opacity=".68" />
+          </svg>
+          <header className="living-mosaic-join-header">
+            <h2 id="join-title" className="living-mosaic-join-title">Become part of the thread.</h2>
+            <p className="living-mosaic-join-intro">The next chapter begins with you.</p>
+          </header>
+          <div className="living-mosaic-pathways">
+            <section className="living-mosaic-pathway" aria-labelledby="ssn-pathway-heading">
+              <h3 id="ssn-pathway-heading">Join the SSN Chapter</h3>
+              <p>Students of SSN College of Engineering can email the chapter to ask how to get involved and what membership requires.</p>
+              <a href={`mailto:${chapterEmail}?subject=SSN%20ACM-W%20Chapter%20Registration`}>
+                <Mail size={15} aria-hidden="true" /> Email the chapter <ArrowDownRight size={13} aria-hidden="true" />
+              </a>
+            </section>
+            <section className={`living-mosaic-pathway living-mosaic-pathway-global`} aria-labelledby="global-pathway-heading">
+              <h3 id="global-pathway-heading">ACM-W Global Membership</h3>
+              <p>Explore ACM membership and connect with the wider ACM-W community beyond the SSN student chapter.</p>
+              <a href={membership?.membershipUrl ?? "https://www.acm.org/membership"} target="_blank" rel="noopener noreferrer">
+                Visit ACM membership <ArrowUpRight size={15} aria-hidden="true" /><span className="sr-only"> (opens in a new tab)</span>
+              </a>
+              <a className="living-mosaic-secondary-link" href={membership?.acmwGlobalUrl ?? "https://women.acm.org/"} target="_blank" rel="noopener noreferrer">
+                Learn about ACM-W <ArrowUpRight size={13} aria-hidden="true" /><span className="sr-only"> (opens in a new tab)</span>
+              </a>
+            </section>
+          </div>
+        </section>
       </main>
 
-      {/* Institutional Footer */}
-      <footer className="border-t border-[#F5F8FA]/10 bg-[#04070C]/90 backdrop-blur-md px-4 sm:px-8 py-8 mt-auto relative z-10">
-        <div className="max-w-7xl mx-auto flex flex-col sm:flex-row items-center justify-between gap-4 text-xs font-mono text-[#F5F8FA]/60">
-          <div className="flex items-center gap-2">
-            <span className="text-[#1595D0] font-serif">✦</span>
-            <span>{CHAPTER_INFO.charter} · Established {CHAPTER_INFO.established} · {CHAPTER_INFO.institution}</span>
-          </div>
-          <div className="flex items-center gap-4">
-            <button
-              onClick={handleTimeline}
-              className="text-[#1595D0] hover:text-[#38BDF8] hover:underline transition-colors"
-            >
-              Revisit Timeline
-            </button>
-            <span className="text-white/20">|</span>
-            <span>Faculty Sponsor: {CHAPTER_INFO.facultySponsor.name}</span>
-          </div>
+      <footer className="living-mosaic-footer">
+        <div>
+          <p className="living-mosaic-footer-identity">{CHAPTER_INFO.name}</p>
+          <p>{CHAPTER_INFO.institution} · {CHAPTER_INFO.location}</p>
+        </div>
+        <div className="living-mosaic-footer-links">
+          <a href={`mailto:${chapterEmail}`}>{chapterEmail}</a>
+          {socialLinks.map(([label, href]) => href && <a href={href} key={label}>{label}</a>)}
         </div>
       </footer>
     </div>
   );
-};
+}

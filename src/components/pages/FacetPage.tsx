@@ -16,7 +16,6 @@ import {
 import {
   ExternalLink,
   Shield,
-  Users,
   CheckCircle2,
   FileText,
   Play,
@@ -71,9 +70,9 @@ export const FacetPage: React.FC<FacetPageProps> = ({
     else router.push("/");
   };
 
-  const handleFacet = (id: string) => {
+  const handleFacet = (id: string, route: string) => {
     if (onNavigateFacet) onNavigateFacet(id);
-    else router.push(`/${id}`);
+    else router.push(route);
   };
 
   // Keep full-page item details in browser history so Back/Forward and the
@@ -383,9 +382,15 @@ export const FacetPage: React.FC<FacetPageProps> = ({
                     </h4>
                     <p className="text-xs text-[#F5F8FA]/70">{doc.description}</p>
                   </div>
-                  <span className="text-xs font-mono text-[#F5F8FA]/50 shrink-0 px-2.5 py-1 rounded bg-black/50 border border-white/10 group-hover:border-[#1595D0]/40 transition-colors">
-                    {doc.fileName.split(".").pop()?.toUpperCase()}
-                  </span>
+                  <a
+                    href={`/assets/${encodeURIComponent(doc.fileName)}`}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    aria-label={`Open ${doc.title} (PDF, new tab)`}
+                    className="text-xs font-mono text-[#F5F8FA]/75 shrink-0 px-2.5 py-1 rounded bg-black/50 border border-white/10 hover:border-[#1595D0] focus-visible:outline-2 focus-visible:outline-[#1595D0]"
+                  >
+                    PDF ↗
+                  </a>
                 </div>
               ))}
             </div>
@@ -838,99 +843,6 @@ export const FacetPage: React.FC<FacetPageProps> = ({
         </div>
       )}
 
-      {/* ========================================================================= */}
-      {/* 8. JOIN US FACET COLLECTION                                               */}
-      {/* ========================================================================= */}
-      {facetId === "join-us" && (
-        <div className="space-y-12">
-          <section className="relative p-6 sm:p-8 rounded-2xl bg-[#0D131C]/90 border border-[#ED247A]/30 shadow-xl overflow-hidden group">
-            {/* Archival corner brackets */}
-            <div className="pointer-events-none absolute top-3 left-3 w-3 h-3 border-t border-l border-[#ED247A]/50" />
-            <div className="pointer-events-none absolute top-3 right-3 w-3 h-3 border-t border-r border-[#ED247A]/50" />
-            <div className="pointer-events-none absolute bottom-3 left-3 w-3 h-3 border-b border-l border-[#ED247A]/50" />
-            <div className="pointer-events-none absolute bottom-3 right-3 w-3 h-3 border-b border-r border-[#ED247A]/50" />
-
-            <h2 className="text-2xl sm:text-3xl font-serif text-white mb-4">
-              Step Into Our Living Story
-            </h2>
-            <p className="text-sm sm:text-base text-[#F5F8FA]/80 leading-relaxed mb-8 max-w-3xl">
-              SSN ACM-W is an open technical community. Whether you are an undergraduate exploring your first algorithm,
-              a senior preparing for systems research, or a faculty collaborator, we offer structured mentorship, peer fellowship,
-              and hackathon development teams.
-            </p>
-
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-              {/* Student Chapter Membership */}
-              <div className="relative p-6 rounded-2xl bg-[#0D121D]/90 border border-[#1595D0]/30 hover:border-[#1595D0]/60 transition-all duration-300 flex flex-col justify-between shadow-lg overflow-hidden group/path">
-                <div className="pointer-events-none absolute top-2 left-2 w-2 h-2 border-t border-l border-[#1595D0]/40" />
-                <div className="pointer-events-none absolute top-2 right-2 w-2 h-2 border-t border-r border-[#1595D0]/40" />
-                <div>
-                  <div className="flex items-center gap-2 text-xs font-mono text-[#1595D0] uppercase mb-2 font-semibold">
-                    <span className="w-1.5 h-1.5 rounded-full bg-[#1595D0] animate-pulse" />
-                    <Users className="w-4 h-4" />
-                    <span>Student Pathways</span>
-                  </div>
-                  <h3 className="text-lg font-serif font-bold text-white mb-2 group-hover/path:text-[#38BDF8] transition-colors">
-                    Chapter Registration (INTG-01)
-                  </h3>
-                  <p className="text-xs text-[#F5F8FA]/75 mb-6 leading-relaxed">
-                    Official registration for current SSN students. Access peer mentorship, hackathon sponsorship, and reading groups.
-                  </p>
-                </div>
-                <a
-                  href={`mailto:${INTEGRATIONS.find((i) => i.id === "INTG-01")?.data.chapterEmail ?? "acm-w@ssn.edu.in"}?subject=SSN%20ACM-W%20Chapter%20Registration`}
-                  className="inline-flex items-center gap-2 min-h-[44px] px-4 py-2.5 rounded-lg bg-[#1595D0]/20 text-[#1595D0] border border-[#1595D0]/30 hover:bg-[#1595D0]/30 hover:shadow-[0_0_16px_rgba(21,149,208,0.25)] transition-all text-xs font-mono font-semibold w-fit focus:outline-none focus-visible:ring-2 focus-visible:ring-[#1595D0]"
-                >
-                  <span>Chapter Registration Inquiry</span>
-                  <Mail className="w-3.5 h-3.5" />
-                </a>
-              </div>
-
-              {/* Global ACM-W Community */}
-              <div className="relative p-6 rounded-2xl bg-[#0D121D]/90 border border-[#ED247A]/30 hover:border-[#ED247A]/60 transition-all duration-300 flex flex-col justify-between shadow-lg overflow-hidden group/path">
-                <div className="pointer-events-none absolute top-2 left-2 w-2 h-2 border-t border-l border-[#ED247A]/40" />
-                <div className="pointer-events-none absolute top-2 right-2 w-2 h-2 border-t border-r border-[#ED247A]/40" />
-                <div>
-                  <div className="flex items-center gap-2 text-xs font-mono text-[#ED247A] uppercase mb-2 font-semibold">
-                    <span className="w-1.5 h-1.5 rounded-full bg-[#ED247A] animate-pulse" />
-                    <Users className="w-4 h-4" />
-                    <span>Global Membership</span>
-                  </div>
-                  <h3 className="text-lg font-serif font-bold text-white mb-2 group-hover/path:text-[#F472B6] transition-colors">
-                    ACM Global Onboarding (INTG-03)
-                  </h3>
-                  <p className="text-xs text-[#F5F8FA]/75 mb-6 leading-relaxed">
-                    Join the Association for Computing Machinery globally to unlock student chapters and publications.
-                  </p>
-                </div>
-                <a
-                  href={INTEGRATIONS.find((i) => i.id === "INTG-03")?.data.membershipUrl}
-                  target="_blank"
-                  rel="noreferrer"
-                  className="inline-flex items-center gap-2 min-h-[44px] px-4 py-2.5 rounded-lg bg-[#ED247A]/20 text-[#ED247A] border border-[#ED247A]/30 hover:bg-[#ED247A]/30 hover:shadow-[0_0_16px_rgba(237,36,122,0.25)] transition-all text-xs font-mono font-semibold w-fit focus:outline-none focus-visible:ring-2 focus-visible:ring-[#ED247A]"
-                >
-                  <span>ACM Membership Portal</span>
-                  <ExternalLink className="w-3.5 h-3.5" />
-                </a>
-              </div>
-            </div>
-
-            {/* Official Contact */}
-            <div className="mt-8 pt-6 border-t border-white/10 flex flex-wrap items-center justify-between gap-4 text-xs font-mono text-[#F5F8FA]/60">
-              <div className="flex items-center gap-2">
-                <Mail className="w-4 h-4 text-[#1595D0]" />
-                <span>
-                  Chapter Inquiries:{" "}
-                  {INTEGRATIONS.find((i) => i.id === "INTG-01")?.data.chapterEmail}
-                </span>
-              </div>
-              <div>
-                <span>Location: {CHAPTER_INFO.location}</span>
-              </div>
-            </div>
-          </section>
-        </div>
-      )}
     </FacetPageShell>
   );
 };

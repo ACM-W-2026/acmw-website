@@ -185,17 +185,17 @@ describe("Canonical Content Ledger & Experience Verification Suite", () => {
     expect(pion07Ledger?.publicationStatus).toBe("gated-pending-approval");
     expect(pion07Ledger?.mosaicRegion).toBe("internal-only");
 
-    const regions = FACET_LIST.map((facet) => facet.id);
-    expect(regions).toEqual(["about", "events", "projects", "outreach", "team", "join-us"]);
-    for (const r of regions) {
+    const contentGroups = FACET_LIST.map((facet) => facet.id);
+    expect(contentGroups).toEqual(["about", "events", "projects", "outreach", "team", "join-us"]);
+    for (const r of contentGroups) {
       const mappedItems = CANONICAL_LEDGER_47.filter((i) => i.mosaicRegion === r);
-      expect(mappedItems.length, `Mosaic region ${r} has no mapped ledger items`).toBeGreaterThan(0);
+      expect(mappedItems.length, `Chapter content group ${r} has no mapped ledger items`).toBeGreaterThan(0);
     }
     const internalArchiveItems = CANONICAL_LEDGER_47.filter((i) => i.mosaicRegion === "internal-only");
     expect(internalArchiveItems).toHaveLength(15);
 
     let renderedHtml = "";
-    for (const facetId of regions) {
+    for (const facetId of contentGroups) {
       renderedHtml += renderToStaticMarkup(
         React.createElement(FacetPage, {
           facetId,

@@ -7,14 +7,14 @@
  * INVARIANT: Branches diverge and stay independent. Shared exit stems or convergence funnels are strictly prohibited.
  */
 
-import { FacetId, FACET_DEFINITIONS } from "./facets";
+import { FacetId, FACET_DEFINITIONS, getPublicFacetRoute } from "./facets";
 
 export interface BranchTopology {
   id: FacetId;
   label: string;
   sourceNodeId: "historical-terminal";
   destinationNodeId: string; // Guaranteed unique terminal identifier
-  route: string;
+  route: string | null;
   badge: string;
   color: string;
   glowColor: string;
@@ -83,11 +83,11 @@ export const BRANCH_TOPOLOGY: BranchTopology[] = [
   },
   {
     id: "outreach",
-    label: FACET_DEFINITIONS.outreach.label,
+    label: "CSpathshala",
     sourceNodeId: "historical-terminal",
     destinationNodeId: "terminal-outreach",
-    route: "/outreach",
-    badge: FACET_DEFINITIONS.outreach.badge,
+    route: getPublicFacetRoute(FACET_DEFINITIONS.outreach),
+    badge: "COMING SOON",
     color: "#C96C8E", // Dusty Rose
     glowColor: "rgba(201, 108, 142, 0.5)",
     desktopPath: "M 500 40 C 620 70, 810 220, 890 340",
@@ -97,10 +97,10 @@ export const BRANCH_TOPOLOGY: BranchTopology[] = [
   },
   {
     id: "join-us",
-    label: FACET_DEFINITIONS["join-us"] ? FACET_DEFINITIONS["join-us"].label : "Join Us · The Future",
+    label: FACET_DEFINITIONS["join-us"].label,
     sourceNodeId: "historical-terminal",
     destinationNodeId: "terminal-join-us",
-    route: "/join-us",
+    route: FACET_DEFINITIONS["join-us"].route,
     badge: "NEXT HORIZON",
     color: "#ED247A", // ACM-W Pink
     glowColor: "rgba(237, 36, 122, 0.5)",

@@ -2,14 +2,14 @@ import { test, expect } from "@playwright/test";
 
 const CANONICAL_ROUTES = [
   { path: "/", title: "SSN ACM-W Student Chapter", testId: "journey-page" },
-  { path: "/home", title: "SSN ACM-W Student Chapter", heading: "The Living World of SSN ACM-W" },
+  { path: "/home", title: "SSN ACM-W Student Chapter", heading: "The Living Mosaic" },
   { path: "/about", title: "SSN ACM-W Student Chapter", heading: "About ACM-W" },
   // Events & Experiences section (src/sections/events), owned by Aarthi.
   { path: "/events", title: "SSN ACM-W Student Chapter", heading: "Events & Experiences" },
   { path: "/projects", title: "SSN ACM-W Student Chapter", heading: "Projects & Research" },
   { path: "/outreach", title: "SSN ACM-W Student Chapter", heading: "Outreach & CSpathshala" },
   { path: "/team", title: "SSN ACM-W Student Chapter", heading: "Team & Leadership" },
-  { path: "/join-us", title: "SSN ACM-W Student Chapter", heading: "Join Us · The Future" },
+  { path: "/editorial", title: "SSN ACM-W Student Chapter", heading: "The Gazette" },
 ];
 
 test.describe("Canonical Eight-Route Topology & Accessibility Smoke Suite", () => {
@@ -124,25 +124,99 @@ test.describe("The Thread We Carry & Terminal Fork Journey", () => {
 });
 
 test.describe("Living Mosaic Homepage & Interactive Exploration", () => {
-  test("renders 7 organic regions and allows navigation to facet pages", async ({ page }) => {
+  test("renders six regions and supports all five round trips, focus and browser history", async ({ page }) => {
+    await page.setViewportSize({ width: 1600, height: 1000 });
     await page.goto("/home");
-    await expect(page.locator("h1")).toContainText("The Living World of SSN ACM-W");
+    await expect(page.getByRole("heading", { name: "The Living Mosaic" })).toBeVisible();
 
-    // Verify SVG Mosaic container
-    const mosaicSvg = page.locator('[data-testid="mosaic-svg"]');
-    await expect(mosaicSvg).toBeVisible();
+    const mosaic = page.getByTestId("mosaic-svg");
+    await expect(mosaic).toBeVisible();
+    await expect(mosaic.getByTestId(/^mosaic-region-/)).toHaveCount(6);
 
-    // Verify regions
-    const regions = ["about", "editorial", "events", "projects", "outreach", "team", "join-us"];
-    for (const r of regions) {
-      await expect(page.locator(`[data-testid="mosaic-region-${r}"]`)).toBeAttached();
+    const unavailable = mosaic.getByTestId("mosaic-region-cspathshala");
+    await expect(unavailable).toHaveAttribute("aria-disabled", "true");
+    await expect(unavailable.getByText("Coming Soon")).toBeVisible();
+    await unavailable.click({ force: true });
+    await expect(page).toHaveURL(/\/home$/);
+
+    await page.getByRole("link", { name: "Back to Timeline Story" }).focus();
+    await page.keyboard.press("Tab");
+    const events = mosaic.getByRole("link", { name: "Events & Experiences" });
+    await expect(events).toBeFocused();
+    await expect(events.locator("path").last()).toHaveCSS("opacity", "1");
+    await page.keyboard.press("Enter");
+    await expect(page).toHaveURL(/\/events$/);
+    await page.goBack();
+    await expect(page).toHaveURL(/\/home$/);
+    await page.goForward();
+    await expect(page).toHaveURL(/\/events$/);
+    await page.getByRole("link", { name: "Back to Living Mosaic" }).click();
+    await expect(page).toHaveURL(/\/home$/);
+
+    for (const [id, returnControl] of [
+      ["projects", /Back to Loom/i], ["editorial", /Mosaic Home/i],
+      ["about", /Return to Mosaic Homepage/i], ["team", /Return to Mosaic Homepage/i],
+    ] as const) {
+      await mosaic.getByTestId(`mosaic-region-${id}`).click();
+      await expect(page).toHaveURL(new RegExp(`/${id}$`));
+      if (id === "about" || id === "team") {
+        await expect(page.getByText("Outreach & CSpathshala", { exact: true })).toHaveCount(0);
+      }
+      await page.getByRole("link", { name: returnControl }).or(page.getByRole("button", { name: returnControl })).click();
+      await expect(page).toHaveURL(/\/home$/);
     }
 
-    // Return to timeline link works
-    const timelineLink = page.getByRole("button", { name: /Back to Timeline Story/i });
-    await expect(timelineLink).toBeVisible();
-    await timelineLink.click();
-    await expect(page).toHaveURL(/\/$/, { timeout: 10000 });
+    await page.getByRole("link", { name: "Back to Timeline Story" }).click();
+    await expect(page).toHaveURL(/\/$/);
+  });
+
+  test("fits the full composition at all desktop reference sizes", async ({ page }) => {
+    for (const [width, height] of [[1600, 1000], [1440, 900], [1280, 800]]) {
+      await page.setViewportSize({ width, height });
+      await page.goto("/home");
+      const mosaic = page.getByTestId("mosaic-svg");
+      await expect(mosaic).toBeInViewport({ ratio: 1 });
+      const box = await mosaic.boundingBox();
+      expect(box?.width).toBeGreaterThanOrEqual(width * .75);
+      expect(box?.width).toBeLessThanOrEqual(width * .85);
+      const join = await page.locator("#join-us").boundingBox();
+      expect(join?.y).toBeGreaterThanOrEqual((box?.y ?? 0) + (box?.height ?? 0) - 1);
+    }
+  });
+
+  test("redirects existing Join Us URLs and scrolls the membership anchor into view", async ({ page }) => {
+    await page.setViewportSize({ width: 1600, height: 1000 });
+    for (const path of ["/home#join-us", "/join-us"]) {
+      await page.goto(path);
+      await expect(page).toHaveURL(/\/home#join-us$/);
+      const heading = page.getByRole("heading", { name: "Become part of the thread." });
+      await expect(heading).toBeInViewport();
+    }
+    const section = page.locator("#join-us");
+    await expect(section.getByRole("link", { name: "Email the chapter" })).toHaveAttribute("href", /^mailto:acm-w@ssn\.edu\.in\?/);
+    await expect(section.getByRole("link", { name: /Visit ACM membership/ })).toHaveAttribute("href", "https://www.acm.org/membership");
+    await expect(section.getByRole("link", { name: /Learn about ACM-W/ })).toHaveAttribute("href", "https://women.acm.org/");
+
+    await page.goto("/about");
+    const nav = page.getByRole("navigation", { name: "Other Facets" });
+    await expect(nav.getByRole("button", { name: /CSpathshala/i })).toHaveCount(0);
+    await nav.getByRole("button", { name: "Join Us", exact: true }).click();
+    await expect(page).toHaveURL(/\/home#join-us$/);
+    await expect(page.getByRole("heading", { name: "Become part of the thread." })).toBeInViewport();
+  });
+
+  test("keeps the Fork geometry while routing Join Us to the anchor and disabling CSpathshala", async ({ page }) => {
+    await page.setViewportSize({ width: 1600, height: 1000 });
+    await page.goto("/");
+    const fork = page.getByTestId("journey-page");
+    await page.evaluate(() => window.scrollTo({ top: document.documentElement.scrollHeight, behavior: "instant" }));
+    await expect(fork).toHaveAttribute("data-fork-progress", /^1(?:\.0+)?$/);
+    const unavailable = page.getByTestId("fork-branch-outreach");
+    await expect(unavailable).toBeDisabled();
+    await expect(unavailable).toContainText("Coming Soon");
+    await page.getByTestId("fork-branch-join-us").click();
+    await expect(page).toHaveURL(/\/home#join-us$/);
+    await expect(page.getByRole("heading", { name: "Become part of the thread." })).toBeInViewport();
   });
 });
 
@@ -173,7 +247,7 @@ test.describe("Responsive Viewport & Reduced Motion Adaptability", () => {
     await expect(journeyPage).toBeVisible();
 
     await page.goto("/home");
-    await expect(page.locator("h1")).toContainText("The Living World of SSN ACM-W");
+    await expect(page.locator("h1")).toContainText("The Living Mosaic");
   });
 });
 
