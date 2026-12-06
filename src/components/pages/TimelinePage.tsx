@@ -214,6 +214,12 @@ export function TimelinePage({ mosaic }: { mosaic: React.ReactNode }) {
       if (activeFormation) formation.measure();
     };
 
+    const isTouchOrMobile =
+      typeof window !== "undefined" &&
+      (window.matchMedia("(pointer: coarse)").matches ||
+        window.matchMedia("(hover: none)").matches ||
+        window.innerWidth < EXHIBITION_MIN_VIEWPORT_WIDTH);
+
     const applyProgress = (scrollY: number) => {
       const nativeHistoryProgress = clampJourneyProgress(
         scrollY,
@@ -249,14 +255,14 @@ export function TimelinePage({ mosaic }: { mosaic: React.ReactNode }) {
           // Follow the thread through the reading window, then freeze the
           // station at its last connected point. This prevents a visible
           // upward snap when the checkpoint releases or the next one begins.
-          const followEndY = centerY + Math.min(520, gap * 0.44);
+          const followEndY = centerY + Math.min(760, gap * 0.72);
           const followNative = clampJourneyProgress(
             Math.min(scrollY, followEndY),
             ranges.historyStart,
             ranges.historyEnd
           );
           const followProgress = mapJourneyProgress(followNative, registry.historyMap);
-          registry.alignStationToProgress(ch.id, followProgress, scrollY >= centerY ? 1 : 0);
+          registry.alignStationToProgress(ch.id, followProgress, isTouchOrMobile ? 0 : 1);
         }
       }
       const forkProgress = clampJourneyProgress(
@@ -314,11 +320,6 @@ export function TimelinePage({ mosaic }: { mosaic: React.ReactNode }) {
 
     // On touch devices, direct tracking prevents sticky/draggy scroll latency,
     // while desktop viewports retain the smooth visual easing tail.
-    const isTouchOrMobile =
-      typeof window !== "undefined" &&
-      (window.matchMedia("(pointer: coarse)").matches ||
-        window.matchMedia("(hover: none)").matches ||
-        window.innerWidth < EXHIBITION_MIN_VIEWPORT_WIDTH);
     const scrollResponseDuration = isTouchOrMobile
       ? 0.02
       : 0.36;
