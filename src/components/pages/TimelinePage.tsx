@@ -211,6 +211,14 @@ export function TimelinePage({ mosaic }: { mosaic: React.ReactNode }) {
       );
       page.dataset.formationStart = String(ranges.forkStart);
       page.dataset.formationEnd = String(ranges.forkEnd);
+      if (registry.chapters?.length) {
+        page.dataset.stationFocusOffsets = JSON.stringify(
+          registry.chapters.filter((ch) => ch.id.startsWith("PION-")).map((ch) => ({
+            id: ch.id,
+            y: ranges.historyStart + ch.nativeFocusCenter * (ranges.historyEnd - ranges.historyStart),
+          }))
+        );
+      }
       if (activeFormation) formation.measure();
     };
 
