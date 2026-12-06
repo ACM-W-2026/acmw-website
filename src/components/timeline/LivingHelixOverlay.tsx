@@ -259,9 +259,10 @@ export const LivingHelixOverlay: React.FC<LivingHelixOverlayProps> = ({
     const emblemFlareSprite = makeEmblemSprite(1);
 
     // Interactive particle dot-matrix simulation for converged starting SSN ACM-W logo on /
-    const EMBLEM_STAGE_PX = 172;
+    const EMBLEM_STAGE_PX = 256;
+    const EMBLEM_RENDER_SCALE_RATIO = 0.54;
     const emblemSampleRes = EMBLEM_STAGE_PX * 2;
-    const emblemRawCanvas = createAcmwEmblemCanvas(emblemSampleRes, 0, 1.56, false);
+    const emblemRawCanvas = createAcmwEmblemCanvas(emblemSampleRes, 0, 1.58, false);
     const emblemRawCtx = emblemRawCanvas.getContext("2d");
     const emblemAtlas = new DotSpriteAtlas();
     const emblemDotSim = emblemRawCtx
@@ -272,16 +273,22 @@ export const LivingHelixOverlay: React.FC<LivingHelixOverlayProps> = ({
           {
             width: EMBLEM_STAGE_PX,
             height: EMBLEM_STAGE_PX,
-            spacing: stageWidthPx < 640 ? 4 : 3,
-            alphaThreshold: 22,
-            forceRadius: 62,
-            forceStrength: 2450,
-            springStiffness: 112,
-            dampingPerSec: 0.032,
+            spacing: stageWidthPx < 640 ? 2.1 : 1.65,
+            alphaThreshold: 18,
+            forceRadius: 72,
+            forceStrength: 2700,
+            springStiffness: 155,
+            dampingPerSec: 0.014,
             maxDisplacement: 54,
           }
         )
       : null;
+
+    if (emblemDotSim) {
+      wrapper.dataset.emblemCount = String(emblemDotSim.count);
+      wrapper.dataset.emblemState = "resting";
+      wrapper.dataset.emblemEnergy = "0.00";
+    }
 
     let lastEmblemScreenX = stageWidthPx * 0.5;
     let lastEmblemDrawY = -999;
@@ -322,6 +329,12 @@ export const LivingHelixOverlay: React.FC<LivingHelixOverlayProps> = ({
       typeof ResizeObserver !== "undefined"
         ? new ResizeObserver(() => measureLayout())
         : null;
+
+    if (emblemDotSim) {
+      wrapper.dataset.emblemCount = String(emblemDotSim.count);
+      wrapper.dataset.emblemState = "resting";
+      wrapper.dataset.emblemEnergy = "0.00";
+    }
     resizeObs?.observe(stageEl);
     resizeObs?.observe(wrapper);
 
@@ -495,14 +508,15 @@ export const LivingHelixOverlay: React.FC<LivingHelixOverlayProps> = ({
           ctx.restore();
 
           if (emblemDotSim) {
+            let emblemEnergy = 0;
             if (!prefersReducedMotion) {
               emblemPointer.vx *= 0.84;
               emblemPointer.vy *= 0.84;
-              emblemDotSim.step(dt, emblemPointer);
+              emblemEnergy = emblemDotSim.step(dt, emblemPointer);
               emblemPointer.prevX = emblemPointer.x;
               emblemPointer.prevY = emblemPointer.y;
             }
-            const dotRenderScale = emblemScale * 0.78;
+            const dotRenderScale = emblemScale * EMBLEM_RENDER_SCALE_RATIO;
             const halfStage = EMBLEM_STAGE_PX * 0.5 * dotRenderScale;
             renderDotMatrix(
               ctx,
@@ -514,6 +528,11 @@ export const LivingHelixOverlay: React.FC<LivingHelixOverlayProps> = ({
               dotRenderScale,
               emblemAlpha
             );
+            wrapper.dataset.emblemCount = String(emblemDotSim.count);
+            wrapper.dataset.emblemState = emblemDotSim.isSettled() ? "resting" : "active";
+            wrapper.dataset.emblemEnergy = emblemEnergy.toFixed(2);
+            wrapper.dataset.emblemX = (wrapperLeftPx + originScreenX).toFixed(1);
+            wrapper.dataset.emblemY = emblemDrawY.toFixed(1);
           }
           ctx.globalAlpha = 1;
         }
@@ -738,6 +757,14 @@ export const LivingHelixOverlay: React.FC<LivingHelixOverlayProps> = ({
 
             drawContinuousHelix(bufWarpX, 1, true, blueStrandRgb);
             drawContinuousHelix(bufWeftX, -1, false, pinkStrandRgb);
+
+            // Luminous Gold core strand so all 3 ACM-W colors (Blue, Pink, Gold) remain visible
+            ctx.beginPath();
+            ctx.moveTo(bufCenterX[0], bufY[0]);
+            for (let i = 1; i < ptCount; i += 1) ctx.lineTo(bufCenterX[i], bufY[i]);
+            ctx.strokeStyle = rgbString(GOLD_RGB, 0.62);
+            ctx.lineWidth = 2.0;
+            ctx.stroke();
           }
         }
       }
@@ -763,6 +790,12 @@ export const LivingHelixOverlay: React.FC<LivingHelixOverlayProps> = ({
             { threshold: 0 }
           )
         : null;
+
+    if (emblemDotSim) {
+      wrapper.dataset.emblemCount = String(emblemDotSim.count);
+      wrapper.dataset.emblemState = "resting";
+      wrapper.dataset.emblemEnergy = "0.00";
+    }
     observer?.observe(stageEl);
 
     const mapWinPointer = (e: PointerEvent) => {
@@ -771,7 +804,7 @@ export const LivingHelixOverlay: React.FC<LivingHelixOverlayProps> = ({
         emblemPointer.pressing = false;
         return;
       }
-      const scale = Math.max(0.5, lastEmblemScale * 0.78);
+      const scale = Math.max(0.5, lastEmblemScale * EMBLEM_RENDER_SCALE_RATIO);
       const half = (EMBLEM_STAGE_PX * scale) * 0.5;
       const localPx = e.clientX - wrapperLeftPx - (lastEmblemScreenX - half);
       const localPy = e.clientY - (lastEmblemDrawY - half);
@@ -786,10 +819,17 @@ export const LivingHelixOverlay: React.FC<LivingHelixOverlayProps> = ({
       const nowMs = performance.now();
       const dtSec = Math.max(8, nowMs - lastPointerTime) / 1000;
       lastPointerTime = nowMs;
-      emblemPointer.prevX = emblemPointer.x;
-      emblemPointer.prevY = emblemPointer.y;
-      emblemPointer.vx = Math.max(-950, Math.min(950, (lx - emblemPointer.x) / dtSec));
-      emblemPointer.vy = Math.max(-950, Math.min(950, (ly - emblemPointer.y) / dtSec));
+      if (!emblemPointer.active) {
+        emblemPointer.prevX = lx;
+        emblemPointer.prevY = ly;
+        emblemPointer.vx = 0;
+        emblemPointer.vy = 0;
+      } else {
+        emblemPointer.prevX = emblemPointer.x;
+        emblemPointer.prevY = emblemPointer.y;
+        emblemPointer.vx = Math.max(-950, Math.min(950, (lx - emblemPointer.x) / dtSec));
+        emblemPointer.vy = Math.max(-950, Math.min(950, (ly - emblemPointer.y) / dtSec));
+      }
       emblemPointer.x = lx;
       emblemPointer.y = ly;
       emblemPointer.active = true;

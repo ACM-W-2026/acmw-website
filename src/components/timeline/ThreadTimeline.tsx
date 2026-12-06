@@ -27,6 +27,9 @@ import {
 
 gsap.registerPlugin(MotionPathPlugin);
 
+const useIsomorphicLayoutEffect =
+  typeof window !== "undefined" ? useLayoutEffect : useEffect;
+
 interface ThreadTimelineProps {
   onForkReached?: () => void;
   journeyProgressRef: React.MutableRefObject<JourneyProgressRegistry>;
@@ -174,39 +177,39 @@ const MILESTONE_GEOMETRIES: Record<string, MilestoneGeometry> = {
     isLeft: true,
   },
   "PION-04": {
-    anchorY: 2660,
+    anchorY: 2690,
     cardX: 560,
-    cardY: 2480,
+    cardY: 2510,
     cardWidth: 400,
     cardHeight: 360,
     entryX: 560,
-    entryY: 2660,
-    connectorD: "M 500 2660 C 520 2660, 540 2660, 560 2660",
-    frameTraceD: getRightCardPerimeterPath(560, 2480, 400, 360, 2660),
+    entryY: 2690,
+    connectorD: "M 500 2690 C 520 2690, 540 2690, 560 2690",
+    frameTraceD: getRightCardPerimeterPath(560, 2510, 400, 360, 2690),
     isLeft: false,
   },
   "PION-05": {
-    anchorY: 4160,
+    anchorY: 4220,
     cardX: 40,
-    cardY: 3980,
+    cardY: 4040,
     cardWidth: 400,
     cardHeight: 360,
     entryX: 440,
-    entryY: 4160,
-    connectorD: "M 500 4160 C 480 4160, 460 4160, 440 4160",
-    frameTraceD: getLeftCardPerimeterPath(40, 3980, 400, 360, 4160),
+    entryY: 4220,
+    connectorD: "M 500 4220 C 480 4220, 460 4220, 440 4220",
+    frameTraceD: getLeftCardPerimeterPath(40, 4040, 400, 360, 4220),
     isLeft: true,
   },
   "PION-06": {
-    anchorY: 5660,
+    anchorY: 5760,
     cardX: 560,
-    cardY: 5480,
+    cardY: 5580,
     cardWidth: 400,
     cardHeight: 360,
     entryX: 560,
-    entryY: 5660,
-    connectorD: "M 500 5660 C 520 5660, 540 5660, 560 5660",
-    frameTraceD: getRightCardPerimeterPath(560, 5480, 400, 360, 5660),
+    entryY: 5760,
+    connectorD: "M 500 5760 C 520 5760, 540 5760, 560 5760",
+    frameTraceD: getRightCardPerimeterPath(560, 5580, 400, 360, 5760),
     isLeft: false,
   },
 };
@@ -432,31 +435,37 @@ export const ThreadTimeline: React.FC<ThreadTimelineProps> = ({
   const [pathMetrics, setPathMetrics] = useState<TimelinePathMetrics | null>(null);
   const [measuredStationHalfPx, setMeasuredStationHalfPx] = useState(0);
 
-  useEffect(() => {
-    // 0. Disable automatic browser scroll restoration to prevent FOUC on reload
+  useIsomorphicLayoutEffect(() => {
     if (typeof window !== "undefined" && "scrollRestoration" in window.history) {
       window.history.scrollRestoration = "manual";
     }
-
-    // 1. Immediately sync actual client viewport dimensions after hydration
-    setViewportSize({ width: window.innerWidth, height: window.innerHeight });
-
-    // 2. Synchronize user motion preference and Stage 5 side-by-side strobe mode toggle (Canvas default in browser; ?strobe=svg legacy fallback)
+    const w = window.innerWidth;
+    const h = window.innerHeight;
+    setViewportSize((prev) =>
+      prev.width === w && prev.height === h ? prev : { width: w, height: h }
+    );
     setUseCanvasStrobe(
       new URLSearchParams(window.location.search).get("strobe") !== "svg"
     );
+    setPrefersReducedMotion(window.matchMedia("(prefers-reduced-motion: reduce)").matches);
+  }, []);
+
+  useEffect(() => {
     const motionQuery = window.matchMedia("(prefers-reduced-motion: reduce)");
-    setPrefersReducedMotion(motionQuery.matches);
     const motionHandler = (e: MediaQueryListEvent) => setPrefersReducedMotion(e.matches);
     motionQuery.addEventListener("change", motionHandler);
 
-    // 3. Dynamic resize handler with requestAnimationFrame debounce
+    // Dynamic resize handler with requestAnimationFrame debounce
     let resizeFrame = 0;
     const updateViewport = () => {
       if (resizeFrame) window.cancelAnimationFrame(resizeFrame);
       resizeFrame = window.requestAnimationFrame(() => {
         resizeFrame = 0;
-        setViewportSize({ width: window.innerWidth, height: window.innerHeight });
+        const w = window.innerWidth;
+        const h = window.innerHeight;
+        setViewportSize((prev) =>
+          prev.width === w && prev.height === h ? prev : { width: w, height: h }
+        );
       });
     };
     window.addEventListener("resize", updateViewport);
@@ -488,10 +497,10 @@ export const ThreadTimeline: React.FC<ThreadTimelineProps> = ({
   const desktopParentPathD = `
     M 500 350
     C 500 600, 434 860, 500 1160
-    C 566 1540, 434 2260, 500 2660
-    C 566 3040, 434 3760, 500 4160
-    C 566 4540, 440 5260, 500 5660
-    C 550 6180, 478 6720, 500 ${DESKTOP_VIEWBOX_HEIGHT}
+    C 566 1540, 434 2290, 500 2690
+    C 566 3070, 434 3820, 500 4220
+    C 566 4600, 440 5360, 500 5760
+    C 550 6260, 478 6760, 500 ${DESKTOP_VIEWBOX_HEIGHT}
   `.replace(/\s+/g, " ").trim();
   const parentPathD = isResponsiveComposition ? responsiveParentPathD : desktopParentPathD;
 
@@ -1368,11 +1377,11 @@ export const ThreadTimeline: React.FC<ThreadTimelineProps> = ({
       const dropFrac = (stationDisplacementRef.current[mId] ?? 0) / totalLen;
       const effectiveAnchorP = Math.min(1, anchorP + dropFrac);
       const leadP = (isExhibitionViewport ? exhibitionFormationLeadUnits : responsiveFormationLeadUnits) / totalLen;
-      const approachP = Math.max(0, effectiveAnchorP - leadP);
+      const approachP = Math.max(0, anchorP - leadP);
       const trunkProgress = Math.max(0, (progress - TRUNK_START_PROGRESS) / TRUNK_PROGRESS_SPAN);
 
       const revealThreshold = isExhibitionViewport
-        ? Math.max(0, effectiveAnchorP - leadP * 0.55)
+        ? Math.max(0, anchorP - leadP * 0.55)
         : approachP + leadP * 0.42;
 
       if (trunkProgress >= revealThreshold) {
@@ -1393,8 +1402,7 @@ export const ThreadTimeline: React.FC<ThreadTimelineProps> = ({
       }
 
       const chapterStop = historyChapters?.find((ch) => ch.id === mId);
-      const baseFocusStart = chapterStop?.timelineFocusStart ?? (TRUNK_START_PROGRESS + anchorP * TRUNK_PROGRESS_SPAN - 0.004);
-      const focusStart = Math.min(1, baseFocusStart + dropFrac * TRUNK_PROGRESS_SPAN);
+      const focusStart = chapterStop?.timelineFocusStart ?? (TRUNK_START_PROGRESS + anchorP * TRUNK_PROGRESS_SPAN - 0.004);
       const exhibitionExit = TRUNK_START_PROGRESS + Math.min(1, effectiveAnchorP + leadP * 1.65) * TRUNK_PROGRESS_SPAN;
 
       if (isExhibitionViewport) {
@@ -1480,6 +1488,9 @@ export const ThreadTimeline: React.FC<ThreadTimelineProps> = ({
       }
       return Math.min(1, TRUNK_START_PROGRESS + tipProgress * TRUNK_PROGRESS_SPAN);
     };
+    if (effectiveHistoryProgressRef.current > 0) {
+      timeline.progress(Math.max(0, Math.min(1, effectiveHistoryProgressRef.current)), false);
+    }
     registry.sync?.();
 
     APPROVED_HISTORICAL_MILESTONES.forEach((m) => {
@@ -1529,7 +1540,7 @@ export const ThreadTimeline: React.FC<ThreadTimelineProps> = ({
       data-testid="thread-timeline"
       suppressHydrationWarning
       className="relative w-full text-[#F5F8FA] selection:bg-[#1595D0]/30 selection:text-[#F5F8FA]"
-      style={{ height: `${outerStageHeight}px`, backgroundColor: "transparent" }}
+      style={{ height: prefersReducedMotion ? `${outerStageHeight}px` : `calc(${outerStageHeight}px + var(--formation-history-hold, 0px))`, backgroundColor: "transparent" }}
       aria-label="The Thread We Carry — Darkness-First Historical Timeline"
     >
       {/* Sticky Camera Frame: pins during opening logo birth & per-station dwell windows */}
@@ -2511,7 +2522,7 @@ export const ThreadTimeline: React.FC<ThreadTimelineProps> = ({
           desktop/mobile cards above are aria-hidden to avoid duplicate reading. */}
       <ol
         data-testid="timeline-accessible-list"
-        aria-label="Six approved historical computing milestones"
+        aria-label="Four approved historical computing milestones"
         className="sr-only"
       >
         {APPROVED_HISTORICAL_MILESTONES.map((m) => (
