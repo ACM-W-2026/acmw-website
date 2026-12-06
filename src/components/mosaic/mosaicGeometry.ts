@@ -80,6 +80,8 @@ function trace(segments: Edge[], closed = false) {
   ).join(" ")}${closed ? " Z" : ""}`;
 }
 
+export const aboutExitSeam = trace([["eastSpoke", true]]);
+
 export const bounds = { width: 1280, height: 650 };
 
 export const cellPaths = {
