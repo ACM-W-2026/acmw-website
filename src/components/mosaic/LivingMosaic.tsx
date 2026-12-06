@@ -1,5 +1,6 @@
 import { mosaicHues } from "@/data/mosaicPalette";
 import Link from "next/link";
+import { MosaicAboutLink } from "@/sections/about/MosaicAboutLink";
 import { bounds, cellPaths, knots, rim, seamSegments, weavingRim, weavingSeams, weaveOrigin } from "./mosaicGeometry";
 import { mosaicRegions } from "./mosaicRegions";
 import { RegionArtwork } from "./RegionArtwork";
@@ -136,6 +137,10 @@ export function LivingMosaic({ forming = false }: { forming?: boolean }) {
               {href && <path d={path} className="living-mosaic-focus-ring" aria-hidden="true" />}
             </>
           );
+
+          if (id === "about" && href) {
+            return <MosaicAboutLink key={id} href={href} label={label}>{contents}</MosaicAboutLink>;
+          }
 
           return href ? (
             <Link key={id} href={href} aria-label={label} data-testid={`mosaic-region-${id}`} className="living-mosaic-region">

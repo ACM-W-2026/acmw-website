@@ -30,7 +30,7 @@ test.describe("Ada Lovelace (PION-01) Obsidian Exhibit Lifecycle & Ownership", (
       .toBe(0);
 
     // 2. Scroll into Ada's focus glide window and verify complete opening (no stuck partial state)
-    await page.evaluate(() => window.scrollTo({ top: 1960, behavior: "instant" }));
+    await page.evaluate(() => window.scrollTo({ top: 1360, behavior: "instant" }));
 
     await expect
       .poll(async () => adaExhibit.getAttribute("data-exhibit-state"), {
@@ -76,8 +76,14 @@ test.describe("Ada Lovelace (PION-01) Obsidian Exhibit Lifecycle & Ownership", (
       )
       .toBe(0);
 
-    // 4. Rapid scroll sweeping directly past Ada to deep timeline (~PION-04) must settle closed
-    for (const y of [1960, 5600, 11200]) {
+    // 4. Rapid scroll sweeping directly past Ada to deep timeline must settle closed
+    const forkStart = Number(
+      await page.getByTestId("journey-page").getAttribute("data-formation-start")
+    );
+    const deepTimelineY = Number.isFinite(forkStart) && forkStart > 2000
+      ? Math.round(forkStart * 0.82)
+      : 5400;
+    for (const y of [1360, 3600, deepTimelineY]) {
       await page.evaluate((pos) => window.scrollTo({ top: pos, behavior: "instant" }), y);
       await page.waitForTimeout(25);
     }
@@ -90,7 +96,7 @@ test.describe("Ada Lovelace (PION-01) Obsidian Exhibit Lifecycle & Ownership", (
     await expect(adaExhibit).toHaveAttribute("data-exhibit-progress", "0.000");
 
     // 5. Re-entry back to Ada restores a complete open exhibit with no stuck intermediate state
-    await page.evaluate(() => window.scrollTo({ top: 1960, behavior: "instant" }));
+    await page.evaluate(() => window.scrollTo({ top: 1360, behavior: "instant" }));
 
     await expect
       .poll(async () => adaExhibit.getAttribute("data-exhibit-state"), {

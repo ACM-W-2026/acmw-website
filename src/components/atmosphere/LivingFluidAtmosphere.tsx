@@ -10,11 +10,11 @@ interface PaletteColor {
 }
 
 const APPROVED_PALETTES: PaletteColor[] = [
-  { r: 212, g: 163, b: 90, alpha: 0.16, name: "Champagne Gold" },
-  { r: 244, g: 199, b: 121, alpha: 0.14, name: "Obsidian Amber" },
-  { r: 39, g: 143, b: 155, alpha: 0.14, name: "Ocean Teal" },
-  { r: 21, g: 149, b: 208, alpha: 0.14, name: "ACM-W Blue" },
-  { r: 245, g: 248, b: 250, alpha: 0.10, name: "Soft Pearl" },
+  { r: 212, g: 163, b: 90, alpha: 0.22, name: "Champagne Gold" },
+  { r: 244, g: 199, b: 121, alpha: 0.20, name: "Obsidian Amber" },
+  { r: 39, g: 143, b: 155, alpha: 0.20, name: "Ocean Teal" },
+  { r: 21, g: 149, b: 208, alpha: 0.20, name: "ACM-W Blue" },
+  { r: 245, g: 248, b: 250, alpha: 0.15, name: "Soft Pearl" },
 ];
 
 interface AirPocket {
@@ -189,9 +189,9 @@ export const LivingFluidAtmosphere: React.FC<LivingFluidAtmosphereProps> = ({
     const baseRadiusRange = isMobile
       ? { min: 70 * visualScale, max: 140 * visualScale }
       : { min: 140 * visualScale, max: 250 * visualScale };
-    const maxPockets = isMobile ? 6 : 8;
-    const minPockets = isMobile ? 4 : 5;
-    const maxFlecks = 44;
+    const maxPockets = isMobile ? 4 : 8;
+    const minPockets = isMobile ? 3 : 5;
+    const maxFlecks = isMobile ? 20 : 44;
 
     // Wake fleck pool
     const flecks: FluidFleck[] = [];
@@ -214,7 +214,7 @@ export const LivingFluidAtmosphere: React.FC<LivingFluidAtmosphereProps> = ({
 
     // Celestial starfield specks for deep-space opening clarity
     const celestialMotes: CelestialMote[] = [];
-    const moteCount = isMobile ? 48 : 88;
+    const moteCount = isMobile ? 28 : 88;
     for (let i = 0; i < moteCount; i++) {
       const pal = APPROVED_PALETTES[i % APPROVED_PALETTES.length];
       celestialMotes.push({
@@ -1077,8 +1077,19 @@ export const LivingFluidAtmosphere: React.FC<LivingFluidAtmosphereProps> = ({
 
     animFrame = requestAnimationFrame(loop);
 
+    const ro =
+      typeof ResizeObserver !== "undefined"
+        ? new ResizeObserver(() => {
+            if (canvas.width === 0 || canvas.height === 0) {
+              handleResize();
+            }
+          })
+        : null;
+    ro?.observe(canvas);
+
     return () => {
       cancelAnimationFrame(animFrame);
+      ro?.disconnect();
       window.removeEventListener("resize", handleResize);
       window.removeEventListener("scroll", handleScroll);
       window.removeEventListener("pointermove", handlePointerMove);

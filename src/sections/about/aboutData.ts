@@ -1,0 +1,32 @@
+type Photo = {
+  label: string;
+  src?: `/assets/about/${string}`;
+  alt?: string;
+  position?: string;
+};
+
+export const photos = {
+  campus: { label: "SSN campus" },
+  inauguration: { label: "Chapter inauguration" },
+  gathering: { label: "First chapter gathering" },
+  earlySession: { label: "Early technical session" },
+  build: { label: "Students building together" },
+  celebrate: { label: "WISE or Women’s Day" },
+  support: { label: "Peer learning or mentorship" },
+  community: { label: "Chapter group portrait" },
+} satisfies Record<string, Photo>;
+
+export type AboutPhoto = Photo;
+
+export const milestones = [
+  { year: "1947", name: "ACM", description: "A global society advancing computing research and practice.", source: "https://history.acm.org/projects-and-initiatives/fellowships/" },
+  { year: "1993", name: "ACM-W", description: "ACM establishes its committee dedicated to women in computing.", source: "https://books.acm.org/images/uploads/pdfs/2024_Catalog_Books_NEW2.pdf#page=3" },
+  { year: "2008", name: "ACM-W India", description: "A regional chapter supports women in computing across India.", source: "https://event.india.acm.org/ladyada/home/" },
+  { year: "2018", name: "SSN ACM-W", description: "The student chapter brings the mission to SSN.", source: "#our-beginning" },
+] as const;
+
+export const activities = [
+  { id: "build", title: "Build.", description: "YŪGO, Code in Tandem and student projects turn ideas into practice.", link: "Projects & Research", href: "/projects" },
+  { id: "celebrate", title: "Celebrate.", description: "WISE and Women’s Day events recognise women’s work in computing.", link: "Events & Experiences", href: "/events" },
+  { id: "support", title: "Support.", description: "Peer learning and the chapter Gazette help knowledge travel further.", link: "Read the Gazette", href: "/editorial" },
+] as const;

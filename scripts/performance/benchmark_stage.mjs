@@ -163,6 +163,96 @@ class RawCDP {
   }
 }
 
+const SITE_ROUTES = ["/", "/home", "/about", "/events", "/projects", "/outreach", "/team", "/editorial"];
+
+async function measurePointerSweepRaf(page, targetBox, durationMs = 1000, pressDown = false) {
+  if (!targetBox || targetBox.width < 4 || targetBox.height < 4) return { skipped: true };
+  const rafPromise = measureRafInPage((fn, dur) => page.evaluate(fn, dur), durationMs);
+  const startX = targetBox.x + targetBox.width * 0.25;
+  const endX = targetBox.x + targetBox.width * 0.75;
+  const midY = targetBox.y + targetBox.height * 0.45;
+  await page.mouse.move(startX, midY);
+  if (pressDown) await page.mouse.down();
+  const steps = Math.max(12, Math.floor(durationMs / 24));
+  for (let i = 0; i <= steps; i++) {
+    const t = i / steps;
+    const x = startX + (endX - startX) * (0.5 - 0.5 * Math.cos(t * Math.PI * 2));
+    const y = midY + Math.sin(t * Math.PI * 3) * (targetBox.height * 0.16);
+    await page.mouse.move(x, y);
+    await page.waitForTimeout(16);
+  }
+  if (pressDown) await page.mouse.up();
+  const raw = await rafPromise;
+  return {
+    raf: summarizeIntervals(raw.intervals),
+    longTasks: raw.longTasks,
+  };
+}
+
+async function benchmarkRoutesSweep(page, cdp, baseUrl, routes, isTouch = false) {
+  const results = [];
+  for (const route of routes) {
+    const pageErrors = [];
+    const onErr = (err) => pageErrors.push(err.message);
+    page.on("pageerror", onErr);
+    const navStart = Date.now();
+    await page.goto(`${baseUrl}${route}`, { waitUntil: "domcontentloaded", timeout: 45000 });
+    await page.waitForTimeout(route === "/projects" ? 1600 : 700);
+    const loadMs = Date.now() - navStart;
+
+    const layoutCheck = await page.evaluate(() => ({
+      scrollWidth: document.documentElement.scrollWidth,
+      innerWidth: window.innerWidth,
+      scrollHeight: document.documentElement.scrollHeight,
+    }));
+
+    const scrollPromise = measureRafInPage((fn, dur) => page.evaluate(fn, dur), 1200);
+    const startT = Date.now();
+    while (Date.now() - startT < 1100) {
+      if (isTouch) {
+        const cx = Math.round(layoutCheck.innerWidth * 0.5);
+        await cdp.send("Input.dispatchTouchEvent", {
+          type: "touchStart",
+          touchPoints: [{ x: cx, y: 620, radiusX: 12, radiusY: 12, id: 1 }],
+        });
+        await cdp.send("Input.dispatchTouchEvent", {
+          type: "touchMove",
+          touchPoints: [{ x: cx, y: 360, radiusX: 12, radiusY: 12, id: 1 }],
+        });
+        await cdp.send("Input.dispatchTouchEvent", {
+          type: "touchEnd",
+          touchPoints: [],
+        });
+        await page.waitForTimeout(180);
+      } else {
+        await cdp.send("Input.dispatchMouseEvent", {
+          type: "mouseWheel",
+          x: 720,
+          y: 450,
+          deltaX: 0,
+          deltaY: 180,
+        });
+        await page.waitForTimeout(24);
+      }
+    }
+    const scrollRaw = await scrollPromise;
+    const perf = await cdp.send("Performance.getMetrics");
+    const heapBytes = perf.metrics.find((m) => m.name === "JSHeapUsedSize")?.value ?? 0;
+    page.off("pageerror", onErr);
+
+    results.push({
+      route,
+      loadMs,
+      overflowX: layoutCheck.scrollWidth > layoutCheck.innerWidth,
+      scrollRaf: summarizeIntervals(scrollRaw.intervals),
+      longTasks: scrollRaw.longTasks,
+      jsHeapMB: Math.round((heapBytes / 1048576) * 10) / 10,
+      pageErrors,
+    });
+  }
+  return results;
+}
+
 async function runDesktopBenchmark() {
   const browser = await chromium.launch({
     executablePath: "/usr/bin/google-chrome",
@@ -299,6 +389,30 @@ async function runDesktopBenchmark() {
 
   const getMetric = (m, name) => m.metrics.find((x) => x.name === name)?.value ?? 0;
 
+  // 3. Interactive HD Emblem, Silk Cloth & Dot-Matrix Portrait FPS (Desktop)
+  await settleScroll(0, 800);
+  const emblemHoverStats = await measurePointerSweepRaf(
+    page,
+    { x: 560, y: 120, width: 320, height: 260 },
+    1000,
+    false
+  );
+  await settleScroll(700, 350);
+  await settleScroll(1360, 1200);
+  await page.locator('[data-exhibit-id="PION-01"][data-exhibit-state="open"]').waitFor({ timeout: 5000 }).catch(() => {});
+  await page.waitForTimeout(300);
+  const sheetBox = await page.locator('[data-exhibit-id="PION-01"] .obsidian-sheet').boundingBox();
+  const clothDragStats = await measurePointerSweepRaf(page, sheetBox, 1100, true);
+
+  // 4. Full-Site Multi-Route Scroll Benchmark
+  const routeBenchmarks = await benchmarkRoutesSweep(
+    page,
+    cdp,
+    URL,
+    SITE_ROUTES.filter((r) => r !== "/"),
+    false
+  );
+
   await browser.close();
   return {
     gpuInfo,
@@ -308,8 +422,81 @@ async function runDesktopBenchmark() {
     scrollRaf: summarizeIntervals(scrollRaw.intervals),
     scrollEndY: scrollRaw.scrollY,
     scrollLongTasks: scrollRaw.longTasks,
+    emblemHoverStats,
+    clothDragStats,
+    routeBenchmarks,
     jsHeapUsedMB: Math.round((getMetric(metricsAfter, "JSHeapUsedSize") / 1048576) * 10) / 10,
     tracingTop: summarizeTraceEvents(traceEvents),
+  };
+}
+
+async function runEmulatedMobileBenchmark() {
+  const cpuRate = Number(process.env.MOBILE_CPU_THROTTLE || 2);
+  const browser = await chromium.launch({
+    executablePath: "/usr/bin/google-chrome",
+    headless: false,
+    args: [
+      "--window-size=430,900",
+      "--disable-background-timer-throttling",
+      "--disable-renderer-backgrounding",
+      "--enable-gpu-rasterization",
+    ],
+  });
+  const context = await browser.newContext({
+    viewport: { width: 390, height: 844 },
+    deviceScaleFactor: 2,
+    hasTouch: true,
+    isMobile: true,
+  });
+  const page = await context.newPage();
+  const cdp = await context.newCDPSession(page);
+  await cdp.send("Performance.enable");
+  if (cpuRate > 1) {
+    await cdp.send("Emulation.setCPUThrottlingRate", { rate: cpuRate });
+  }
+  await page.goto(URL, { waitUntil: "networkidle" });
+  await page.waitForTimeout(1200);
+
+  const idleRaw = await measureRafInPage((fn, dur) => page.evaluate(fn, dur), 1800);
+  const scrollPromise = measureRafInPage((fn, dur) => page.evaluate(fn, dur), 3200);
+  const start = Date.now();
+  while (Date.now() - start < 3000) {
+    await cdp.send("Input.dispatchTouchEvent", {
+      type: "touchStart",
+      touchPoints: [{ x: 195, y: 660, radiusX: 12, radiusY: 12, id: 1 }],
+    });
+    for (let k = 1; k <= 12; k++) {
+      await cdp.send("Input.dispatchTouchEvent", {
+        type: "touchMove",
+        touchPoints: [{ x: 195, y: Math.round(660 - k * 34), radiusX: 12, radiusY: 12, id: 1 }],
+      });
+      await new Promise((r) => setTimeout(r, 16));
+    }
+    await cdp.send("Input.dispatchTouchEvent", { type: "touchEnd", touchPoints: [] });
+    await new Promise((r) => setTimeout(r, 220));
+  }
+  const touchRaw = await scrollPromise;
+  const routeBenchmarks = await benchmarkRoutesSweep(
+    page,
+    cdp,
+    URL,
+    SITE_ROUTES.filter((r) => r !== "/"),
+    true
+  );
+  const perf = await cdp.send("Performance.getMetrics");
+  const heapBytes = perf.metrics.find((m) => m.name === "JSHeapUsedSize")?.value ?? 0;
+  await browser.close();
+
+  return {
+    cpuThrottleRate: cpuRate,
+    viewport: { width: 390, height: 844 },
+    idleRaf: summarizeIntervals(idleRaw.intervals),
+    idleLongTasks: idleRaw.longTasks,
+    touchScrollRaf: summarizeIntervals(touchRaw.intervals),
+    touchScrollEndY: touchRaw.scrollY,
+    touchLongTasks: touchRaw.longTasks,
+    routeBenchmarks,
+    jsHeapUsedMB: Math.round((heapBytes / 1048576) * 10) / 10,
   };
 }
 
@@ -504,6 +691,8 @@ async function main() {
   fs.mkdirSync(OUT_DIR, { recursive: true });
   console.error(`[${TAG}] Running Desktop GPU benchmark...`);
   const desktop = await runDesktopBenchmark();
+  console.error(`[${TAG}] Running Emulated Mobile (390x844) benchmark...`);
+  const mobileEmulated = await runEmulatedMobileBenchmark();
   let redmi = null;
   const skipRedmi = process.env.SKIP_REDMI === "1" || !SERIAL;
   let adbConnected = false;
@@ -527,7 +716,7 @@ async function main() {
     console.error(`[${TAG}] Skipping Android benchmark (${reason}).`);
     redmi = { skipped: true, reason };
   }
-  const report = { tag: TAG, capturedAt: new Date().toISOString(), desktop, redmi };
+  const report = { tag: TAG, capturedAt: new Date().toISOString(), desktop, mobileEmulated, redmi };
   fs.writeFileSync(path.join(OUT_DIR, `perf_${TAG}.json`), JSON.stringify(report, null, 2));
   console.log(JSON.stringify(report, null, 2));
 }
