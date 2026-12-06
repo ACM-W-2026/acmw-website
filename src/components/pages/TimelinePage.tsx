@@ -173,20 +173,14 @@ export function TimelinePage({ mosaic }: { mosaic: React.ReactNode }) {
     // During the history it tracks native scroll. The formation supplies its
     // own position once playback starts.
     const renderedScrollPosition = { value: initialScrollY };
-    const MAX_CHECKPOINT_DROP_PX = 520;
     const CHECKPOINT_LINEAR_RUNWAY = 600;
     const CHECKPOINT_SOFT_CUSHION = 160;
     const completedCheckpoints = new Set<string>();
-    const lockedDropsCss: Record<string, number> = {};
     let activeCheckpointId: string | null = null;
     let checkpointHoldY = 0;
-    let checkpointStartWorldOffset = 0;
     let checkpointSafetyTimer: number | null = null;
     let scrollLagOffset = 0;
     let lastRawTargetForLag = initialScrollY;
-    let lastCheckpointTipDelta = 0;
-    let tipBlendDelta = 0;
-    let tipBlendStartY = 0;
     page.dataset.scrollResponseMs = String(JOURNEY_SCROLL_RESPONSE_SECONDS * 1000);
     const initialHistoryRect = historyStage.getBoundingClientRect();
     const initialForkRect = forkStage.getBoundingClientRect();
@@ -235,37 +229,34 @@ export function TimelinePage({ mosaic }: { mosaic: React.ReactNode }) {
         registry.historyMap,
         Math.max(0, ranges.historyEnd - ranges.historyStart)
       );
-      let historyProgress = rawHistoryProgress;
+      const historyProgress = rawHistoryProgress;
       const historySpan = Math.max(1, ranges.historyEnd - ranges.historyStart);
-      if (activeCheckpointId !== null) {
-        const scrollWorldDelta = Math.max(0, cameraOffsetPx - checkpointStartWorldOffset);
-        const dropCssPx = Math.min(MAX_CHECKPOINT_DROP_PX, scrollWorldDelta * 1.16);
-        lockedDropsCss[activeCheckpointId] = dropCssPx;
-        const tipCap = registry.setStationDisplacement?.(activeCheckpointId, dropCssPx);
-        if (typeof tipCap === "number") {
-          const cappedProgress = Math.min(rawHistoryProgress, tipCap);
-          lastCheckpointTipDelta = cappedProgress - rawHistoryProgress;
-          historyProgress = cappedProgress;
-        }
-      } else {
-        if (Math.abs(tipBlendDelta) > 0.0001) {
-          const blendFrac = Math.max(0, Math.min(1, 1 - (scrollY - tipBlendStartY) / 280));
-          historyProgress = Math.max(0, Math.min(1, rawHistoryProgress + tipBlendDelta * blendFrac));
-          if (blendFrac <= 0) tipBlendDelta = 0;
-        }
-        if (registry.chapters) {
-          // Smoothly retract any completed/aborted station's displacement back to canonical origin when scrolling above it
-          for (const ch of registry.chapters) {
-            const lockedDrop = lockedDropsCss[ch.id];
-            if (!lockedDrop) continue;
-            const chY = ranges.historyStart + ch.nativeFocusCenter * historySpan;
-            if (scrollY < chY + 60) {
-              const t = Math.max(0, Math.min(1, (scrollY - (chY - 380)) / 440));
-              const reverseFrac = t * t * (3 - 2 * t);
-              registry.setStationDisplacement?.(ch.id, lockedDrop * reverseFrac);
-              if (reverseFrac <= 0) delete lockedDropsCss[ch.id];
-            }
-          }
+      // Derive the station pose from rendered scroll, including during reverse,
+      // direct jumps and after exhibit completion. Never retain an old drop.
+      // Within the reading band the portrait, connectors and exhibit travel
+      // together with the actual thread tip; between stations the old scene
+      // stays behind and the next takes over.
+      if (registry.chapters && registry.alignStationToProgress) {
+        const stations = registry.chapters.filter((ch) => ch.id.startsWith("PION-"));
+        for (let i = 0; i < stations.length; i += 1) {
+          const ch = stations[i];
+          const centerY = ranges.historyStart + ch.nativeFocusCenter * historySpan;
+          const next = stations[i + 1];
+          const nextY = next
+            ? ranges.historyStart + next.nativeFocusCenter * historySpan
+            : ranges.historyEnd;
+          const gap = Math.max(1, nextY - centerY);
+          // Follow the thread through the reading window, then freeze the
+          // station at its last connected point. This prevents a visible
+          // upward snap when the checkpoint releases or the next one begins.
+          const followEndY = centerY + Math.min(520, gap * 0.44);
+          const followNative = clampJourneyProgress(
+            Math.min(scrollY, followEndY),
+            ranges.historyStart,
+            ranges.historyEnd
+          );
+          const followProgress = mapJourneyProgress(followNative, registry.historyMap);
+          registry.alignStationToProgress(ch.id, followProgress, scrollY >= centerY ? 1 : 0);
         }
       }
       const forkProgress = clampJourneyProgress(
@@ -355,13 +346,8 @@ export function TimelinePage({ mosaic }: { mosaic: React.ReactNode }) {
       if (preservePosition) {
         scrollLagOffset = Math.max(0, window.scrollY - renderedScrollPosition.value);
         lastRawTargetForLag = window.scrollY;
-        tipBlendDelta = lastCheckpointTipDelta;
-        tipBlendStartY = renderedScrollPosition.value;
-        lastCheckpointTipDelta = 0;
       } else {
         scrollLagOffset = 0;
-        tipBlendDelta = 0;
-        lastCheckpointTipDelta = 0;
       }
     };
 
@@ -416,9 +402,8 @@ export function TimelinePage({ mosaic }: { mosaic: React.ReactNode }) {
           if (effectiveTargetY > checkpointHoldY + 3200) {
             clearCheckpointLock(false);
           } else {
-            // Leave lockedDropsCss intact so applyProgress retracts smoothly instead of snapping in 1 frame
+            // Station pose is derived from rendered scroll, so reversing needs no offset reset.
             activeCheckpointId = null;
-            tipBlendDelta = 0;
           }
           return effectiveTargetY;
         }
@@ -436,11 +421,6 @@ export function TimelinePage({ mosaic }: { mosaic: React.ReactNode }) {
         if (stepDelta > 0 && renderedScrollPosition.value <= checkpointY + 260 && effectiveTargetY >= checkpointY) {
           activeCheckpointId = ch.id;
           checkpointHoldY = checkpointY;
-          checkpointStartWorldOffset = mapCameraWorldOffset(
-            clampJourneyProgress(checkpointY, ranges.historyStart, ranges.historyEnd),
-            registry.historyMap,
-            historySpan
-          );
           checkpointSafetyTimer = window.setTimeout(() => {
             if (activeCheckpointId === ch.id) {
               clearCheckpointLock(true);
