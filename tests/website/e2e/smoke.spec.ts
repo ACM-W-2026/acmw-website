@@ -3,7 +3,7 @@ import { test, expect } from "@playwright/test";
 const CANONICAL_ROUTES = [
   { path: "/", title: "SSN ACM-W Student Chapter", testId: "journey-page" },
   { path: "/home", title: "SSN ACM-W Student Chapter", heading: "The Living Mosaic" },
-  { path: "/about", title: "SSN ACM-W Student Chapter", heading: "About ACM-W" },
+  { path: "/about", title: "SSN ACM-W Student Chapter", heading: "Advancing women." },
   // Events & Experiences section (src/sections/events), owned by Aarthi.
   { path: "/events", title: "SSN ACM-W Student Chapter", heading: "Events & Experiences" },
   { path: "/projects", title: "SSN ACM-W Student Chapter", heading: "Projects & Research" },
@@ -188,7 +188,7 @@ test.describe("Responsive Viewport & Reduced Motion Adaptability", () => {
 
     // Navigate to /about
     await page.goto("/about");
-    await expect(page.locator("h1")).toContainText("About ACM-W");
+    await expect(page.locator("h1")).toContainText("Advancing women.");
 
     // Horizontal overflow check
     const hasHorizontalOverflow = await page.evaluate(() => {
