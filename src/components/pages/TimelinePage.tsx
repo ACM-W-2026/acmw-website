@@ -262,7 +262,19 @@ export function TimelinePage({ mosaic }: { mosaic: React.ReactNode }) {
             ranges.historyEnd
           );
           const followProgress = mapJourneyProgress(followNative, registry.historyMap);
-          registry.alignStationToProgress(ch.id, followProgress, isTouchOrMobile ? 0 : 1);
+          const endProgress = mapJourneyProgress(
+            clampJourneyProgress(followEndY, ranges.historyStart, ranges.historyEnd),
+            registry.historyMap
+          );
+          // Ease into attachment on approach; once the exhibit begins opening
+          // the anchor and tip are exactly coincident, even before centerY.
+          const enterProgress = (ch.timelineFocusStart ?? followProgress) - 0.012;
+          const approach = Math.max(0, Math.min(1, (historyProgress - enterProgress + 0.012) / 0.012));
+          const weight = approach * approach * (3 - 2 * approach);
+          registry.alignStationToProgress(
+            ch.id, followProgress, isTouchOrMobile ? 0 : weight,
+            isTouchOrMobile ? undefined : endProgress
+          );
         }
       }
       const forkProgress = clampJourneyProgress(
