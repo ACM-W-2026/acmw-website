@@ -5,8 +5,9 @@
   color: var(--cream);
   min-height: 100vh;
   --mosaic-background:
-    radial-gradient(ellipse 56% 42rem at 48% 26rem, #262229 0%, #18191f 55%, transparent 100%),
-    #111217;
+    radial-gradient(ellipse 40% 32rem at 25% 27rem, #35103988, transparent),
+    radial-gradient(ellipse 42% 35rem at 77% 24rem, #07305285, transparent),
+    #0d0e16;
   background: var(--mosaic-background);
 }
 
@@ -19,7 +20,6 @@
   outline-offset: 5px;
 }
 
-.living-mosaic-top,
 .living-mosaic-footer {
   width: min(88%, 1440px);
   margin-inline: auto;
@@ -29,38 +29,8 @@
   gap: 1rem;
 }
 
-.living-mosaic-top {
-  min-height: 67px;
-  border-bottom: 1px solid var(--rule);
-}
-
-.living-mosaic-timeline,
-.living-mosaic-identity {
-  display: inline-flex;
-  align-items: center;
-  gap: .65rem;
-}
-
-.living-mosaic-timeline {
-  color: var(--muted);
-  min-height: 44px;
-  font-size: .8rem;
-}
-
-.living-mosaic-timeline:hover,
 .living-mosaic-footer a:hover {
   color: var(--cream);
-}
-
-.living-mosaic-identity {
-  font-family: var(--mosaic-serif), Georgia, serif;
-  font-size: 1.15rem;
-  font-weight: 600;
-}
-
-.living-mosaic-identity svg {
-  width: 27px;
-  height: 27px;
 }
 
 .living-mosaic-hero {
@@ -115,7 +85,20 @@
 
 .living-mosaic-region:hover .living-mosaic-cell-light,
 .living-mosaic-region:focus-visible .living-mosaic-cell-light {
-  opacity: .09;
+  opacity: .13;
+}
+
+.living-mosaic-hover-thread {
+  fill: none;
+  stroke-width: 9;
+  opacity: 0;
+  pointer-events: none;
+  filter: blur(3px);
+  transition: opacity 180ms ease;
+}
+
+.living-mosaic-region:is(:hover, :focus-visible) .living-mosaic-hover-thread {
+  opacity: .85;
 }
 
 .living-mosaic-region-title {
@@ -130,18 +113,56 @@
 }
 
 .living-mosaic-region-arrow {
-  color: #e7cbbd;
-  opacity: .72;
+  opacity: .76;
   transition: opacity 180ms ease;
+}
+
+.living-mosaic-region-arrow path {
+  transition: transform 180ms ease;
 }
 
 .living-mosaic-region {
   touch-action: manipulation;
 }
 
+.living-mosaic-region-face {
+  pointer-events: none;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .living-mosaic-region-recess {
+    fill: #070813;
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 200ms ease;
+  }
+
+  .living-mosaic-region .living-mosaic-region-face {
+    transform-box: fill-box;
+    transform-origin: center;
+    transition: transform 220ms cubic-bezier(.2, .8, .25, 1);
+  }
+
+  .living-mosaic-region:is(:hover, :focus-visible) .living-mosaic-region-face {
+    transform: translateY(-8px) scale(1.012);
+  }
+
+  .living-mosaic-region:is(:hover, :focus-visible) .living-mosaic-region-recess {
+    opacity: 1;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .living-mosaic-region-recess { display: none; }
+}
+
 .living-mosaic-region:hover .living-mosaic-region-arrow,
 .living-mosaic-region:focus-visible .living-mosaic-region-arrow {
   opacity: 1;
+}
+
+.living-mosaic-region:is(:hover, :focus-visible) .living-mosaic-region-arrow path {
+  transform: translate(3px, -3px);
 }
 
 .living-mosaic-page .living-mosaic-region:focus-visible {
@@ -167,24 +188,48 @@
 
 .living-mosaic-seams {
   fill: none;
-  stroke: url(#mosaic-thread);
-  stroke-width: 1.48;
   stroke-linecap: round;
   pointer-events: none;
 }
 
-.living-mosaic-fibre {
-  stroke: #eee0cf;
-  stroke-width: .65;
-  stroke-dasharray: 1 3.5;
-  opacity: .5;
-  transform: translate(.85px, 1.35px);
+.living-mosaic-thread-glow {
+  stroke-width: 7;
+  opacity: .64;
+  filter: blur(5px);
+}
+
+.living-mosaic-cell-edge {
+  stroke-width: 10;
+  opacity: .43;
+  filter: blur(4px);
+}
+
+.living-mosaic-thread-core {
+  stroke-width: 1.45;
+  opacity: .86;
+}
+
+.living-mosaic-region-unavailable :is(.formation-surface, .formation-artwork) {
+  filter: saturate(.28) brightness(.73);
+}
+
+.living-mosaic-region-unavailable .living-mosaic-region-title {
+  fill: #d4dfd9;
 }
 
 .living-mosaic-status {
-  fill: #e9e5d7;
-  font: 600 12px system-ui, sans-serif;
-  letter-spacing: .07em;
+  fill: #c1d3ca;
+  font: 600 12px var(--ev-font-sans), system-ui, sans-serif;
+  letter-spacing: .13em;
+  text-transform: uppercase;
+}
+
+.living-mosaic-status-thread {
+  fill: none;
+  stroke: #94b2a6;
+  stroke-width: 1;
+  stroke-dasharray: 2 3;
+  opacity: .7;
 }
 
 .living-mosaic-join {
@@ -288,11 +333,35 @@
   margin-block: .35rem 0;
 }
 
-.living-mosaic-footer-links {
+.living-mosaic-contact-links {
   display: flex;
-  gap: .55rem 1.3rem;
+  gap: 0 .65rem;
   align-items: center;
   flex-wrap: wrap;
+}
+
+.living-mosaic-contact-links a {
+  width: 44px;
+  justify-content: center;
+}
+
+.living-mosaic-contact-links svg {
+  flex: none;
+  width: 34px;
+  height: 34px;
+}
+
+.living-mosaic-contact-links [data-platform="Instagram"] { color: #f3538b; }
+.living-mosaic-contact-links [data-platform="LinkedIn"] { color: #4599ec; }
+.living-mosaic-contact-links [data-platform="YouTube"] { color: #ff3535; }
+
+.living-mosaic-contact-links a:is(:hover, :focus-visible) svg {
+  transform: scale(1.1);
+  filter: drop-shadow(0 0 6px color-mix(in srgb, currentColor 65%, transparent));
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .living-mosaic-contact-links a:is(:hover, :focus-visible) svg { transform: none; }
 }
 
 .living-mosaic-footer a {
@@ -307,7 +376,7 @@
 
 @media (max-width: 767px) {
   .living-mosaic-stage { width: 95%; }
-  .living-mosaic-top, .living-mosaic-footer { width: 90%; }
+  .living-mosaic-footer { width: 90%; }
   .living-mosaic-join { width: 88%; }
   .living-mosaic-pathways { grid-template-columns: 1fr; }
   .living-mosaic-fallback {
@@ -323,7 +392,9 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .living-mosaic-cell-light, .living-mosaic-region-arrow { transition: none; }
+  .living-mosaic-cell-light, .living-mosaic-hover-thread,
+  .living-mosaic-region-arrow, .living-mosaic-region-arrow path { transition: none; }
+  .living-mosaic-region:is(:hover, :focus-visible) .living-mosaic-region-arrow path { transform: none; }
 }
 
 /* The timeline overlaps the pinned composition during the first act. */
@@ -431,4 +502,41 @@
 
 .mosaic-journey[data-formation-playing] .journey-formation-skip {
   visibility: hidden;
+}
+
+/* Each shortcut is a labeled thread with a small knot at its origin. */
+.journey-shortcut {
+  --shortcut-thread: #56c9ee;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.55rem;
+  min-height: 44px;
+  padding-inline: clamp(0.45rem, 2vw, 0.8rem);
+  background:
+    linear-gradient(90deg, var(--shortcut-thread), transparent) left bottom / 100% 1px no-repeat,
+    linear-gradient(90deg, #0b131c, #0b131caa);
+  color: #f5f8fa;
+  font-family: var(--mosaic-serif, Georgia), Georgia, serif;
+  font-size: clamp(0.875rem, 3.6vw, 1rem);
+  white-space: nowrap;
+}
+
+.journey-shortcut-mosaic { --shortcut-thread: #f582b0; }
+
+.journey-shortcut::before {
+  content: "";
+  width: 0.35rem;
+  height: 0.35rem;
+  border: 1px solid var(--shortcut-thread);
+  transform: rotate(45deg);
+}
+
+.journey-shortcut:hover,
+.journey-shortcut:focus-visible {
+  color: var(--shortcut-thread);
+}
+
+.journey-shortcut:focus-visible {
+  outline: 2px solid var(--shortcut-thread);
+  outline-offset: 3px;
 }

@@ -1,6 +1,5 @@
 "use client";
 
-import { useState } from "react";
 import Image from "next/image";
 import { CardDeal, type DealCard } from "../ui/card-deal";
 import {
@@ -182,54 +181,30 @@ export default function CouncilSection({ tenures, defaultTenureId }: CouncilSect
   const availableTenures = tenures
     .filter((tenure) => tenure.publicationStatus === "approved")
     .sort((a, b) => a.displayOrder - b.displayOrder);
-  const defaultTenure =
+  const tenure =
     availableTenures.find((tenure) => tenure.id === defaultTenureId) ?? availableTenures[0];
-  const [selectedTenureId, setSelectedTenureId] = useState(defaultTenure?.id ?? "");
-  const selectedTenure =
-    availableTenures.find((tenure) => tenure.id === selectedTenureId) ?? defaultTenure;
 
-  if (!selectedTenure) return null;
+  if (!tenure) return null;
 
   return (
     <section aria-labelledby="student-team-heading" className="space-y-8">
       <header className="mx-auto w-full max-w-7xl border-b border-white/10 px-4 pb-6 sm:px-8">
-        <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
-          <div>
-            <span className="font-mono text-xs uppercase tracking-[0.18em] text-[#C96C8E]">
-              Student council &amp; teams
-            </span>
-            <h2
-              id="student-team-heading"
-              className="mt-2 font-serif text-2xl text-[#F5F8FA] sm:text-3xl"
-            >
-              {selectedTenure.label} tenure
-            </h2>
-          </div>
-          <div className="flex flex-col gap-2 sm:min-w-56">
-            <label htmlFor="chapter-tenure" className="font-mono text-xs text-[#A0B0C0]">
-              Council tenure
-            </label>
-            <select
-              id="chapter-tenure"
-              value={selectedTenure.id}
-              onChange={(event) => setSelectedTenureId(event.target.value)}
-              className="min-h-11 rounded-lg border border-[#C96C8E]/40 bg-[#0B131C] px-3 text-sm text-[#F5F8FA] focus:outline-none focus-visible:ring-2 focus-visible:ring-[#1595D0]"
-            >
-              {availableTenures.map((tenure) => (
-                <option key={tenure.id} value={tenure.id}>
-                  {tenure.label}
-                </option>
-              ))}
-            </select>
-          </div>
-        </div>
+        <span className="font-mono text-xs uppercase tracking-[0.18em] text-[#C96C8E]">
+          Student council &amp; teams
+        </span>
+        <h2
+          id="student-team-heading"
+          className="mt-2 font-serif text-2xl text-[#F5F8FA] sm:text-3xl"
+        >
+          {tenure.label} tenure
+        </h2>
         <p className="mt-4 max-w-2xl text-sm leading-relaxed text-[#A0B0C0]">
           A chapter is shaped by many hands. Meet the people bringing this year’s work together.
         </p>
       </header>
 
       <div>
-        {[...selectedTenure.verticals]
+        {[...tenure.verticals]
           .sort((a, b) => a.displayOrder - b.displayOrder)
           .map((vertical) => (
             <VerticalSection key={vertical.id} vertical={vertical} />

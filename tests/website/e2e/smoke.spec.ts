@@ -109,7 +109,7 @@ test.describe("Living Mosaic Homepage & Interactive Exploration", () => {
 
     const unavailable = mosaic.getByTestId("mosaic-region-cspathshala");
     await expect(unavailable).toHaveAttribute("aria-disabled", "true");
-    await expect(unavailable.getByText("Coming Soon")).toBeVisible();
+    await expect(unavailable.getByText("In development")).toBeVisible();
     await unavailable.click({ force: true });
     await expect(page).toHaveURL(/\/home$/);
 
@@ -127,16 +127,13 @@ test.describe("Living Mosaic Homepage & Interactive Exploration", () => {
     await page.getByRole("link", { name: "Back to Living Mosaic" }).click();
     await expect(page).toHaveURL(/\/home$/);
 
-    for (const [id, returnControl] of [
-      ["projects", /Back to Loom/i], ["editorial", /Mosaic Home/i],
-      ["about", /Return to Mosaic Homepage/i], ["team", /Return to Mosaic Homepage/i],
-    ] as const) {
+    for (const id of ["projects", "editorial", "about", "team"]) {
       await mosaic.getByTestId(`mosaic-region-${id}`).click();
       await expect(page).toHaveURL(new RegExp(`/${id}$`));
       if (id === "about" || id === "team") {
         await expect(page.getByText("Outreach & CSpathshala", { exact: true })).toHaveCount(0);
       }
-      await page.getByRole("link", { name: returnControl }).or(page.getByRole("button", { name: returnControl })).click();
+      await page.getByRole("link", { name: "Back to Living Mosaic", exact: true }).click();
       await expect(page).toHaveURL(/\/home$/);
     }
 
@@ -167,7 +164,7 @@ test.describe("Living Mosaic Homepage & Interactive Exploration", () => {
       await expect(heading).toBeInViewport();
     }
     const section = page.locator("#join-us");
-    await expect(section.getByRole("link", { name: "Email the chapter" })).toHaveAttribute("href", /^mailto:acm-w@ssn\.edu\.in\?/);
+    await expect(section.getByRole("link", { name: "acm-w@ssn.edu.in", exact: true })).toHaveAttribute("href", /^mailto:acm-w@ssn\.edu\.in\?/);
     await expect(section.getByRole("link", { name: /Visit ACM membership/ })).toHaveAttribute("href", "https://www.acm.org/membership");
     await expect(section.getByRole("link", { name: /Learn about ACM-W/ })).toHaveAttribute("href", "https://women.acm.org/");
 

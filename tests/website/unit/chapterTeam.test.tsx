@@ -101,7 +101,7 @@ describe("Our Chapter Team page", () => {
     }
   });
 
-  it("renders the shell, faculty card, ordered vertical deals, all members and Gazette", () => {
+  it("renders the shell, faculty card, current tenure and ordered member cards", () => {
     const html = renderToStaticMarkup(<TeamPage />);
 
     expect(html).toContain("Team &amp; Leadership");
@@ -109,7 +109,7 @@ describe("Our Chapter Team page", () => {
     expect(html.indexOf('id="faculty-coordinator-heading"')).toBeLessThan(
       html.indexOf('id="student-team-heading"'),
     );
-    expect(html).toContain('id="chapter-tenure"');
+    expect(html).not.toContain('id="chapter-tenure"');
     expect(html).toContain("2026–2027 tenure");
     expect((html.match(/data-testid="team-vertical"/g) ?? [])).toHaveLength(8);
     const verticals = CHAPTER_TENURES[0].verticals;
@@ -124,14 +124,14 @@ describe("Our Chapter Team page", () => {
     expect(html).not.toContain("Photograph not yet available for Kaviya E");
     expect(html).toContain('src="/images/team/team_photos_ready/shrika.jpg"');
     expect(html).toContain('src="/images/team/team_photos_ready/kaviya-e.jpg"');
-    expect(html).toContain('href="#chapter-gazette"');
-    expect(html).toContain('id="chapter-gazette"');
+    expect(html).not.toContain('href="/gazette"');
+    expect(html).not.toContain('id="chapter-gazette"');
     expect(html).not.toContain("CSP");
     expect(html).not.toContain(">Head</span>");
     expect(html).not.toContain("members</span>");
     expect(html).toContain("Dr. P. Mirunalini");
     expect(html).toContain("Monogram for Dr. P. Mirunalini");
-    expect((html.match(/data-testid="newsletter-card-NEWS-/g) ?? [])).toHaveLength(5);
+    expect(html).not.toContain('data-testid="newsletter-card-NEWS-');
     expect(html).not.toContain("Find your constellation");
     expect(html).not.toContain("SSN ACM-W Team.pdf");
     expect(html).not.toContain("Ankitha Reddy");

@@ -105,6 +105,6 @@ test("fully focused monitors return to the board by clicking the visible X", asy
     await expect(page.locator("main")).toHaveAttribute("data-station", "0", { timeout: 10000 });
     await expect(page.locator(".lab-blackboard")).not.toHaveAttribute("inert", "");
   }
-  const wordmark = page.locator(".lab-wordmark");
-  expect((await wordmark.boundingBox())!.x).toBeLessThan(50);
+  const backLink = page.getByRole("link", { name: "Back to Living Mosaic" });
+  await expect(backLink).toHaveAttribute("href", "/home");
 });

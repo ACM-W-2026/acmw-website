@@ -514,7 +514,7 @@ export function TimelinePage({ mosaic }: { mosaic: React.ReactNode }) {
         show(ranges.forkStart);
       }
       playback.to(weave, {
-        progress: 1, duration: 8.8, ease: "none",
+        progress: 1, duration: 6.75, ease: "none",
         onUpdate: () => show(ranges.forkStart + (ranges.forkEnd - ranges.forkStart) * weave.progress),
       });
       playback.play();
@@ -731,7 +731,7 @@ export function TimelinePage({ mosaic }: { mosaic: React.ReactNode }) {
             type="button"
             data-testid="skip-to-formation-button"
             onClick={handleSkipToFormation}
-            className="journey-formation-skip text-xs font-mono px-3.5 py-2.5 min-h-[44px] rounded-lg bg-[#0D131C]/85 backdrop-blur-sm border border-[#1595D0]/35 text-[#1595D0] hover:bg-[#1595D0]/15 transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-[#1595D0] focus-visible:ring-offset-2 focus-visible:ring-offset-[#0D131C]"
+            className="journey-shortcut journey-formation-skip"
           >
             Skip to Formation →
           </button>
@@ -739,7 +739,7 @@ export function TimelinePage({ mosaic }: { mosaic: React.ReactNode }) {
         <Link
           href="/home"
           data-testid="skip-to-mosaic-button"
-          className="text-xs font-mono px-3.5 py-2.5 min-h-[44px] rounded-lg bg-[#0D131C]/85 backdrop-blur-sm border border-[#ED247A]/35 text-[#ED247A] hover:bg-[#ED247A]/15 transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-[#ED247A] focus-visible:ring-offset-2 focus-visible:ring-offset-[#0D131C]"
+          className="journey-shortcut journey-shortcut-mosaic"
         >
           Living Mosaic →
         </Link>

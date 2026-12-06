@@ -1,39 +1,29 @@
-import { ArrowDownRight, ArrowLeft, ArrowUpRight, Mail } from "lucide-react";
-import { Cormorant_Garamond } from "next/font/google";
+import { ArrowUpRight, Mail } from "lucide-react";
 import Link from "next/link";
 import { CHAPTER_INFO, INTEGRATIONS } from "@/data/acmwData";
-import { ChapterEmblem } from "../mosaic/ChapterEmblem";
+import { MosaicBackLink } from "@/components/layout/MosaicBackLink";
+import { SectionWordmark } from "@/components/layout/SectionWordmark";
 import { LivingMosaic } from "../mosaic/LivingMosaic";
 import { mosaicRegions } from "../mosaic/mosaicRegions";
-
-const display = Cormorant_Garamond({
-  subsets: ["latin"],
-  weight: ["400", "500", "600"],
-  style: ["normal", "italic"],
-  variable: "--mosaic-serif",
-});
 
 const contact = INTEGRATIONS.find((item) => item.id === "INTG-01")?.data;
 const socials = INTEGRATIONS.find((item) => item.id === "INTG-02")?.data;
 const membership = INTEGRATIONS.find((item) => item.id === "INTG-03")?.data;
 const chapterEmail = contact?.chapterEmail ?? "acm-w@ssn.edu.in";
 const socialLinks = [
-  ["Instagram", socials?.instagram],
-  ["LinkedIn", socials?.linkedin],
-  ["YouTube", socials?.youtube],
+  ["Instagram", socials?.instagram, <><rect x="3" y="3" width="18" height="18" rx="5" /><circle cx="12" cy="12" r="4" /><circle cx="17.5" cy="6.5" r="1" fill="currentColor" stroke="none" /></>],
+  ["LinkedIn", socials?.linkedin, <><rect x="3" y="3" width="18" height="18" rx="2" /><path d="M8 11v6m4 0v-6m0 2a2 2 0 0 1 4 0v4" /><circle cx="8" cy="7.5" r="1" fill="currentColor" stroke="none" /></>],
+  ["YouTube", socials?.youtube, <><rect x="2" y="5" width="20" height="14" rx="4" /><path d="m10 9 5 3-5 3z" fill="currentColor" stroke="none" /></>],
 ] as const;
 
 export function MosaicHomePage({ embedded = false }: { embedded?: boolean }) {
   const Content = embedded ? "div" : "main";
   return (
-    <div className={`${display.variable} living-mosaic-page`}>
+    <div className="living-mosaic-page">
       {embedded && <p className="formation-narrative">Everything they began, we carry forward.</p>}
-      <header className="living-mosaic-top">
-        <Link href={embedded ? "/#main-content" : "/"} className="living-mosaic-timeline"><ArrowLeft size={14} aria-hidden="true" /> Back to Timeline Story</Link>
-        <span className="living-mosaic-identity">
-          <svg viewBox="-40 -42 80 84" aria-hidden="true"><ChapterEmblem /></svg>
-          SSN ACM-W
-        </span>
+      <header className="living-mosaic-top mosaic-return-row">
+        <MosaicBackLink href={embedded ? "/#main-content" : "/"} label="Back to Timeline Story" />
+        <SectionWordmark pageName="Living Mosaic" />
       </header>
 
       <Content id={embedded ? undefined : "main-content"}>
@@ -45,7 +35,7 @@ export function MosaicHomePage({ embedded = false }: { embedded?: boolean }) {
         <div className="living-mosaic-fallback" role="navigation" aria-label="Chapter destinations">
           {mosaicRegions.map(({ id, label, href }) => href
             ? <Link key={id} href={href}>{label}</Link>
-            : <span key={id} aria-disabled="true">{label} · Coming Soon</span>)}
+            : <span key={id} aria-disabled="true">{label} · In development</span>)}
         </div>
 
         <section id="join-us" className="living-mosaic-join" aria-labelledby="join-title">
@@ -61,9 +51,20 @@ export function MosaicHomePage({ embedded = false }: { embedded?: boolean }) {
             <section className="living-mosaic-pathway" aria-labelledby="ssn-pathway-heading">
               <h3 id="ssn-pathway-heading">Join the SSN Chapter</h3>
               <p>Students of SSN College of Engineering can email the chapter to ask how to get involved and what membership requires.</p>
-              <a href={`mailto:${chapterEmail}?subject=SSN%20ACM-W%20Chapter%20Registration`}>
-                <Mail size={15} aria-hidden="true" /> Email the chapter <ArrowDownRight size={13} aria-hidden="true" />
-              </a>
+              <div className="living-mosaic-contact-links">
+                <a href={`mailto:${chapterEmail}?subject=SSN%20ACM-W%20Chapter%20Registration`} title={chapterEmail}>
+                  <Mail aria-hidden="true" />
+                  <span className="sr-only">{chapterEmail}</span>
+                </a>
+                {socialLinks.map(([label, href, icon]) => href && (
+                  <a href={href} key={label} data-platform={label} title={label} target="_blank" rel="noopener noreferrer">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                      {icon}
+                    </svg>
+                    <span className="sr-only">{label} (opens in a new tab)</span>
+                  </a>
+                ))}
+              </div>
             </section>
             <section className={`living-mosaic-pathway living-mosaic-pathway-global`} aria-labelledby="global-pathway-heading">
               <h3 id="global-pathway-heading">ACM-W Global Membership</h3>
@@ -83,10 +84,6 @@ export function MosaicHomePage({ embedded = false }: { embedded?: boolean }) {
         <div>
           <p className="living-mosaic-footer-identity">{CHAPTER_INFO.name}</p>
           <p>{CHAPTER_INFO.institution} · {CHAPTER_INFO.location}</p>
-        </div>
-        <div className="living-mosaic-footer-links">
-          <a href={`mailto:${chapterEmail}`}>{chapterEmail}</a>
-          {socialLinks.map(([label, href]) => href && <a href={href} key={label}>{label}</a>)}
         </div>
       </footer>
     </div>

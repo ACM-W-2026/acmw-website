@@ -23,9 +23,9 @@ export default function ChapterGazette() {
             <span className="h-1.5 w-1.5 rounded-full bg-[#C96C8E]" />
             Published archive
           </span>
-          <h2 id="chapter-gazette-heading" className="mt-1 font-serif text-xl text-white sm:text-2xl">
+          <h1 id="chapter-gazette-heading" className="mt-1 font-serif text-xl text-white sm:text-2xl">
             Chapter Gazette
-          </h2>
+          </h1>
         </div>
         <span className="font-mono text-xs text-[#F5F8FA]/55">{issues.length} public editions</span>
       </div>

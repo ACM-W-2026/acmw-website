@@ -38,7 +38,7 @@ test("opening Fei-Fei Li starts the weaving and opens a separate homepage", asyn
   await expect(page.locator('main:visible').getByTestId("mosaic-svg").getByRole("link")).toHaveCount(5);
   await expect(page.locator('main:visible').getByTestId("mosaic-region-cspathshala")).toBeDisabled();
   await page.getByRole("heading", { name: "Become part of the thread." }).scrollIntoViewIfNeeded();
-  await expect(page.getByRole("link", { name: "Email the chapter" })).toBeInViewport();
+  await expect(page.getByRole("link", { name: "acm-w@ssn.edu.in", exact: true })).toBeInViewport();
 
   await page.goBack();
   await expect(page).toHaveURL(/\/$/);

@@ -98,7 +98,12 @@ const sharedEdges = [
   "centreTop", "centreRight", "centreBottom", "centreLowerLeft", "centreUpperLeft",
 ] satisfies (keyof typeof edges)[];
 
-export const seams = sharedEdges.map((id) => trace([[id]]));
+export const seamSegments = ([
+  "westNorth", "northEast", "eastSouth", "lowerRim", "southWest", ...sharedEdges,
+] as const).map((id) => {
+  const curves = edges[id];
+  return { id, path: trace([[id]]), from: curves[0][0], to: curves[curves.length - 1][3] };
+});
 
 export const knots = [upperLeft, upperRight, lowerRight, lowerLeft, midLeft];
 
