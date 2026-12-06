@@ -16,6 +16,7 @@ import {
 import { FacetPage } from "@/components/pages/FacetPage";
 import { FACET_LIST } from "@/data/facets";
 import { CANONICAL_LEDGER_47 } from "@/data/canonicalLedgerMapping";
+import { DOCS_03_INTERNAL } from "../support/internalDocuments";
 
 describe("Canonical Content Ledger & Experience Verification Suite", () => {
   it("verifies SSN ACM-W Chapter Charter, 2018 establishment year, and Faculty Coordinator", () => {
@@ -130,13 +131,19 @@ describe("Canonical Content Ledger & Experience Verification Suite", () => {
   });
 
   it("verifies official documents schema and DOCS-03 internal-only distribution scope", () => {
-    expect(OFFICIAL_DOCUMENTS.length).toBe(3);
-    const docs03 = OFFICIAL_DOCUMENTS.find((d) => d.id === "DOCS-03")!;
-    expect(docs03).toBeDefined();
+    expect(OFFICIAL_DOCUMENTS.length).toBe(2);
+    expect(OFFICIAL_DOCUMENTS.every(
+      (document) => document.publicationStatus === "published" && document.distributionScope === "public",
+    )).toBe(true);
+
+    const docs03 = DOCS_03_INTERNAL;
+    expect(docs03.id).toBe("DOCS-03");
     expect(docs03.title).toBe("Official Chapter Council Roster");
     expect(docs03.fileName).toBe("SSN ACM-W Team.pdf");
+    expect(docs03.category).toBe("roster");
     expect(docs03.publicationStatus).toBe("gated-pending-approval");
     expect(docs03.distributionScope).toBe("internal-only");
+    expect(docs03.description).toContain("excluded from public distribution");
 
     const docs01 = OFFICIAL_DOCUMENTS.find((d) => d.id === "DOCS-01")!;
     expect(docs01.publicationStatus).toBe("published");
