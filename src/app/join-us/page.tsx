@@ -1,5 +1,6 @@
-import { JoinUsPage as JoinUsView } from "../../components/pages/JoinUsPage";
+import { JOIN_US_ROUTE } from "@/data/facets";
+import { permanentRedirect } from "next/navigation";
 
-export default function JoinUsPage() {
-  return <JoinUsView />;
+export default function LegacyJoinUsPage() {
+  permanentRedirect(JOIN_US_ROUTE);
 }

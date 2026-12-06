@@ -168,12 +168,11 @@ test.describe("Living Mosaic Homepage & Interactive Exploration", () => {
     await expect(section.getByRole("link", { name: /Visit ACM membership/ })).toHaveAttribute("href", "https://www.acm.org/membership");
     await expect(section.getByRole("link", { name: /Learn about ACM-W/ })).toHaveAttribute("href", "https://women.acm.org/");
 
-    await page.goto("/about");
-    const nav = page.getByRole("navigation", { name: "Other Facets" });
-    await expect(nav.getByRole("button", { name: /CSpathshala/i })).toHaveCount(0);
-    await nav.getByRole("button", { name: "Join Us", exact: true }).click();
-    await expect(page).toHaveURL(/\/home#join-us$/);
-    await expect(page.getByRole("heading", { name: "Become part of the thread." })).toBeInViewport();
+    for (const path of ["/about", "/team"]) {
+      await page.goto(path);
+      await expect(page.getByLabel("Other Facets", { exact: true })).toHaveCount(0);
+      await expect(page.getByRole("link", { name: "Back to Living Mosaic", exact: true })).toHaveAttribute("href", "/home");
+    }
   });
 
 
