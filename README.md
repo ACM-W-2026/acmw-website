@@ -1,74 +1,53 @@
 # SSN ACM-W Student Chapter
 
-The website for the SSN ACM-W Student Chapter, migrated to Next.js App Router with scroll-driven historical timeline, 3D turned obsidian codex scroll, terminal decision fork, and organic living butterfly mosaic.
+The website for the SSN ACM-W Student Chapter at SSN College of Engineering. It introduces the chapter, brings its events, projects and publications together, and helps students find ways to get involved.
 
-## Stack
+The site opens with **The Thread We Carry**, a scroll-driven journey through six women whose work shaped computing. After the final exhibit, the thread weaves into the **Living Mosaic**, an interactive homepage that links to the chapter's sections. Visitors can also jump directly to the Mosaic.
 
-- **Framework**: Next.js 16 App Router with React 19 and Server/Client Components
-- **Styling**: Tailwind CSS 4 with canonical 6-color design system
-- **Motion & Canvas**: GSAP, Pretext text measurement, HTML5 Canvas
-- **Icons**: Lucide React
-- **Testing**: Vitest 5, React Testing Library, JSDOM, Playwright E2E browser acceptance
-- **Package Manager**: npm with locked dependencies
+## Explore the website
 
-## Getting started
+| Page | What you'll find |
+| --- | --- |
+| `/` · The Thread We Carry | Illustrated milestones from Ada Lovelace to Fei-Fei Li, with shortcuts to the formation and Living Mosaic. |
+| `/home` · Living Mosaic | An interactive map of the chapter's sections. |
+| `/about` · About ACM-W | The chapter's mission, history and charter. |
+| `/events` · Events & Experiences | Hackathons, coding contests, talks and workshops, including YŪGO’26, Code in Tandem and WISE. |
+| `/projects` · Projects & Research | Student work in systems and networking, including Orderbook, IIsy and TCP Sniffer. |
+| `/editorial` · Editorial & Gazette | Chapter stories, individual article pages and a rotating archive of five Gazette editions with a page-turn reader and PDF links. |
+| `/outreach` · Outreach & CS Pathshala | The chapter's computational thinking workshops and outreach work with schools. |
+| `/team` · Team & Leadership | Faculty leadership and the student council roster. |
+| `/home#join-us` · Join Us | Ways to get involved with the student chapter and explore ACM membership. |
 
-Requires Node.js 20.9 or later (Node.js 26 Active LTS recommended for CI and full test suite).
+Events has a browsable reel and individual event pages. Projects has an interactive 3D lab and a reading view. The former `/join-us` URL redirects to the membership section of the Mosaic.
+
+## Run locally
+
+Use Node.js 26 to match CI, with npm for dependencies.
 
 ```bash
+git clone --branch preview https://github.com/ACM-W-2026/acmw-website.git
+cd acmw-website
 npm ci
 npm run dev
 ```
 
-Open http://localhost:3000.
+Open [localhost:3000](http://localhost:3000). Run `npm run build` for a production build and `npm start` to serve it locally.
 
-### Verification & Testing
+## How the site is built
+
+The site uses Next.js App Router, React, TypeScript and Tailwind CSS. GSAP, SVG and Canvas drive the timeline and mosaic interactions. Routes live in `src/app/`, shared UI in `src/components/`, and chapter content in `src/data/` and the corresponding folders under `src/sections/`.
+
+Before submitting a site change, run lint, type checking, unit tests and a build. CI also runs publication asset checks and Playwright browser tests.
 
 ```bash
-# Linting & Typecheck
 npm run lint
 npx tsc --noEmit
-
-# Unit & Component Tests
 npm run test:unit
-
-# Production Build
 npm run build
-
-# Gated Asset Build Security Verification
-npm run test:gated
-
-# Playwright Browser Acceptance Smoke Suite
-npm run test:e2e
 ```
 
-### Startup & Contributor Tooling
+## Contributing
 
-- **`./start.sh`** runs all 6 verification checks (`tsc`, `lint`, `test:unit`, `build`, `test:gated`, `test:e2e`) and starts the production server (pass `--check-only` to verify without starting the server).
-  - Uses **`npm`** (`package-lock.json`) by default for clean clones and CI.
-  - Supports `PACKAGE_MANAGER=npm` or `PACKAGE_MANAGER=pnpm`, and auto-detects an existing local `pnpm` install (`node_modules/.pnpm`) without modifying lockfiles.
-- **Project Agent Customizations (`.agents/` and `.agent`):**
-  - Repository-scoped rules and skills live in `.agents/` (with `.agent` preserved as a relative compatibility symlink) and do not modify global user or editor settings. Contributors using other tools can safely ignore `.agents/`.
-  - **Windows note:** Without Developer Mode or `git config core.symlinks true`, Git checks out `.agent` as a plain text file; tools should reference `.agents/` directly.
+Open a feature PR against `preview` and include screenshots or a short recording for UI changes. Check desktop and mobile layouts and reduced-motion behavior when changing interactions. Use the chapter's content ledger to confirm that new photos, documents and other media are cleared for public use.
 
-## Documentation & Performance
-
-- [`docs/PROJECT_STATE_AND_HANDOFF.md`](./docs/PROJECT_STATE_AND_HANDOFF.md) — Architecture, design philosophy, Phase 2A summary, and handoff state.
-- [`docs/performance/README.md`](./docs/performance/README.md) — Phase 2A benchmark methodology, Desktop GPU & physical Redmi 13 5G results, and `scripts/performance/` usage.
-- [`docs/OBSIDIAN_LOOM_INTEGRATION_RUNBOOK.md`](./docs/OBSIDIAN_LOOM_INTEGRATION_RUNBOOK.md) — Obsidian Loom integration runbook.
-- [`docs/governance/ACMW_CONTENT_LEDGER.md`](./docs/governance/ACMW_CONTENT_LEDGER.md) — Canonical content and asset governance ledger.
-
-## Structure
-
-- `src/app/` — Canonical 8-route Next.js App Router pages
-  - `page.tsx` — Root darkness-first timeline and terminal decision fork (`/`)
-  - `home/page.tsx` — Living Mosaic homepage (`/home`)
-  - `about/page.tsx` — The Genesis & Heritage (`/about`)
-  - `events/page.tsx` — Flagship Initiatives (`/events`)
-  - `projects/page.tsx` — Technical Ecosystem (`/projects`)
-  - `outreach/page.tsx` — Community Empowerment (`/outreach`)
-  - `team/page.tsx` — Leadership & Guidance (`/team`)
-  - `join-us/page.tsx` — The Open Horizon (`/join-us`)
-- `src/components/` — Migrated interactive components (`timeline`, `fork`, `mosaic`, `atmosphere`, `layout`, `pages`)
-- `src/data/` — Canonical chapter records, facet definitions, and approved historical milestones
-- `tests/website/` — Curated unit tests, validation support schemas, and Playwright smoke suite
+After review and integration, the chapter releases the site through a PR to `main`.
