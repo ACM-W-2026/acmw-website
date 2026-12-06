@@ -221,11 +221,12 @@ export function createLab(host: HTMLElement, source: HTMLElement, onStation: (in
   });
   // Keep the close control outside CSS3D so browser hit testing stays reliable.
   const closeOverlay = document.createElement("button");
+  closeOverlay.type = "button";
   closeOverlay.className = "screen-close lab-screen-close-overlay";
   closeOverlay.innerHTML = '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M6 6L18 18M6 18L18 6"/></svg>';
   closeOverlay.style.display = "none";
   closeOverlay.onclick = () => goTo(0);
-  host.append(closeOverlay);
+  host.after(closeOverlay);
   let frame = 0;
   let progress = 0;
   let active = -1;

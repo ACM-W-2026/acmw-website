@@ -94,19 +94,16 @@ test("reading thread advances and reverses with scroll and stops for reduced mot
 
 
 test("fully focused monitors return to the board by clicking the visible X", async ({ page }) => {
+  test.setTimeout(60000);
   await page.goto("/projects#orderbook");
   await expect(page.locator(".lab-loading")).toBeHidden({ timeout: 60000 });
   for (const [index, title] of ["Orderbook", "IIsy", "TCP Sniffer"].entries()) {
     if (index > 0) await page.getByRole("button", { name: `Travel to ${title}`, exact: true }).click();
     await expect(page.locator("main")).toHaveAttribute("data-station", String(index + 1));
-    await page.waitForTimeout(3500);
     const close = page.getByRole("button", { name: `Return from ${title} to projects board`, exact: true });
-    await close.click({ trial: true });
-    const rect = await close.boundingBox();
-    expect(rect).not.toBeNull();
-    await page.mouse.click(rect!.x + rect!.width / 2, rect!.y + rect!.height / 2);
+    await close.click();
     await expect(page.locator("main")).toHaveAttribute("data-station", "0", { timeout: 10000 });
-    await page.waitForTimeout(3500);
+    await expect(page.locator(".lab-blackboard")).not.toHaveAttribute("inert", "");
   }
   const wordmark = page.locator(".lab-wordmark");
   expect((await wordmark.boundingBox())!.x).toBeLessThan(50);

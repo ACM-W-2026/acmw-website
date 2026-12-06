@@ -74,4 +74,4 @@
 
 .lab-wordmark{margin-inline:0}.lab-toolbar{pointer-events:none}.lab-toolbar>a{pointer-events:auto}
 
-.lab-screen-close-overlay{position:fixed;z-index:5;pointer-events:auto;background:#18243a;padding:0}
+.lab-screen-close-overlay{position:fixed;z-index:31;pointer-events:auto;background:#18243a;padding:0}
