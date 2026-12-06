@@ -483,13 +483,7 @@ export const ThreadTimeline: React.FC<ThreadTimelineProps> = ({
   const exhibitionCompactFactor = isExhibitionViewport
     ? 1 - Math.pow(1 - heightNorm, 2)
     : 0;
-  const exhibitWidthScale = isExhibitionViewport
-    ? viewportSize.width < 1200
-      ? 0.76
-      : viewportSize.width < 1400
-        ? 0.84
-        : 0.90
-    : 0.84;
+  const exhibitWidthScale = isExhibitionViewport && viewportSize.width < 1200 ? 0.76 : 0.84;
   const exhibitContainerWidth =
     exhibitionCompactFactor === 0
       ? 540
