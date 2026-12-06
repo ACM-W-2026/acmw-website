@@ -1,8 +1,8 @@
 "use client";
 
 import React, { useRef, useState, useEffect, useLayoutEffect, useMemo } from "react";
-import Image from "next/image";
 import gsap from "gsap";
+import { HolographicDotMatrixPortrait } from "../emblem/HolographicDotMatrixPortrait";
 import { MotionPathPlugin } from "gsap/MotionPathPlugin";
 import { useGSAP } from "@gsap/react";
 import { APPROVED_HISTORICAL_MILESTONES } from "../../data/historicalMilestones";
@@ -56,21 +56,21 @@ const CARD_FORMATION_LEAD_VIEWBOX_UNITS = 72;
 const EXHIBITION_FORMATION_LEAD_VIEWBOX_UNITS = 420;
 const RESPONSIVE_FORMATION_LEAD_VIEWBOX_UNITS = 420;
 export const EXHIBITION_MIN_VIEWPORT_WIDTH = 1024;
-const EXHIBITION_SAFE_TOP_PX = 72;
+const EXHIBITION_SAFE_TOP_PX = 76;
 const EXHIBITION_SAFE_BOTTOM_PX = 16;
 const EXHIBITION_COMPACT_MAX_HEIGHT = 860;
 const EXHIBITION_COMPACT_MIN_HEIGHT = 480;
 // Generous native-scroll runway includes temporary focus dwell windows at the
-// opening emblem birth and at each of the 6 pioneer stations before unpinning.
+// opening emblem birth and at each of the 4 pioneer stations before unpinning.
 const TRUNK_START_PROGRESS = 0.048;
 const TRUNK_PROGRESS_SPAN = 1 - TRUNK_START_PROGRESS;
-const WORLD_STAGE_HEIGHT = 11200;
-const RESPONSIVE_WORLD_STAGE_HEIGHT = 10400;
-const TIMELINE_STAGE_HEIGHT = 16000;
-const RESPONSIVE_TIMELINE_STAGE_HEIGHT = 14800;
-const DESKTOP_VIEWBOX_HEIGHT = 10980.3922;
-const RESPONSIVE_VIEWBOX_HEIGHT = 11269.6;
-const RESPONSIVE_MILESTONE_ANCHORS = [1250, 2900, 4550, 6200, 7850, 9500];
+const WORLD_STAGE_HEIGHT = 7344;
+const RESPONSIVE_WORLD_STAGE_HEIGHT = 7200;
+const TIMELINE_STAGE_HEIGHT = 10200;
+const RESPONSIVE_TIMELINE_STAGE_HEIGHT = 9600;
+const DESKTOP_VIEWBOX_HEIGHT = 7200;
+const RESPONSIVE_VIEWBOX_HEIGHT = 7600;
+const RESPONSIVE_MILESTONE_ANCHORS = [1250, 2850, 4450, 6050];
 const TIMELINE_SVG_SCALE = 1.02;
 
 function getPathProgressAtY(
@@ -173,64 +173,40 @@ const MILESTONE_GEOMETRIES: Record<string, MilestoneGeometry> = {
     frameTraceD: getLeftCardPerimeterPath(40, 980, 400, 360, 1160),
     isLeft: true,
   },
-  "PION-02": {
-    anchorY: 2640,
-    cardX: 560,
-    cardY: 2460,
-    cardWidth: 400,
-    cardHeight: 360,
-    entryX: 560,
-    entryY: 2640,
-    connectorD: "M 500 2640 C 520 2640, 540 2640, 560 2640",
-    frameTraceD: getRightCardPerimeterPath(560, 2460, 400, 360, 2640),
-    isLeft: false,
-  },
-  "PION-03": {
-    anchorY: 4200,
-    cardX: 40,
-    cardY: 4020,
-    cardWidth: 400,
-    cardHeight: 360,
-    entryX: 440,
-    entryY: 4200,
-    connectorD: "M 500 4200 C 480 4200, 460 4200, 440 4200",
-    frameTraceD: getLeftCardPerimeterPath(40, 4020, 400, 360, 4200),
-    isLeft: true,
-  },
   "PION-04": {
-    anchorY: 5760,
+    anchorY: 2660,
     cardX: 560,
-    cardY: 5580,
+    cardY: 2480,
     cardWidth: 400,
     cardHeight: 360,
     entryX: 560,
-    entryY: 5760,
-    connectorD: "M 500 5760 C 520 5760, 540 5760, 560 5760",
-    frameTraceD: getRightCardPerimeterPath(560, 5580, 400, 360, 5760),
+    entryY: 2660,
+    connectorD: "M 500 2660 C 520 2660, 540 2660, 560 2660",
+    frameTraceD: getRightCardPerimeterPath(560, 2480, 400, 360, 2660),
     isLeft: false,
   },
   "PION-05": {
-    anchorY: 7320,
+    anchorY: 4160,
     cardX: 40,
-    cardY: 7140,
+    cardY: 3980,
     cardWidth: 400,
     cardHeight: 360,
     entryX: 440,
-    entryY: 7320,
-    connectorD: "M 500 7320 C 480 7320, 460 7320, 440 7320",
-    frameTraceD: getLeftCardPerimeterPath(40, 7140, 400, 360, 7320),
+    entryY: 4160,
+    connectorD: "M 500 4160 C 480 4160, 460 4160, 440 4160",
+    frameTraceD: getLeftCardPerimeterPath(40, 3980, 400, 360, 4160),
     isLeft: true,
   },
   "PION-06": {
-    anchorY: 8880,
+    anchorY: 5660,
     cardX: 560,
-    cardY: 8700,
+    cardY: 5480,
     cardWidth: 400,
     cardHeight: 360,
     entryX: 560,
-    entryY: 8880,
-    connectorD: "M 500 8880 C 520 8880, 540 8880, 560 8880",
-    frameTraceD: getRightCardPerimeterPath(560, 8700, 400, 360, 8880),
+    entryY: 5660,
+    connectorD: "M 500 5660 C 520 5660, 540 5660, 560 5660",
+    frameTraceD: getRightCardPerimeterPath(560, 5480, 400, 360, 5660),
     isLeft: false,
   },
 };
@@ -503,23 +479,19 @@ export const ThreadTimeline: React.FC<ThreadTimelineProps> = ({
   const responsiveParentPathD = `
     M ${centerRailX} 350
     C ${centerRailX - 24} 580, ${centerRailX + 26} 900, ${centerRailX} 1250
-    C ${centerRailX + 28} 1680, ${centerRailX - 28} 2400, ${centerRailX} 2900
-    C ${centerRailX + 28} 3360, ${centerRailX - 28} 4050, ${centerRailX} 4550
-    C ${centerRailX + 28} 5010, ${centerRailX - 28} 5700, ${centerRailX} 6200
-    C ${centerRailX + 28} 6660, ${centerRailX - 28} 7350, ${centerRailX} 7850
-    C ${centerRailX + 28} 8310, ${centerRailX - 26} 9000, ${centerRailX} 9500
-    C ${centerRailX + 22} 10050, ${centerRailX} 10750, ${centerRailX} ${RESPONSIVE_VIEWBOX_HEIGHT}
+    C ${centerRailX + 28} 1680, ${centerRailX - 28} 2360, ${centerRailX} 2850
+    C ${centerRailX + 28} 3280, ${centerRailX - 28} 3960, ${centerRailX} 4450
+    C ${centerRailX + 28} 4880, ${centerRailX - 26} 5560, ${centerRailX} 6050
+    C ${centerRailX + 22} 6550, ${centerRailX} 7100, ${centerRailX} ${RESPONSIVE_VIEWBOX_HEIGHT}
   `.replace(/\s+/g, " ").trim();
 
   const desktopParentPathD = `
     M 500 350
     C 500 600, 434 860, 500 1160
-    C 566 1540, 434 2240, 500 2640
-    C 566 3020, 434 3800, 500 4200
-    C 566 4580, 434 5360, 500 5760
-    C 566 6140, 434 6920, 500 7320
-    C 566 7700, 440 8480, 500 8880
-    C 550 9500, 478 10300, 500 ${DESKTOP_VIEWBOX_HEIGHT}
+    C 566 1540, 434 2260, 500 2660
+    C 566 3040, 434 3760, 500 4160
+    C 566 4540, 440 5260, 500 5660
+    C 550 6180, 478 6720, 500 ${DESKTOP_VIEWBOX_HEIGHT}
   `.replace(/\s+/g, " ").trim();
   const parentPathD = isResponsiveComposition ? responsiveParentPathD : desktopParentPathD;
 
@@ -557,14 +529,14 @@ export const ThreadTimeline: React.FC<ThreadTimelineProps> = ({
     exhibitionCompactFactor === 0
       ? 1
       : Math.max(
-          0.56,
-          Math.min(1, (exhibitionSafeHeightPx - 24) / (520 * exhibitWidthScale))
+          0.54,
+          Math.min(1, (exhibitionSafeHeightPx - 24) / (560 * exhibitWidthScale))
         );
-  const maxPortraitCapPx = viewportSize.width >= 1280 ? 520 : 480;
+  const maxPortraitCapPx = viewportSize.width >= 1280 ? 440 : 400;
   const portraitMaxHeightPx =
     exhibitionCompactFactor > 0
-      ? Math.min(maxPortraitCapPx, Math.max(200, viewportSize.height - 144))
-      : undefined;
+      ? Math.min(maxPortraitCapPx, Math.max(190, viewportSize.height - 160))
+      : maxPortraitCapPx;
 
   useEffect(() => {
     const container = containerRef.current;
@@ -580,7 +552,7 @@ export const ThreadTimeline: React.FC<ThreadTimelineProps> = ({
         const sheet = ex.querySelector<HTMLElement>(".obsidian-sheet");
         const mantle = ex.querySelector<HTMLElement>(".obsidian-upper-mantle");
         const plinth = ex.querySelector<HTMLElement>(".obsidian-lower-plinth");
-        const sheetH = sheet ? sheet.offsetHeight : ex.offsetHeight;
+        const sheetH = Math.max(ex.offsetHeight, sheet ? sheet.offsetHeight : 0);
         const chromeH =
           (mantle ? mantle.offsetHeight : 0) + (plinth ? plinth.offsetHeight : 0);
         const totalRenderedH = (sheetH + chromeH) * exhibitWidthScale * TIMELINE_SVG_SCALE;
@@ -1557,7 +1529,7 @@ export const ThreadTimeline: React.FC<ThreadTimelineProps> = ({
       data-testid="thread-timeline"
       suppressHydrationWarning
       className="relative w-full text-[#F5F8FA] selection:bg-[#1595D0]/30 selection:text-[#F5F8FA]"
-      style={{ height: prefersReducedMotion ? `${outerStageHeight}px` : `calc(${outerStageHeight}px + var(--formation-history-hold, 0px))`, backgroundColor: "transparent" }}
+      style={{ height: `${outerStageHeight}px`, backgroundColor: "transparent" }}
       aria-label="The Thread We Carry — Darkness-First Historical Timeline"
     >
       {/* Sticky Camera Frame: pins during opening logo birth & per-station dwell windows */}
@@ -1635,26 +1607,22 @@ export const ThreadTimeline: React.FC<ThreadTimelineProps> = ({
           suppressHydrationWarning
         >
           <defs>
-            {/* Canonical Luminous Thread Gradient Synchronized to Exact Pioneer Anchors */}
+            {/* Canonical Luminous Thread Gradient Synchronized to 4 Pioneer Anchors */}
             <linearGradient id="parentThreadGradient" x1="0" y1="0" x2="0" y2="1">
               <stop offset="0%" stopColor="#1595D0" />
-              <stop offset="11%" stopColor="#1595D0" />
-              <stop offset="25%" stopColor="#278F9B" />
-              <stop offset="39%" stopColor="#C96C8E" />
-              <stop offset="52%" stopColor="#1595D0" />
-              <stop offset="66%" stopColor="#278F9B" />
-              <stop offset="80%" stopColor="#ED247A" />
+              <stop offset="18%" stopColor="#1595D0" />
+              <stop offset="39%" stopColor="#1595D0" />
+              <stop offset="61%" stopColor="#278F9B" />
+              <stop offset="82%" stopColor="#ED247A" />
               <stop offset="100%" stopColor="#ED247A" />
             </linearGradient>
 
             <linearGradient id="parentBeamEnvelopeGradient" x1="0" y1="0" x2="0" y2="1">
               <stop offset="0%" stopColor="#1595D0" stopOpacity="0.16" />
-              <stop offset="11%" stopColor="#1595D0" stopOpacity="0.20" />
-              <stop offset="25%" stopColor="#278F9B" stopOpacity="0.18" />
-              <stop offset="39%" stopColor="#C96C8E" stopOpacity="0.18" />
-              <stop offset="52%" stopColor="#1595D0" stopOpacity="0.20" />
-              <stop offset="66%" stopColor="#278F9B" stopOpacity="0.18" />
-              <stop offset="80%" stopColor="#ED247A" stopOpacity="0.22" />
+              <stop offset="18%" stopColor="#1595D0" stopOpacity="0.20" />
+              <stop offset="39%" stopColor="#1595D0" stopOpacity="0.18" />
+              <stop offset="61%" stopColor="#278F9B" stopOpacity="0.18" />
+              <stop offset="82%" stopColor="#ED247A" stopOpacity="0.22" />
               <stop offset="100%" stopColor="#ED247A" stopOpacity="0.18" />
             </linearGradient>
 
@@ -2007,7 +1975,7 @@ export const ThreadTimeline: React.FC<ThreadTimelineProps> = ({
                         className="pointer-events-none absolute inset-0 opacity-100 border-0"
                       />
 
-                      {/* Left Wing (38%): Heroic Pioneer Cutout floating in space with interactive hover aura */}
+                      {/* Left Wing (38%): Interactive Holographic Dot-Matrix Portrait */}
                       <div
                         ref={(el) => {
                           portraitRefs.current[m.id] = el;
@@ -2015,13 +1983,6 @@ export const ThreadTimeline: React.FC<ThreadTimelineProps> = ({
                         className="group/portrait relative z-10 flex h-full w-[38%] shrink-0 flex-col items-center justify-center p-1 select-none"
                         style={{ opacity: 0, visibility: "hidden" }}
                       >
-                        {/* Ethereal radial back-glow (intensifies on hover, zero heavy blur surface) */}
-                        <div
-                          className="absolute inset-0 rounded-full pointer-events-none opacity-75 transition-opacity duration-300 [@media(hover:hover)]:group-hover/portrait:opacity-100"
-                          style={{
-                            background: `radial-gradient(ellipse at 50% 50%, ${m.glowColor || "rgba(21,149,208,0.28)"}, transparent 68%)`,
-                          }}
-                        />
                         <div
                           className={
                             portraitMaxHeightPx !== undefined
@@ -2030,21 +1991,14 @@ export const ThreadTimeline: React.FC<ThreadTimelineProps> = ({
                           }
                         >
                           {m.cutoutUrl || m.silhouetteUrl || m.portraitUrl ? (
-                            <Image
+                            <HolographicDotMatrixPortrait
                               src={m.cutoutUrl || m.silhouetteUrl || m.portraitUrl || ""}
-                              alt={`Archival cutout of ${m.person}`}
-                              width={520}
-                              height={640}
-                              className="max-h-[480px] xl:max-h-[520px] w-auto max-w-full object-contain transition-[transform,filter] duration-300 ease-out [@media(hover:hover)]:group-hover/portrait:scale-[1.04] [@media(hover:hover)]:group-hover/portrait:-translate-y-1"
-                              style={{
-                                ...(portraitMaxHeightPx !== undefined
-                                  ? { maxHeight: `${portraitMaxHeightPx}px` }
-                                  : {}),
-                                filter: `drop-shadow(0 0 12px ${m.accentColor || "#1595D0"}90) drop-shadow(0 0 28px ${m.accentColor || "#1595D0"}4A)`,
-                              }}
-                              loading={m.id === "PION-01" ? "eager" : "lazy"}
-                              decoding="async"
-                              unoptimized
+                              alt={`Archival dot-matrix portrait of ${m.person}`}
+                              accentColor={m.accentColor || "#1595D0"}
+                              glowColor={m.glowColor || "rgba(21,149,208,0.28)"}
+                              maxHeightPx={portraitMaxHeightPx}
+                              eager={m.id === "PION-01"}
+                              prefersReducedMotion={prefersReducedMotion}
                             />
                           ) : (
                             <div className="flex flex-col items-center justify-center p-6 text-center">
@@ -2056,15 +2010,15 @@ export const ThreadTimeline: React.FC<ThreadTimelineProps> = ({
                             </div>
                           )}
                         </div>
-                        <div
-                          className="mt-2 inline-flex items-center gap-2 px-3 py-1 rounded-full border bg-[#080C12]/70 backdrop-blur-sm text-[10px] font-mono uppercase tracking-[0.2em] font-semibold"
+                        <p
+                          className="mt-2.5 pt-1.5 border-t text-[11px] font-mono uppercase tracking-[0.2em] font-semibold"
                           style={{
                             color: m.accentColor || "#1595D0",
-                            borderColor: `${m.accentColor || "#1595D0"}45`,
+                            borderColor: `${m.accentColor || "#1595D0"}40`,
                           }}
                         >
-                          <span>✦ {m.yearLabel} · {m.person} ✦</span>
-                        </div>
+                          {m.yearLabel} · {m.person}
+                        </p>
                       </div>
 
                       {/* Center Corridor (21%): Distinct clear gap isolating double helix thread (50%) from right card (59%) */}
@@ -2134,17 +2088,15 @@ export const ThreadTimeline: React.FC<ThreadTimelineProps> = ({
                         className="relative z-10 mb-3 flex items-center gap-4"
                       >
                         <div className="relative w-20 h-20 sm:w-24 sm:h-24 flex items-center justify-center shrink-0">
-                          <div className="absolute inset-0 rounded-full bg-[radial-gradient(ellipse_at_50%_50%,rgba(229,169,60,0.22),transparent_70%)] pointer-events-none" />
                           {m.cutoutUrl || m.silhouetteUrl || m.portraitUrl ? (
-                            <Image
+                            <HolographicDotMatrixPortrait
                               src={m.cutoutUrl || m.silhouetteUrl || m.portraitUrl || ""}
-                              alt={`Archival cutout of ${m.person}`}
-                              width={96}
-                              height={96}
-                              className="max-h-full max-w-full w-auto h-auto object-contain transition-transform duration-300 [@media(hover:hover)]:hover:scale-105"
-                              loading="lazy"
-                              decoding="async"
-                              unoptimized
+                              alt={`Archival dot-matrix portrait of ${m.person}`}
+                              accentColor={m.accentColor || "#1595D0"}
+                              glowColor={m.glowColor || "rgba(229,169,60,0.22)"}
+                              compact
+                              prefersReducedMotion={prefersReducedMotion}
+                              className="w-full h-full"
                             />
                           ) : (
                             <MilestoneThematicSymbol
@@ -2398,22 +2350,16 @@ export const ThreadTimeline: React.FC<ThreadTimelineProps> = ({
                       {/* Silhouette + Name Header */}
                       <div className="flex items-center gap-2 mb-1.5">
                         <div className="relative h-12 w-12 shrink-0 flex items-center justify-center select-none">
-                          <div
-                            className="absolute inset-0 rounded-full pointer-events-none"
-                            style={{
-                              background: `radial-gradient(ellipse at 50% 50%, ${m.glowColor || "rgba(21,149,208,0.22)"}, transparent 70%)`,
-                            }}
-                          />
                           {m.cutoutUrl || m.silhouetteUrl || m.portraitUrl ? (
-                            <Image
+                            <HolographicDotMatrixPortrait
                               src={m.cutoutUrl || m.silhouetteUrl || m.portraitUrl || ""}
                               alt={`Archival silhouette of ${m.person}`}
-                              width={80}
-                              height={80}
-                              className="max-h-full max-w-full w-auto h-auto object-contain"
-                              loading={m.id === "PION-01" ? "eager" : "lazy"}
-                              decoding="async"
-                              unoptimized
+                              accentColor={m.accentColor || "#1595D0"}
+                              glowColor={m.glowColor || "rgba(21,149,208,0.22)"}
+                              compact
+                              eager={m.id === "PION-01"}
+                              prefersReducedMotion={prefersReducedMotion}
+                              className="w-full h-full"
                             />
                           ) : (
                             <MilestoneThematicSymbol
@@ -2462,22 +2408,16 @@ export const ThreadTimeline: React.FC<ThreadTimelineProps> = ({
                     <div>
                       <div className="grid grid-cols-[100px_minmax(0,1fr)] items-center gap-3">
                         <div className="flex h-24 w-[100px] items-center justify-center p-1 select-none relative">
-                          <div
-                            className="absolute inset-0 rounded-full pointer-events-none"
-                            style={{
-                              background: `radial-gradient(ellipse at 50% 50%, ${m.glowColor || "rgba(21,149,208,0.2)"}, transparent 70%)`,
-                            }}
-                          />
                           {m.cutoutUrl || m.silhouetteUrl || m.portraitUrl ? (
-                            <Image
+                            <HolographicDotMatrixPortrait
                               src={m.cutoutUrl || m.silhouetteUrl || m.portraitUrl || ""}
                               alt={`Archival silhouette of ${m.person}`}
-                              width={80}
-                              height={80}
-                              className="max-h-full max-w-full w-auto h-auto object-contain"
-                              loading={m.id === "PION-01" ? "eager" : "lazy"}
-                              decoding="async"
-                              unoptimized
+                              accentColor={m.accentColor || "#1595D0"}
+                              glowColor={m.glowColor || "rgba(21,149,208,0.2)"}
+                              compact
+                              eager={m.id === "PION-01"}
+                              prefersReducedMotion={prefersReducedMotion}
+                              className="w-full h-full"
                             />
                           ) : (
                             <MilestoneThematicSymbol

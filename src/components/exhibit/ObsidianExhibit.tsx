@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useEffect, useLayoutEffect, useRef, useImperativeHandle, forwardRef } from "react";
+import React, { useEffect, useLayoutEffect, useRef, useState, useImperativeHandle, forwardRef } from "react";
 import gsap from "gsap";
 import { HistoricalMilestone } from "@/data/historicalMilestones";
 import {
@@ -10,6 +10,21 @@ import {
   RadiaSpanningTreeArtifact,
   FeiFeiVisualMatrixArtifact,
 } from "./PioneerArtifacts";
+import {
+  buildObsidianScrollPaths,
+  createParticleSprite,
+  getJacquardSilkSurfaceDataUrl,
+  getSilkWeaveDataUrl,
+  type ScrollGeometryResult,
+} from "./scrollGeometry";
+import {
+  bakeJacquardMasterCanvas,
+  createClothRenderCache,
+  renderDeformedClothMesh,
+  SilkClothSimulation,
+  type ClothPointerInput,
+  type ClothRenderCache,
+} from "./silkClothPhysics";
 
 const useIsomorphicLayoutEffect = typeof window !== "undefined" ? useLayoutEffect : useEffect;
 
@@ -88,9 +103,9 @@ export const PIONEER_THEMES: Record<string, PioneerTheme> = {
     field: "Algorithmic Logic & Mathematics",
     accentColor: "#1595D0",
     secondaryAccent: "#38BDF8",
-    goldTrim: "#1595D0",
-    goldHighlight: "#60A5FA",
-    bronzeDeep: "#0F3D5E",
+    goldTrim: "#D4A35A",
+    goldHighlight: "#FDE68A",
+    bronzeDeep: "#78501A",
     obsidianStops: ["#070B12", "#0B1320", "#111D2E", "#080C14"],
     flameRgb: { r: 21, g: 149, b: 208 },
     flameSecondaryRgb: { r: 212, g: 163, b: 90 },
@@ -98,8 +113,8 @@ export const PIONEER_THEMES: Record<string, PioneerTheme> = {
     badgeBg: "bg-sky-400/10",
     badgeBorder: "border-sky-400/35",
     badgeText: "text-sky-300",
-    attributionColor: "#60A5FA",
-    dividerGrad: "linear-gradient(90deg, transparent 0%, #1595D0 30%, #38BDF8 70%, transparent 100%)",
+    attributionColor: "#38BDF8",
+    dividerGrad: "linear-gradient(90deg, #1595D0 0%, #D4A35A 55%, #ED247A 100%)",
     headerTag: "JACQUARD LOOM MATRIX · 1843",
     headerSub: "NOTE G",
   },
@@ -120,7 +135,7 @@ export const PIONEER_THEMES: Record<string, PioneerTheme> = {
     badgeBorder: "border-sky-400/35",
     badgeText: "text-sky-300",
     attributionColor: "#38BDF8",
-    dividerGrad: "linear-gradient(90deg, transparent 0%, #1595D0 30%, #38BDF8 70%, transparent 100%)",
+    dividerGrad: "linear-gradient(90deg, #1595D0 0%, #D4A35A 55%, #38BDF8 100%)",
     headerTag: "APOLLO AGC CORE ROPE MEMORY · 1969",
     headerSub: "MIT-IL",
   },
@@ -183,7 +198,7 @@ export const PIONEER_THEMES: Record<string, PioneerTheme> = {
     badgeBorder: "border-teal-400/35",
     badgeText: "text-teal-300",
     attributionColor: "#5EEAD4",
-    dividerGrad: "linear-gradient(90deg, transparent 0%, #278F9B 30%, #2DD4BF 70%, transparent 100%)",
+    dividerGrad: "linear-gradient(90deg, #278F9B 0%, #D4A35A 55%, #2DD4BF 100%)",
     headerTag: "SPANNING TREE PROTOCOL · 1985",
     headerSub: "IEEE 802.1D BRIDGES",
   },
@@ -204,7 +219,7 @@ export const PIONEER_THEMES: Record<string, PioneerTheme> = {
     badgeBorder: "border-pink-500/35",
     badgeText: "text-pink-300",
     attributionColor: "#FDA4AF",
-    dividerGrad: "linear-gradient(90deg, transparent 0%, #ED247A 30%, #F472B6 70%, transparent 100%)",
+    dividerGrad: "linear-gradient(90deg, #ED247A 0%, #D4A35A 55%, #F472B6 100%)",
     headerTag: "IMAGENET ONTOLOGY MATRIX · 2009",
     headerSub: "WORDNET VISUAL TAXONOMY",
   },
@@ -469,6 +484,776 @@ export const ObsidianFlameCanvas: React.FC<{
       ref={canvasRef}
       className="absolute inset-0 w-full h-full pointer-events-none rounded-xs"
       style={{ zIndex: 1 }}
+    />
+  );
+};
+
+/**
+ * ScrollTransitionParticlesCanvas
+ * Bounded holographic filament particles tracing the deforming scroll edges
+ * strictly during transition (0.05 < progress < 0.92). Halts rAF at rest.
+ */
+const ScrollTransitionParticlesCanvas: React.FC<{
+  theme: PioneerTheme;
+  liveProgressRef: React.MutableRefObject<number>;
+  wakeRef: React.MutableRefObject<(() => void) | null>;
+  sheetWidth: number;
+  sheetHeight: number;
+  prefersReducedMotion: boolean;
+}> = ({ theme, liveProgressRef, wakeRef, sheetWidth, sheetHeight, prefersReducedMotion }) => {
+  const canvasRef = useRef<HTMLCanvasElement>(null);
+
+  useEffect(() => {
+    const canvas = canvasRef.current;
+    if (!canvas || prefersReducedMotion) return;
+    const ctx = canvas.getContext("2d");
+    if (!ctx) return;
+
+    const isCoarse = typeof window !== "undefined" && window.matchMedia("(pointer: coarse)").matches;
+    const count = isCoarse ? 44 : 68;
+    const sprite = createParticleSprite(theme.seamGlowRgb);
+    if (!sprite) return;
+
+    const phases = new Float32Array(count);
+    const sides = new Uint8Array(count);
+    const speeds = new Float32Array(count);
+    const sizes = new Float32Array(count);
+    for (let i = 0; i < count; i++) {
+      phases[i] = i / count;
+      sides[i] = i % 2;
+      speeds[i] = 0.0045 + ((i * 7) % 5) * 0.0012;
+      sizes[i] = 6 + ((i * 11) % 5);
+    }
+
+    let animId = 0;
+    let isVisible = true;
+    let isTabVisible = !document.hidden;
+
+    const syncSize = () => {
+      const dpr = Math.min(window.devicePixelRatio || 1, 1.5);
+      const cw = Math.max(1, Math.round(sheetWidth * dpr));
+      const ch = Math.max(1, Math.round(sheetHeight * dpr));
+      if (canvas.width !== cw || canvas.height !== ch) {
+        canvas.width = cw;
+        canvas.height = ch;
+      }
+    };
+    syncSize();
+
+    const draw = () => {
+      const p = liveProgressRef.current;
+      const inTransition = p > 0.04 && p < 0.88;
+      if (!inTransition || !isVisible || !isTabVisible) {
+        ctx.clearRect(0, 0, canvas.width, canvas.height);
+        animId = 0;
+        return;
+      }
+
+      const dpr = Math.min(window.devicePixelRatio || 1, 1.5);
+      const w = canvas.width / dpr;
+      const h = canvas.height / dpr;
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      ctx.clearRect(0, 0, w, h);
+
+      const morphT = Math.min(1, Math.max(0, (p - 0.1) / 0.68));
+      const geo = buildObsidianScrollPaths(w, h, morphT);
+      const envelope = Math.sin(((p - 0.04) / 0.84) * Math.PI);
+
+      ctx.globalCompositeOperation = "lighter";
+      ctx.globalAlpha = Math.max(0, Math.min(0.82, envelope * 0.82));
+      for (let i = 0; i < count; i++) {
+        phases[i] = (phases[i] + speeds[i]) % 1;
+        const pts = sides[i] === 0 ? geo.leftEdgePoints : geo.rightEdgePoints;
+        if (pts.length < 2) continue;
+        const fIdx = phases[i] * (pts.length - 1);
+        const idx0 = Math.floor(fIdx);
+        const idx1 = Math.min(pts.length - 1, idx0 + 1);
+        const frac = fIdx - idx0;
+        const px = pts[idx0].x + (pts[idx1].x - pts[idx0].x) * frac;
+        const py = pts[idx0].y + (pts[idx1].y - pts[idx0].y) * frac;
+        const sz = sizes[i];
+        ctx.drawImage(sprite, px - sz / 2, py - sz / 2, sz, sz);
+      }
+      ctx.globalAlpha = 1;
+      ctx.globalCompositeOperation = "source-over";
+      animId = requestAnimationFrame(draw);
+    };
+
+    const wake = () => {
+      const p = liveProgressRef.current;
+      if (p > 0.04 && p < 0.88 && isVisible && isTabVisible && !animId) {
+        animId = requestAnimationFrame(draw);
+      }
+    };
+    const prevWake = wakeRef.current;
+    wakeRef.current = () => {
+      prevWake?.();
+      wake();
+    };
+
+    const obs =
+      typeof IntersectionObserver !== "undefined"
+        ? new IntersectionObserver(
+            (entries) => {
+              isVisible = entries.some((e) => e.isIntersecting);
+              if (isVisible) wake();
+            },
+            { threshold: 0.05 }
+          )
+        : null;
+    obs?.observe(canvas);
+
+    const onVis = () => {
+      isTabVisible = !document.hidden;
+      if (isTabVisible) wake();
+    };
+    document.addEventListener("visibilitychange", onVis);
+    wake();
+
+    return () => {
+      if (animId) cancelAnimationFrame(animId);
+      obs?.disconnect();
+      document.removeEventListener("visibilitychange", onVis);
+    };
+  }, [theme, liveProgressRef, wakeRef, sheetWidth, sheetHeight, prefersReducedMotion]);
+
+  if (prefersReducedMotion) return null;
+
+  return (
+    <canvas
+      ref={canvasRef}
+      aria-hidden="true"
+      className="absolute inset-0 w-full h-full pointer-events-none z-45"
+    />
+  );
+};
+
+/**
+ * CelestialJacquardRoller
+ * Sculptural 3D cylindrical scroll drum wrapped in dark woven silk, with
+ * perspective elliptical brushed-brass end-caps, spiral wrap layers,
+ * turned brass finials, and central Analytical Engine saddle coupling.
+ */
+const CelestialJacquardRoller: React.FC<{
+  rollerRef: React.RefObject<HTMLDivElement | null>;
+  position: "upper" | "lower";
+  silkPatternUrl: string;
+  accentColor: string;
+}> = ({ rollerRef, position, silkPatternUrl, accentColor }) => {
+  const isUpper = position === "upper";
+  const renderEndCap = (side: "left" | "right") => {
+    const isLeft = side === "left";
+    return (
+      <svg
+        viewBox="0 0 54 52"
+        className={`w-[54px] h-[52px] shrink-0 overflow-visible ${isLeft ? "-ml-2" : "-mr-2"}`}
+        aria-hidden="true"
+      >
+        <defs>
+          <linearGradient id={`cj-brass-cyl-${position}-${side}`} x1="0%" y1="0%" x2="0%" y2="100%">
+            <stop offset="0%" stopColor="#2B1A04" />
+            <stop offset="22%" stopColor="#9A6E24" />
+            <stop offset="44%" stopColor="#FEF08A" />
+            <stop offset="62%" stopColor="#C8933A" />
+            <stop offset="86%" stopColor="#4F320A" />
+            <stop offset="100%" stopColor="#170E02" />
+          </linearGradient>
+          <radialGradient id={`cj-brass-face-${position}-${side}`} cx="42%" cy="38%" r="65%">
+            <stop offset="0%" stopColor="#FEF08A" />
+            <stop offset="45%" stopColor="#B48332" />
+            <stop offset="85%" stopColor="#4A2F09" />
+            <stop offset="100%" stopColor="#1B1003" />
+          </radialGradient>
+        </defs>
+
+        {/* Turned Brass Finial Pin */}
+        <rect
+          x={isLeft ? 1 : 43}
+          y="21"
+          width="10"
+          height="10"
+          rx="3"
+          fill={`url(#cj-brass-cyl-${position}-${side})`}
+          stroke="#FDE68A"
+          strokeOpacity="0.65"
+          strokeWidth="0.8"
+        />
+        <circle cx={isLeft ? 3 : 51} cy="26" r="4" fill="#D4A35A" stroke="#FEF08A" strokeWidth="0.7" />
+
+        {/* Brushed Brass Sleeve Joining Barrel */}
+        <rect
+          x={isLeft ? 18 : 6}
+          y="6"
+          width="30"
+          height="40"
+          rx="3"
+          fill={`url(#cj-brass-cyl-${position}-${side})`}
+          stroke="#FDE68A"
+          strokeOpacity="0.55"
+          strokeWidth="0.9"
+        />
+        {/* Engraved Collar Gear Teeth */}
+        {[12, 19, 26, 33, 40].map((ty) => (
+          <line
+            key={ty}
+            x1={isLeft ? 40 : 8}
+            y1={ty}
+            x2={isLeft ? 46 : 14}
+            y2={ty}
+            stroke="#2B1A04"
+            strokeWidth="1.6"
+          />
+        ))}
+        {/* Inner Collar Ring */}
+        <line
+          x1={isLeft ? 38 : 16}
+          y1="6"
+          x2={isLeft ? 38 : 16}
+          y2="46"
+          stroke="#FEF08A"
+          strokeOpacity="0.75"
+          strokeWidth="1.4"
+        />
+
+        {/* Foreshortened Circular End-Face Showing Concentric Spiral Wrap */}
+        <ellipse
+          cx={isLeft ? 19 : 35}
+          cy="26"
+          rx="10.5"
+          ry="19.5"
+          fill={`url(#cj-brass-face-${position}-${side})`}
+          stroke="#FEF08A"
+          strokeOpacity="0.8"
+          strokeWidth="1.1"
+        />
+        <ellipse cx={isLeft ? 19 : 35} cy="26" rx="7.2" ry="14" fill="#060B14" stroke="#D4A35A" strokeWidth="0.9" />
+        <ellipse cx={isLeft ? 19 : 35} cy="26" rx="4.2" ry="8.5" fill="none" stroke="#9A6E24" strokeDasharray="3 1.5" strokeWidth="0.9" />
+        <circle cx={isLeft ? 19 : 35} cy="26" r="2.2" fill="#FDE68A" />
+      </svg>
+    );
+  };
+
+  return (
+    <div
+      ref={rollerRef}
+      aria-hidden="true"
+      className={`relative z-35 mx-0 ${isUpper ? "-mb-5" : "-mt-5"} h-[52px] flex items-center pointer-events-none`}
+      style={{
+        filter: `drop-shadow(0 ${isUpper ? "10px" : "-6px"} 18px rgba(0,0,0,0.92))`,
+      }}
+    >
+      {renderEndCap("left")}
+
+      {/* Silk-Wrapped 3D Cylindrical Drum Barrel */}
+      <div
+        className="relative flex-1 h-[42px] overflow-hidden flex items-center justify-between"
+        style={{
+          backgroundColor: "#050A14",
+          backgroundImage: [
+            isUpper
+              ? "linear-gradient(180deg, #020408 0%, #0D192B 18%, #223B5A 35%, #15273E 52%, #070E1A 78%, #010306 100%)"
+              : "linear-gradient(180deg, #010306 0%, #070E1A 22%, #15273E 48%, #223B5A 65%, #0D192B 82%, #020408 100%)",
+            silkPatternUrl ? `url("${silkPatternUrl}")` : "none",
+          ].join(", "),
+          backgroundRepeat: "no-repeat, repeat",
+          borderTop: `1.2px solid ${isUpper ? "rgba(253, 230, 138, 0.68)" : "rgba(212, 163, 90, 0.34)"}`,
+          borderBottom: `1.2px solid ${isUpper ? "rgba(212, 163, 90, 0.34)" : "rgba(253, 230, 138, 0.68)"}`,
+          boxShadow: `inset 0 3px 8px rgba(254,240,138,0.16), inset 0 -6px 12px rgba(0,0,0,0.9), 0 0 18px ${accentColor}1c`,
+        }}
+      >
+        {/* Diagonal Spiral Silk-Wrap Overlap Creases + Specular Gold Filament */}
+        <div
+          className="absolute inset-0 pointer-events-none opacity-55"
+          style={{
+            backgroundImage:
+              "linear-gradient(108deg, transparent 16%, rgba(254,240,138,0.14) 17.5%, rgba(0,0,0,0.68) 19%, transparent 21%, transparent 79%, rgba(0,0,0,0.68) 81%, rgba(254,240,138,0.14) 82.5%, transparent 84%)",
+          }}
+        />
+        {/* Brushed Gold Specular Sheen Track across Barrel Crown */}
+        <div
+          className="absolute inset-x-0 top-[30%] h-[3px] pointer-events-none opacity-45"
+          style={{
+            background: "linear-gradient(90deg, transparent 4%, rgba(254,240,138,0.45) 24%, rgba(253,230,138,0.8) 50%, rgba(254,240,138,0.45) 76%, transparent 96%)",
+          }}
+        />
+        {/* Left Brushed Champagne-Gold Banding Collar */}
+        <div
+          className="w-3 h-full ml-6 border-x border-amber-200/75"
+          style={{ background: "linear-gradient(180deg, #2B1A04 0%, #D4A35A 36%, #FEF08A 52%, #9A6E24 76%, #3A2306 100%)" }}
+        />
+        {/* Clean Sculptural Fluted Champagne-Gold Center Clasp (No text or LED badges) */}
+        <div
+          className="w-20 h-[42px] border-x border-amber-200/80 flex items-center justify-center relative"
+          style={{
+            background: "linear-gradient(180deg, #1E1304 0%, #8C621D 20%, #FDE68A 46%, #D4A35A 66%, #5C3B0E 86%, #1A1003 100%)",
+            boxShadow: "inset 0 1px 2px rgba(254,249,195,0.65), inset 0 -1px 3px rgba(0,0,0,0.78), 0 0 14px rgba(0,0,0,0.8)",
+          }}
+        >
+          <div className="w-12 h-[30px] border-x border-[#FEF08A]/55 flex items-center justify-between px-2">
+            <span className="w-[1.5px] h-5 bg-gradient-to-b from-amber-100/80 via-amber-300/60 to-amber-900/70" />
+            <span className="w-2.5 h-2.5 rotate-45 border border-amber-100/80 bg-gradient-to-br from-[#FEF08A] via-[#D4A35A] to-[#6E4812] shadow-sm" />
+            <span className="w-[1.5px] h-5 bg-gradient-to-b from-amber-100/80 via-amber-300/60 to-amber-900/70" />
+          </div>
+        </div>
+        {/* Right Brushed Champagne-Gold Banding Collar */}
+        <div
+          className="w-3 h-full mr-6 border-x border-amber-200/75"
+          style={{ background: "linear-gradient(180deg, #2B1A04 0%, #D4A35A 36%, #FEF08A 52%, #9A6E24 76%, #3A2306 100%)" }}
+        />
+      </div>
+
+      {renderEndCap("right")}
+    </div>
+  );
+};
+
+/**
+ * CelestialSilkClothCanvas
+ * Interactive 2.5D tensioned silk cloth simulation + triangulated Canvas 2D renderer
+ * for PION-01. Bakes silk & embroidery once per resize; runs rAF strictly while
+ * pointer interaction or elastic settling is active on the fully opened scroll.
+ */
+const CelestialSilkClothCanvas: React.FC<{
+  sheetRef: React.RefObject<HTMLDivElement | null>;
+  contentRef: React.RefObject<HTMLDivElement | null>;
+  upperRollerRef: React.RefObject<HTMLDivElement | null>;
+  lowerRollerRef: React.RefObject<HTMLDivElement | null>;
+  theme: PioneerTheme;
+  sheetWidth: number;
+  sheetHeight: number;
+  scrollGeo: ScrollGeometryResult;
+  liveProgressRef: React.MutableRefObject<number>;
+  wakeRef: React.MutableRefObject<(() => void) | null>;
+  prefersReducedMotion: boolean;
+}> = ({
+  sheetRef,
+  contentRef,
+  upperRollerRef,
+  lowerRollerRef,
+  theme,
+  sheetWidth,
+  sheetHeight,
+  scrollGeo,
+  liveProgressRef,
+  wakeRef,
+  prefersReducedMotion,
+}) => {
+  const canvasRef = useRef<HTMLCanvasElement>(null);
+
+  useEffect(() => {
+    const canvas = canvasRef.current;
+    const sheetEl = sheetRef.current;
+    const contentNode = contentRef.current;
+    if (!canvas || !sheetEl) return;
+    // Desktop cloth physics are unused inside the hidden lg:block tree on <1024px viewports
+    if (typeof window !== "undefined" && window.innerWidth < 1024) return;
+    const ctx = canvas.getContext("2d");
+    if (!ctx) return;
+
+    const PAD_X = 64;
+    const CLOTH_RENDER_SCALE = 0.5;
+    const isCoarse = typeof window !== "undefined" && window.matchMedia("(pointer: coarse)").matches;
+    const sim = new SilkClothSimulation(isCoarse ? 9 : 11, isCoarse ? 12 : 15);
+
+    const w = Math.max(240, Math.round(sheetWidth));
+    const h = Math.max(260, Math.round(sheetHeight));
+    sim.resize(w, h, scrollGeo);
+
+    canvas.width = Math.round((w + PAD_X * 2) * CLOTH_RENDER_SCALE);
+    canvas.height = Math.round(h * CLOTH_RENDER_SCALE);
+
+    let masterTex: HTMLCanvasElement | null = null;
+    let clothCache: ClothRenderCache | null = null;
+    const ensureMasterTex = () => {
+      if (!masterTex) {
+        masterTex = bakeJacquardMasterCanvas(w, h, theme.id, scrollGeo);
+        if (masterTex) {
+          clothCache = createClothRenderCache(masterTex, ctx, sim, PAD_X, CLOTH_RENDER_SCALE);
+        }
+      }
+      return masterTex;
+    };
+
+    const idleWin = window as Window & {
+      requestIdleCallback?: (cb: () => void, opts?: { timeout: number }) => number;
+      cancelIdleCallback?: (id: number) => void;
+    };
+    const idleBakeId = idleWin.requestIdleCallback
+      ? idleWin.requestIdleCallback(() => {
+          if (liveProgressRef.current >= 0.85 || isVisible) ensureMasterTex();
+        }, { timeout: 1400 })
+      : window.setTimeout(() => {
+          if (liveProgressRef.current >= 0.85 || isVisible) ensureMasterTex();
+        }, 650);
+
+    const pointer: ClothPointerInput = {
+      active: false,
+      pressing: false,
+      x: w / 2,
+      y: h / 2,
+      vx: 0,
+      vy: 0,
+      prevX: w / 2,
+      prevY: h / 2,
+      grabbed: false,
+      grabDx: 0,
+      grabDy: 0,
+      enterPulse: 0,
+    };
+
+    let animId = 0;
+    let lastTime = 0;
+    let isVisible = true;
+    let isTabVisible = !document.hidden;
+    let cachedRect: DOMRect | null = null;
+    let lastPointerTime = 0;
+    let lastRectTime = 0;
+    let grabAnchorX = 0;
+    let grabAnchorY = 0;
+
+    const updateRect = () => {
+      cachedRect = sheetEl.getBoundingClientRect();
+      lastRectTime = performance.now();
+    };
+
+    const syncClothAttrs = (state: "resting" | "active", energy = 0) => {
+      sheetEl.setAttribute("data-cloth-state", state);
+      sheetEl.setAttribute("data-cloth-energy", energy.toFixed(2));
+    };
+
+    const applyContentParallax = () => {
+      const contentEl = contentRef.current;
+      const upperEl = upperRollerRef.current;
+      const lowerEl = lowerRollerRef.current;
+      const isOpen = liveProgressRef.current >= 0.95;
+
+      if (sim.isSettled() || !isOpen) {
+        if (contentEl) contentEl.style.transform = "";
+        if (isOpen && upperEl) upperEl.style.transform = "translate3d(0, 0px, 0) scaleX(1)";
+        if (isOpen && lowerEl) lowerEl.style.transform = "translate3d(0, 0px, 0) scaleX(1)";
+        return;
+      }
+
+      if (contentEl) {
+        const midR = Math.floor(sim.rows / 2);
+        const midC = Math.floor(sim.cols / 2);
+        const cIdx = midR * sim.cols + midC;
+        const shiftX = Math.max(-5, Math.min(5, sim.dx[cIdx] * 0.28));
+        const shiftY = Math.max(-4, Math.min(4, (sim.dy[cIdx] + sim.dz[cIdx] * 0.1) * 0.28));
+        const tiltZ = Math.max(-0.75, Math.min(0.75, sim.lowerTiltDeg * 0.35));
+        // Pure 2D GPU-composited transform avoids re-flattening 3D perspective text inside <foreignObject>
+        contentEl.style.transform = `translate3d(${shiftX.toFixed(2)}px, ${shiftY.toFixed(2)}px, 0) rotate(${tiltZ.toFixed(2)}deg)`;
+      }
+      if (upperEl) {
+        const upperShift = Math.max(-3.5, Math.min(3.5, sim.lowerDx * 0.14));
+        upperEl.style.transform = `translate3d(${upperShift.toFixed(2)}px, 0px, 0) scaleX(1) rotate(${sim.upperTiltDeg.toFixed(2)}deg)`;
+      }
+      if (lowerEl) {
+        lowerEl.style.transform = `translate3d(${sim.lowerDx.toFixed(2)}px, ${sim.lowerDy.toFixed(2)}px, 0) scaleX(1) rotate(${sim.lowerTiltDeg.toFixed(2)}deg)`;
+      }
+    };
+
+    let staticSilkLayer: HTMLElement | null = null;
+    let staticEmbroiderySvg: SVGSVGElement | null = null;
+    let isInteractiveLayerActive = false;
+
+    const setInteractiveLayerState = (active: boolean) => {
+      if (isInteractiveLayerActive === active) return;
+      isInteractiveLayerActive = active;
+      canvas.style.opacity = active ? "1" : "0";
+      if (!staticSilkLayer) {
+        staticSilkLayer = sheetEl.querySelector(".cj-static-silk");
+      }
+      if (!staticEmbroiderySvg) {
+        staticEmbroiderySvg = sheetEl.querySelector(".cj-static-embroidery");
+      }
+      const op = active ? "0" : "1";
+      if (staticSilkLayer) staticSilkLayer.style.opacity = op;
+      if (staticEmbroiderySvg) staticEmbroiderySvg.style.opacity = op;
+    };
+
+    const drawStaticFrame = () => {
+      setInteractiveLayerState(false);
+      syncClothAttrs("resting", 0);
+      applyContentParallax();
+    };
+
+    const stopAndReset = () => {
+      if (animId) {
+        cancelAnimationFrame(animId);
+        animId = 0;
+      }
+      pointer.active = false;
+      pointer.pressing = false;
+      pointer.vx = 0;
+      pointer.vy = 0;
+      sim.reset();
+      drawStaticFrame();
+    };
+
+    const stepFrame = (now: number) => {
+      const isOpen = !prefersReducedMotion && liveProgressRef.current >= 0.95;
+      if (!isOpen || !isVisible || !isTabVisible) {
+        animId = 0;
+        if (!isOpen) stopAndReset();
+        return;
+      }
+
+      setInteractiveLayerState(true);
+      const dt = lastTime > 0 ? (now - lastTime) / 1000 : 0.016;
+      lastTime = now;
+
+      // Decay pointer velocity & entry breath smoothly when cursor stops moving
+      pointer.vx *= 0.82;
+      pointer.vy *= 0.82;
+      pointer.enterPulse = (pointer.enterPulse ?? 0) * 0.90;
+      if ((pointer.enterPulse ?? 0) < 0.01) pointer.enterPulse = 0;
+
+      const tex = ensureMasterTex();
+      if (!tex) {
+        animId = 0;
+        return;
+      }
+      const energy = sim.step(dt, pointer);
+      pointer.prevX = pointer.x;
+      pointer.prevY = pointer.y;
+      renderDeformedClothMesh(ctx, sim, tex, clothCache, PAD_X);
+      applyContentParallax();
+
+      const isQuietHover = !pointer.pressing && !pointer.grabbed && Math.hypot(pointer.vx, pointer.vy) < 1.8 && (pointer.enterPulse ?? 0) === 0;
+      if (sim.isSettled() && (!pointer.active || isQuietHover)) {
+        animId = 0;
+        lastTime = 0;
+        drawStaticFrame();
+        return;
+      }
+
+      syncClothAttrs("active", energy);
+      animId = requestAnimationFrame(stepFrame);
+    };
+
+    const ensureLoop = () => {
+      if (prefersReducedMotion || !isVisible || !isTabVisible || liveProgressRef.current < 0.95) return;
+      if (!animId) {
+        lastTime = performance.now();
+        sim.wake();
+        animId = requestAnimationFrame(stepFrame);
+      }
+    };
+
+    const hitHost = sheetEl.parentElement ?? sheetEl;
+
+    const toLocalCoords = (e: PointerEvent) => {
+      if (!cachedRect) updateRect();
+      const rect = cachedRect;
+      if (!rect || rect.width < 1 || rect.height < 1) return null;
+      return {
+        x: Math.max(-20, Math.min(w + 20, ((e.clientX - rect.left) / rect.width) * w)),
+        y: Math.max(0, Math.min(h, ((e.clientY - rect.top) / rect.height) * h)),
+      };
+    };
+
+    const onPointerEnter = (e: PointerEvent) => {
+      if (prefersReducedMotion || liveProgressRef.current < 0.95) return;
+      updateRect();
+      const pt = toLocalCoords(e);
+      if (!pt) return;
+      pointer.active = true;
+      pointer.pressing = false;
+      pointer.grabbed = false;
+      pointer.prevX = pt.x;
+      pointer.prevY = pt.y;
+      pointer.x = pt.x;
+      pointer.y = pt.y;
+      pointer.vx = 0;
+      pointer.vy = 0;
+      pointer.enterPulse = 1;
+      lastPointerTime = performance.now();
+      ensureLoop();
+    };
+
+    const onPointerDown = (e: PointerEvent) => {
+      if (prefersReducedMotion || liveProgressRef.current < 0.95) return;
+      // Right-click or secondary buttons must not trigger cloth grabbing
+      if (e.pointerType === "mouse" && e.button !== 0) return;
+      updateRect();
+      const pt = toLocalCoords(e);
+      if (!pt) return;
+      pointer.active = true;
+      pointer.pressing = true;
+      pointer.grabbed = false;
+      pointer.grabDx = 0;
+      pointer.grabDy = 0;
+      pointer.prevX = pt.x;
+      pointer.prevY = pt.y;
+      pointer.x = pt.x;
+      pointer.y = pt.y;
+      grabAnchorX = pt.x;
+      grabAnchorY = pt.y;
+      pointer.vx = 0;
+      pointer.vy = 0;
+      lastPointerTime = performance.now();
+      ensureLoop();
+    };
+
+    const onPointerMove = (e: PointerEvent) => {
+      if (prefersReducedMotion || liveProgressRef.current < 0.95) return;
+      const now = performance.now();
+      if (now - lastRectTime > 120) updateRect();
+      const pt = toLocalCoords(e);
+      if (!pt) return;
+      if (e.pointerType === "mouse" && pointer.pressing && (e.buttons & 1) === 0) {
+        pointer.pressing = false;
+        pointer.grabbed = false;
+        pointer.grabDx = 0;
+        pointer.grabDy = 0;
+      }
+      const dt = Math.max(8, now - lastPointerTime) / 1000;
+      lastPointerTime = now;
+      const rawVx = (pt.x - pointer.x) / dt;
+      const rawVy = (pt.y - pointer.y) / dt;
+      pointer.prevX = pointer.x;
+      pointer.prevY = pointer.y;
+      pointer.vx = Math.max(-680, Math.min(680, rawVx * 0.72));
+      pointer.vy = Math.max(-680, Math.min(680, rawVy * 0.72));
+      pointer.x = pt.x;
+      pointer.y = pt.y;
+      pointer.active = true;
+      if (pointer.pressing) {
+        const gdx = pt.x - grabAnchorX;
+        const gdy = pt.y - grabAnchorY;
+        if (Math.hypot(gdx, gdy) > 3) {
+          pointer.grabbed = true;
+          pointer.grabDx = gdx;
+          pointer.grabDy = gdy;
+        }
+      }
+      ensureLoop();
+    };
+
+    const onPointerUp = (e: PointerEvent) => {
+      pointer.pressing = false;
+      pointer.grabbed = false;
+      pointer.grabDx = 0;
+      pointer.grabDy = 0;
+      // On touch/pen, release triggers elastic recovery; on mouse hover stays light until leave
+      if (isCoarse || e.pointerType !== "mouse") pointer.active = false;
+      if (!sim.isSettled()) ensureLoop();
+    };
+
+    const onPointerLeave = () => {
+      pointer.active = false;
+      pointer.pressing = false;
+      pointer.grabbed = false;
+      pointer.grabDx = 0;
+      pointer.grabDy = 0;
+      pointer.enterPulse = 0;
+      pointer.vx = 0;
+      pointer.vy = 0;
+      if (!sim.isSettled()) ensureLoop();
+    };
+
+    const onWinPointerMove = (e: PointerEvent) => {
+      if (!pointer.active || pointer.pressing) return;
+      const rect = hitHost.getBoundingClientRect();
+      cachedRect = rect;
+      if (
+        e.clientX < rect.left - 8 ||
+        e.clientX > rect.right + 8 ||
+        e.clientY < rect.top - 8 ||
+        e.clientY > rect.bottom + 8
+      ) {
+        onPointerLeave();
+      }
+    };
+
+    const prevWake = wakeRef.current;
+    let lastWakeOpen = liveProgressRef.current >= 0.95;
+    sheetEl.style.clipPath = lastWakeOpen ? "none" : `url(#obsidian-scroll-clip-${theme.id})`;
+    sheetEl.style.overflow = lastWakeOpen ? "visible" : "hidden";
+    wakeRef.current = () => {
+      prevWake?.();
+      const nowOpen = liveProgressRef.current >= 0.95;
+      if (nowOpen !== lastWakeOpen) {
+        lastWakeOpen = nowOpen;
+        sheetEl.style.clipPath = nowOpen ? "none" : `url(#obsidian-scroll-clip-${theme.id})`;
+        sheetEl.style.overflow = nowOpen ? "visible" : "hidden";
+        if (!nowOpen) {
+          stopAndReset();
+        } else {
+          drawStaticFrame();
+        }
+      }
+    };
+
+    const obs =
+      typeof IntersectionObserver !== "undefined"
+        ? new IntersectionObserver(
+            (entries) => {
+              isVisible = entries.some((entry) => entry.isIntersecting);
+              if (!isVisible && animId) {
+                cancelAnimationFrame(animId);
+                animId = 0;
+              } else if (isVisible && !sim.isSettled()) {
+                ensureLoop();
+              }
+            },
+            { threshold: 0.05 }
+          )
+        : null;
+    obs?.observe(sheetEl);
+
+    const onVis = () => {
+      isTabVisible = !document.hidden;
+      if (!isTabVisible && animId) {
+        cancelAnimationFrame(animId);
+        animId = 0;
+      } else if (isTabVisible && !sim.isSettled()) {
+        ensureLoop();
+      }
+    };
+    document.addEventListener("visibilitychange", onVis);
+
+    hitHost.addEventListener("pointerenter", onPointerEnter);
+    hitHost.addEventListener("pointerdown", onPointerDown);
+    hitHost.addEventListener("pointermove", onPointerMove);
+    window.addEventListener("pointermove", onWinPointerMove, { passive: true });
+    window.addEventListener("pointerup", onPointerUp);
+    window.addEventListener("pointercancel", onPointerUp);
+    hitHost.addEventListener("pointerleave", onPointerLeave);
+
+    drawStaticFrame();
+
+    return () => {
+      if (idleWin.cancelIdleCallback) idleWin.cancelIdleCallback(idleBakeId);
+      else window.clearTimeout(idleBakeId);
+      if (animId) cancelAnimationFrame(animId);
+      obs?.disconnect();
+      document.removeEventListener("visibilitychange", onVis);
+      hitHost.removeEventListener("pointerenter", onPointerEnter);
+      hitHost.removeEventListener("pointerdown", onPointerDown);
+      hitHost.removeEventListener("pointermove", onPointerMove);
+      window.removeEventListener("pointermove", onWinPointerMove);
+      window.removeEventListener("pointerup", onPointerUp);
+      window.removeEventListener("pointercancel", onPointerUp);
+      hitHost.removeEventListener("pointerleave", onPointerLeave);
+      setInteractiveLayerState(false);
+      if (contentNode) contentNode.style.transform = "";
+    };
+  }, [sheetRef, contentRef, upperRollerRef, lowerRollerRef, theme, sheetWidth, sheetHeight, scrollGeo, liveProgressRef, wakeRef, prefersReducedMotion]);
+
+  return (
+    <canvas
+      ref={canvasRef}
+      aria-hidden="true"
+      className="absolute pointer-events-none z-4"
+      style={{
+        left: -64,
+        width: "calc(100% + 128px)",
+        top: 0,
+        height: "100%",
+        opacity: prefersReducedMotion ? 1 : 0,
+      }}
     />
   );
 };
@@ -1342,128 +2127,77 @@ export const SideGuideRails: React.FC<{ theme: PioneerTheme }> = ({ theme }) => 
 const AdaLovelaceArchivalArtifact: React.FC<{ theme: PioneerTheme }> = ({ theme }) => {
   return (
     <div
-      className="my-5 py-4 border-y select-none"
-      style={{ borderColor: `${theme.goldTrim}35` }}
+      className="my-5 py-4 border-y select-none flex flex-col sm:flex-row items-center gap-5"
+      style={{ borderColor: `${theme.goldTrim}38` }}
     >
-      <div
-        className="flex items-center justify-between border-b pb-2 mb-3"
-        style={{ borderColor: `${theme.goldTrim}25` }}
+      {/* Analytical Engine Store -> Mill Gear Train */}
+      <svg
+        viewBox="0 0 240 96"
+        fill="none"
+        className="w-44 h-auto shrink-0"
+        role="img"
+        aria-label="Analytical Engine Store and Mill mechanical schematic"
       >
-        <div className="flex items-center gap-2">
-          <span
-            className="text-xs font-mono tracking-widest uppercase font-semibold"
-            style={{ color: theme.goldTrim }}
-          >
-            ARCHIVAL SPECIFICATION · NOTE G (1843)
-          </span>
-        </div>
-        <span className="text-xs font-mono text-slate-300">
-          ANALYTICAL ENGINE MILL & STORE
-        </span>
-      </div>
+        <line x1="20" y1="48" x2="220" y2="48" stroke={theme.bronzeDeep} strokeWidth="2.5" />
+        <line x1="20" y1="47" x2="220" y2="47" stroke={theme.goldTrim} strokeWidth="0.9" />
 
-      <div className="grid grid-cols-1 md:grid-cols-2 gap-4 items-center">
-        {/* Left: Analytical Engine Gear Train Schematic */}
-        <div className="flex flex-col items-center">
-          <svg
-            viewBox="0 0 240 100"
-            fill="none"
-            className="w-full h-auto max-h-24"
-            role="img"
-            aria-label="Analytical Engine gear train memory store and mill mechanical schematic"
-          >
-            <line x1="20" y1="50" x2="220" y2="50" stroke={theme.bronzeDeep} strokeWidth="2.5" />
-            <line x1="20" y1="49" x2="220" y2="49" stroke={theme.goldTrim} strokeWidth="0.8" />
+        {/* Store */}
+        <g transform="translate(65, 48)">
+          <circle r="32" stroke={theme.goldTrim} strokeWidth="1.3" strokeDasharray="4 3" opacity="0.88" />
+          <circle r="20" stroke={theme.goldHighlight} strokeWidth="0.9" opacity="0.55" />
+          {[0, 45, 90, 135, 180, 225, 270, 315].map((deg) => (
+            <line
+              key={deg}
+              x1="0"
+              y1="-32"
+              x2="0"
+              y2="-36"
+              stroke={theme.goldTrim}
+              strokeWidth="2"
+              transform={`rotate(${deg})`}
+            />
+          ))}
+          <text x="0" y="3" fill="#F5DEB3" fontSize="7.5" fontFamily="monospace" textAnchor="middle">
+            STORE
+          </text>
+        </g>
 
-            {/* Cog Gear 1: Store (Memory) */}
-            <g transform="translate(65, 50)">
-              <circle r="34" stroke={theme.goldTrim} strokeWidth="1.2" strokeDasharray="4 3" opacity="0.8" />
-              <circle r="22" stroke="#CBD5E1" strokeWidth="1" opacity="0.6" />
-              <circle r="6" fill={theme.goldHighlight} />
-              {[0, 30, 60, 90, 120, 150, 180, 210, 240, 270, 300, 330].map((deg) => (
-                <line
-                  key={deg}
-                  x1="0"
-                  y1="-34"
-                  x2="0"
-                  y2="-38"
-                  stroke={theme.goldTrim}
-                  strokeWidth="2"
-                  transform={`rotate(${deg})`}
-                />
-              ))}
-              <text x="0" y="3" fill="#F5F8FA" fontSize="7" fontFamily="monospace" textAnchor="middle">
-                STORE
-              </text>
-            </g>
+        {/* Pinion */}
+        <g transform="translate(120, 48)">
+          <circle r="11" stroke={theme.bronzeDeep} strokeWidth="1.5" />
+          <circle r="3.5" fill={theme.goldHighlight} />
+        </g>
 
-            {/* Transfer Pinion Gear */}
-            <g transform="translate(120, 50)">
-              <circle r="14" stroke={theme.bronzeDeep} strokeWidth="1.5" />
-              <circle r="4" fill={theme.goldTrim} />
-              <text x="0" y="2" fill={theme.goldTrim} fontSize="6" fontFamily="monospace" textAnchor="middle">
-                VAR
-              </text>
-            </g>
+        {/* Mill */}
+        <g transform="translate(175, 48)">
+          <circle r="32" stroke={theme.goldTrim} strokeWidth="1.3" strokeDasharray="4 3" opacity="0.88" />
+          <circle r="20" stroke={theme.goldHighlight} strokeWidth="0.9" opacity="0.55" />
+          {[0, 45, 90, 135, 180, 225, 270, 315].map((deg) => (
+            <line
+              key={deg}
+              x1="0"
+              y1="-32"
+              x2="0"
+              y2="-36"
+              stroke={theme.goldTrim}
+              strokeWidth="2"
+              transform={`rotate(${deg})`}
+            />
+          ))}
+          <text x="0" y="3" fill="#F5DEB3" fontSize="7.5" fontFamily="monospace" textAnchor="middle">
+            MILL
+          </text>
+        </g>
+      </svg>
 
-            {/* Cog Gear 2: Mill (Processor) */}
-            <g transform="translate(175, 50)">
-              <circle r="34" stroke={theme.goldTrim} strokeWidth="1.2" strokeDasharray="4 3" opacity="0.8" />
-              <circle r="22" stroke="#CBD5E1" strokeWidth="1" opacity="0.6" />
-              <circle r="6" fill={theme.goldHighlight} />
-              {[0, 30, 60, 90, 120, 150, 180, 210, 240, 270, 300, 330].map((deg) => (
-                <line
-                  key={deg}
-                  x1="0"
-                  y1="-34"
-                  x2="0"
-                  y2="-38"
-                  stroke={theme.goldTrim}
-                  strokeWidth="2"
-                  transform={`rotate(${deg})`}
-                />
-              ))}
-              <text x="0" y="3" fill="#F5F8FA" fontSize="7" fontFamily="monospace" textAnchor="middle">
-                MILL
-              </text>
-            </g>
-          </svg>
-          <span className="text-xs font-mono text-slate-300 mt-1 text-center">
-            Mechanical Symbol Manipulation System
-          </span>
-        </div>
-
-        {/* Right: Note G Bernoulli Sequence Table Matrix */}
-        <div className="font-mono text-xs leading-snug">
-          <div
-            className="font-semibold border-b border-white/10 pb-1 mb-1.5 flex justify-between"
-            style={{ color: theme.goldTrim }}
-          >
-            <span>OPERATION CARDS</span>
-            <span className="text-slate-400">VARIABLE ROSTER</span>
-          </div>
-          <div className="space-y-1 text-slate-300">
-            <div className="flex justify-between">
-              <span style={{ color: theme.secondaryAccent }}>1: [×] V₂ × V₃ → V₄</span>
-              <span className="text-slate-400">1st Product</span>
-            </div>
-            <div className="flex justify-between">
-              <span style={{ color: theme.secondaryAccent }}>2: [÷] V₄ / V₁ → V₅</span>
-              <span className="text-slate-400">Bernoulli Term</span>
-            </div>
-            <div className="flex justify-between">
-              <span style={{ color: theme.secondaryAccent }}>3: [+] V₅ + V₇ → V₈</span>
-              <span className="text-slate-400">Cumulative Sum</span>
-            </div>
-            <div
-              className="pt-1 text-xs font-semibold border-t border-white/10 flex justify-between"
-              style={{ color: theme.goldTrim }}
-            >
-              <span>Result: B₁ = -1/2</span>
-              <span>Loop: Note G</span>
-            </div>
-          </div>
-        </div>
+      {/* Single Technical Highlight */}
+      <div className="min-w-0 text-center sm:text-left">
+        <p className="font-mono text-xs uppercase tracking-wider font-semibold" style={{ color: theme.goldHighlight }}>
+          Note G (1843) · B₁ = −½
+        </p>
+        <p className="text-sm leading-relaxed text-[#E8DEC8] mt-1">
+          Iterative Bernoulli loop separating memory (<span style={{ color: theme.goldHighlight }}>Store</span>) from symbolic processing (<span style={{ color: theme.goldHighlight }}>Mill</span>).
+        </p>
       </div>
     </div>
   );
@@ -1476,109 +2210,50 @@ const AdaLovelaceArchivalArtifact: React.FC<{ theme: PioneerTheme }> = ({ theme 
 export const MargaretHamiltonArchivalArtifact: React.FC<{ theme: PioneerTheme }> = ({ theme }) => {
   return (
     <div
-      className="my-5 py-4 border-y select-none"
-      style={{ borderColor: `${theme.goldTrim}35` }}
+      className="my-4 py-3 border-y select-none flex flex-col sm:flex-row items-center gap-4"
+      style={{ borderColor: `${theme.goldTrim}2a` }}
       role="img"
       aria-label="Apollo AGC core rope memory ferrite cores and asynchronous priority executive schematic"
     >
-      <div
-        className="flex items-center justify-between border-b pb-2 mb-3"
-        style={{ borderColor: `${theme.goldTrim}25` }}
+      <svg
+        viewBox="0 0 240 100"
+        fill="none"
+        className="w-40 h-auto shrink-0"
+        aria-hidden="true"
       >
-        <div className="flex items-center gap-2">
-          <span
-            className="text-xs font-mono tracking-widest uppercase font-semibold"
-            style={{ color: theme.goldTrim }}
-          >
-            ARCHIVAL SPECIFICATION · MIT-IL (1969)
-          </span>
-        </div>
-        <span className="text-xs font-mono text-slate-300">
-          ASYNC PRIORITY EXECUTIVE
-        </span>
-      </div>
+        <line x1="20" y1="50" x2="220" y2="50" stroke={theme.bronzeDeep} strokeWidth="2.5" />
+        <line x1="20" y1="49" x2="220" y2="49" stroke={theme.goldTrim} strokeWidth="0.8" />
+        <g transform="translate(65, 50)">
+          <circle r="32" stroke={theme.goldTrim} strokeWidth="1.2" strokeDasharray="4 3" opacity="0.85" />
+          <circle r="20" stroke="#CBD5E1" strokeWidth="1" opacity="0.55" />
+          <circle r="5" fill={theme.goldHighlight} />
+          <text x="0" y="3" fill="#F5F8FA" fontSize="6.5" fontFamily="monospace" textAnchor="middle">
+            SCHED
+          </text>
+        </g>
+        <g transform="translate(120, 50)">
+          <circle r="13" stroke={theme.bronzeDeep} strokeWidth="1.5" />
+          <text x="0" y="2" fill={theme.goldTrim} fontSize="6" fontFamily="monospace" textAnchor="middle">
+            AGC
+          </text>
+        </g>
+        <g transform="translate(175, 50)">
+          <circle r="32" stroke={theme.goldTrim} strokeWidth="1.2" strokeDasharray="4 3" opacity="0.85" />
+          <circle r="20" stroke="#CBD5E1" strokeWidth="1" opacity="0.55" />
+          <circle r="5" fill={theme.goldHighlight} />
+          <text x="0" y="3" fill="#F5F8FA" fontSize="6.5" fontFamily="monospace" textAnchor="middle">
+            EXEC
+          </text>
+        </g>
+      </svg>
 
-      <div className="grid grid-cols-1 md:grid-cols-2 gap-4 items-center">
-        {/* Left: Apollo AGC Core Rope Memory & Priority Bus Schematic */}
-        <div className="flex flex-col items-center">
-          <svg
-            viewBox="0 0 240 100"
-            fill="none"
-            className="w-full h-auto max-h-24"
-            role="img"
-            aria-label="Apollo AGC core rope memory ferrite rings and asynchronous executive priority bus schematic"
-          >
-            {/* Bus carrier rails in bronze and gold highlight */}
-            <line x1="20" y1="50" x2="220" y2="50" stroke={theme.bronzeDeep} strokeWidth="2.5" />
-            <line x1="20" y1="49" x2="220" y2="49" stroke={theme.goldTrim} strokeWidth="0.8" />
-
-            {/* Core Ring 1: Priority Scheduler Node */}
-            <g transform="translate(65, 50)">
-              <circle r="34" stroke={theme.goldTrim} strokeWidth="1.2" strokeDasharray="4 3" opacity="0.8" />
-              <circle r="22" stroke="#CBD5E1" strokeWidth="1" opacity="0.6" />
-              <circle r="6" fill={theme.goldHighlight} />
-              <line x1="-24" y1="-24" x2="24" y2="24" stroke={theme.goldTrim} strokeWidth="1.5" />
-              <text x="0" y="3" fill="#F5F8FA" fontSize="6.5" fontFamily="monospace" textAnchor="middle">
-                SCHED
-              </text>
-            </g>
-
-            {/* Coupling Pinion Node */}
-            <g transform="translate(120, 50)">
-              <circle r="14" stroke={theme.bronzeDeep} strokeWidth="1.5" />
-              <circle r="4" fill={theme.goldTrim} />
-              <text x="0" y="2" fill={theme.goldTrim} fontSize="6" fontFamily="monospace" textAnchor="middle">
-                AGC
-              </text>
-            </g>
-
-            {/* Core Ring 2: 1201/1202 Recovery Executive */}
-            <g transform="translate(175, 50)">
-              <circle r="34" stroke={theme.goldTrim} strokeWidth="1.2" strokeDasharray="4 3" opacity="0.8" />
-              <circle r="22" stroke="#CBD5E1" strokeWidth="1" opacity="0.6" />
-              <circle r="6" fill={theme.goldHighlight} />
-              <line x1="-24" y1="24" x2="24" y2="-24" stroke={theme.goldTrim} strokeWidth="1.5" />
-              <text x="0" y="3" fill="#F5F8FA" fontSize="6.5" fontFamily="monospace" textAnchor="middle">
-                EXEC
-              </text>
-            </g>
-          </svg>
-          <span className="text-xs font-mono text-slate-300 mt-1 text-center">
-            Asynchronous Task Overload Recovery System
-          </span>
-        </div>
-
-        {/* Right: Radar Overload & Priority Queue Table Matrix */}
-        <div className="font-mono text-xs leading-snug">
-          <div
-            className="font-semibold border-b border-white/10 pb-1 mb-1.5 flex justify-between"
-            style={{ color: theme.goldTrim }}
-          >
-            <span>OPERATION QUEUE</span>
-            <span className="text-slate-400">PRIORITY ROSTER</span>
-          </div>
-          <div className="space-y-1 text-slate-300">
-            <div className="flex justify-between">
-              <span style={{ color: theme.secondaryAccent }}>1: [P0] Descent Engine Throttling</span>
-              <span className="text-slate-400">Active · Nominal</span>
-            </div>
-            <div className="flex justify-between">
-              <span style={{ color: theme.secondaryAccent }}>2: [P1] Attitude Guidance Matrix</span>
-              <span className="text-slate-400">Active · Nominal</span>
-            </div>
-            <div className="flex justify-between">
-              <span style={{ color: theme.secondaryAccent }}>3: [P4] Radar Cycles (1202 Alarm)</span>
-              <span className="text-slate-400">Shed · Non-Critical</span>
-            </div>
-            <div
-              className="pt-1 text-xs font-semibold border-t border-white/10 flex justify-between"
-              style={{ color: theme.goldTrim }}
-            >
-              <span>Result: Landing Nominal</span>
-              <span>Loop: Priority Exec</span>
-            </div>
-          </div>
-        </div>
+      <div className="min-w-0 text-center sm:text-left">
+        <p className="font-mono text-xs uppercase tracking-wider font-semibold" style={{ color: theme.goldHighlight }}>
+          MIT-IL · Apollo AGC (1969)
+        </p>
+        <p className="text-sm leading-relaxed text-[#EDE8DF] mt-1">
+          Asynchronous priority executive shedding non-critical radar load during <span style={{ color: theme.secondaryAccent }}>1201/1202</span> lunar descent alarms.
+        </p>
       </div>
     </div>
   );
@@ -1586,114 +2261,52 @@ export const MargaretHamiltonArchivalArtifact: React.FC<{ theme: PioneerTheme }>
 
 /**
  * GraceHopperArchivalArtifact (PION-02)
- * A-0 Compiler Specification (1952) · Symbolic Subroutine Call Hierarchy & Machine Code Translation.
+ * A-0 Compiler Specification (1952) · Symbolic Subroutine Translation.
  */
 const GraceHopperArchivalArtifact: React.FC<{ theme: PioneerTheme }> = ({ theme }) => {
   return (
     <div
-      className="my-5 py-4 border-y select-none"
-      style={{ borderColor: `${theme.goldTrim}35` }}
+      className="my-4 py-3 border-y select-none flex flex-col sm:flex-row items-center gap-4"
+      style={{ borderColor: `${theme.goldTrim}2a` }}
+      role="img"
+      aria-label="A-0 compiler symbolic translation and subroutine architecture schematic"
     >
-      <div
-        className="flex items-center justify-between border-b pb-2 mb-3"
-        style={{ borderColor: `${theme.goldTrim}25` }}
+      <svg
+        viewBox="0 0 240 100"
+        fill="none"
+        className="w-40 h-auto shrink-0"
+        aria-hidden="true"
       >
-        <span
-          className="text-xs font-mono tracking-widest uppercase font-semibold"
-          style={{ color: theme.goldHighlight }}
-        >
-          A-0 COMPILER SPECIFICATION (1952)
-        </span>
-        <span className="text-xs font-mono text-slate-300">SYMBOLIC COMPILATION MATRIX</span>
-      </div>
+        <rect x="12" y="24" width="54" height="30" rx="4" fill={theme.obsidianStops[1]} stroke={theme.accentColor} strokeWidth="1.2" />
+        <text x="39" y="38" fill="#F5F8FA" fontSize="6.5" fontFamily="monospace" textAnchor="middle">
+          SYMBOL
+        </text>
+        <text x="39" y="47" fill={theme.secondaryAccent} fontSize="5.5" fontFamily="monospace" textAnchor="middle">
+          ROUTINE
+        </text>
+        <line x1="66" y1="39" x2="86" y2="39" stroke={theme.goldTrim} strokeWidth="1.4" />
+        <polygon points="116,18 146,39 116,60 86,39" fill={theme.obsidianStops[0]} stroke={theme.goldTrim} strokeWidth="1.3" />
+        <text x="116" y="41" fill={theme.goldHighlight} fontSize="7" fontFamily="monospace" textAnchor="middle" fontWeight="bold">
+          A-0
+        </text>
+        <line x1="146" y1="39" x2="166" y2="39" stroke={theme.goldTrim} strokeWidth="1.4" />
+        <rect x="166" y="24" width="62" height="30" rx="4" fill={theme.obsidianStops[1]} stroke={theme.secondaryAccent} strokeWidth="1.2" />
+        <text x="197" y="38" fill="#F5F8FA" fontSize="6.5" fontFamily="monospace" textAnchor="middle">
+          UNIVAC I
+        </text>
+        <text x="197" y="47" fill={theme.goldHighlight} fontSize="5.5" fontFamily="monospace" textAnchor="middle">
+          BINARY
+        </text>
+        <path d="M 39,54 L 39,78 L 197,78 L 197,54" stroke={theme.bronzeDeep} strokeWidth="1.2" strokeDasharray="3 2" fill="none" />
+      </svg>
 
-      <div className="grid grid-cols-1 md:grid-cols-2 gap-4 items-center">
-        {/* Left: Symbolic Translation Flowchart Vector Diagram */}
-        <div className="flex flex-col items-center">
-          <svg
-            viewBox="0 0 240 100"
-            fill="none"
-            className="w-full h-auto max-h-24"
-            role="img"
-            aria-label="A-0 compiler symbolic translation and subroutine architecture schematic"
-          >
-            {/* Step 1: Pseudo-Code Input */}
-            <rect x="10" y="15" width="55" height="28" rx="2" fill={theme.obsidianStops[1]} stroke={theme.accentColor} strokeWidth="1.2" />
-            <text x="37" y="28" fill="#F5F8FA" fontSize="6" fontFamily="monospace" textAnchor="middle">
-              PSEUDO
-            </text>
-            <text x="37" y="36" fill={theme.secondaryAccent} fontSize="5" fontFamily="monospace" textAnchor="middle">
-              ROUTINE
-            </text>
-
-            {/* Arrow 1 */}
-            <line x1="65" y1="29" x2="85" y2="29" stroke={theme.goldTrim} strokeWidth="1.5" />
-            <polygon points="85,29 80,26 80,32" fill={theme.goldTrim} />
-
-            {/* Step 2: A-0 Subroutine Library Search */}
-            <polygon points="115,10 145,29 115,48 85,29" fill={theme.obsidianStops[0]} stroke={theme.goldTrim} strokeWidth="1.4" />
-            <text x="115" y="28" fill={theme.goldHighlight} fontSize="6" fontFamily="monospace" textAnchor="middle" fontWeight="bold">
-              A-0
-            </text>
-            <text x="115" y="35" fill="#CBD5E1" fontSize="4.5" fontFamily="monospace" textAnchor="middle">
-              LOOKUP
-            </text>
-
-            {/* Arrow 2 */}
-            <line x1="145" y1="29" x2="165" y2="29" stroke={theme.goldTrim} strokeWidth="1.5" />
-            <polygon points="165,29 160,26 160,32" fill={theme.goldTrim} />
-
-            {/* Step 3: Absolute Machine Tape Output */}
-            <rect x="165" y="15" width="65" height="28" rx="2" fill={theme.obsidianStops[1]} stroke={theme.secondaryAccent} strokeWidth="1.2" />
-            <text x="197" y="28" fill="#F5F8FA" fontSize="6" fontFamily="monospace" textAnchor="middle">
-              UNIVAC I
-            </text>
-            <text x="197" y="36" fill={theme.goldHighlight} fontSize="5" fontFamily="monospace" textAnchor="middle">
-              BINARY TAPE
-            </text>
-
-            {/* Lower Inlining Bus */}
-            <path d="M 37,43 L 37,75 L 197,75 L 197,43" stroke={theme.bronzeDeep} strokeWidth="1.2" strokeDasharray="3 2" fill="none" />
-            <text x="117" y="84" fill={theme.goldTrim} fontSize="5.5" fontFamily="monospace" textAnchor="middle">
-              Subroutine Inlining & Memory Allocation
-            </text>
-          </svg>
-          <span className="text-xs font-mono text-slate-300 mt-1 text-center">
-            First High-Level Machine Independence System
-          </span>
-        </div>
-
-        {/* Right: Subroutine Registry Matrix */}
-        <div className="font-mono text-xs leading-snug">
-          <div
-            className="font-semibold border-b border-white/10 pb-1 mb-1.5 flex justify-between"
-            style={{ color: theme.goldTrim }}
-          >
-            <span>SUBROUTINE CALL</span>
-            <span className="text-slate-400">UNIVAC REGISTRY</span>
-          </div>
-          <div className="space-y-1 text-slate-300">
-            <div className="flex justify-between">
-              <span className="text-blue-300">1: [CALL] A-001 (Sine)</span>
-              <span className="text-slate-400">Addr: 0x0120</span>
-            </div>
-            <div className="flex justify-between">
-              <span className="text-blue-300">2: [CALL] A-004 (Float Add)</span>
-              <span className="text-slate-400">Addr: 0x0180</span>
-            </div>
-            <div className="flex justify-between">
-              <span className="text-blue-300">3: [RESOLVE] Relocations</span>
-              <span className="text-slate-400">Tape Pass #2</span>
-            </div>
-            <div
-              className="pt-1 text-xs font-semibold border-t border-white/10 flex justify-between"
-              style={{ color: theme.goldHighlight }}
-            >
-              <span>Status: Compiled Executable</span>
-              <span>Subroutines: 12</span>
-            </div>
-          </div>
-        </div>
+      <div className="min-w-0 text-center sm:text-left">
+        <p className="font-mono text-xs uppercase tracking-wider font-semibold" style={{ color: theme.goldHighlight }}>
+          A-0 Compiler · UNIVAC I (1952)
+        </p>
+        <p className="text-sm leading-relaxed text-[#EDE8DF] mt-1">
+          First machine-independent linker translating symbolic subroutines into <span style={{ color: theme.secondaryAccent }}>executable tape</span>.
+        </p>
       </div>
     </div>
   );
@@ -1701,111 +2314,53 @@ const GraceHopperArchivalArtifact: React.FC<{ theme: PioneerTheme }> = ({ theme 
 
 /**
  * KatherineJohnsonArchivalArtifact (PION-03)
- * NASA TM X-514 (1960/1962) Mercury-Atlas 6 Orbit & Apollo 11 Lunar Return Corridor.
+ * NASA TM X-514 (1962) · Mercury-Atlas 6 Orbital Trajectory.
  */
 export const KatherineJohnsonArchivalArtifact: React.FC<{ theme: PioneerTheme }> = ({ theme }) => {
   return (
     <div
-      className="my-5 py-4 border-y select-none"
-      style={{ borderColor: `${theme.goldTrim}35` }}
+      className="my-4 py-3 border-y select-none flex flex-col sm:flex-row items-center gap-4"
+      style={{ borderColor: `${theme.goldTrim}2a` }}
       role="img"
       aria-label="Katherine Johnson orbital trajectory mechanics and re-entry corridor schematic"
     >
-      <div
-        className="flex items-center justify-between border-b pb-2 mb-3"
-        style={{ borderColor: `${theme.goldTrim}25` }}
+      <svg
+        viewBox="0 0 240 100"
+        fill="none"
+        className="w-40 h-auto shrink-0"
+        aria-hidden="true"
       >
-        <div className="flex items-center gap-2">
-          <span
-            className="text-xs font-mono tracking-widest uppercase font-semibold"
-            style={{ color: theme.goldTrim }}
-          >
-            ARCHIVAL SPECIFICATION · NASA TM X-514 (1962)
-          </span>
-        </div>
-        <span className="text-xs font-mono text-slate-300">
-          ORBITAL TRAJECTORY & AZIMUTH
-        </span>
-      </div>
+        <line x1="20" y1="50" x2="220" y2="50" stroke={theme.bronzeDeep} strokeWidth="2.5" />
+        <line x1="20" y1="49" x2="220" y2="49" stroke={theme.goldTrim} strokeWidth="0.8" />
+        <g transform="translate(65, 50)">
+          <circle r="26" fill={theme.obsidianStops[0]} stroke={theme.goldTrim} strokeWidth="1.2" />
+          <circle r="16" stroke={theme.accentColor} strokeWidth="1" strokeDasharray="3 2" opacity="0.75" />
+          <text x="0" y="3" fill="#F5F8FA" fontSize="6" fontFamily="monospace" textAnchor="middle">
+            EARTH
+          </text>
+        </g>
+        <g transform="translate(120, 50)">
+          <circle r="13" stroke={theme.bronzeDeep} strokeWidth="1.5" />
+          <text x="0" y="2" fill={theme.goldTrim} fontSize="6" fontFamily="monospace" textAnchor="middle">
+            MA-6
+          </text>
+        </g>
+        <g transform="translate(175, 50)">
+          <circle r="32" stroke={theme.goldTrim} strokeWidth="1.2" strokeDasharray="4 3" opacity="0.8" />
+          <path d="M -22,-11 Q 0,0 22,11" stroke={theme.secondaryAccent} strokeWidth="1.5" fill="none" />
+          <text x="0" y="16" fill="#F5F8FA" fontSize="6" fontFamily="monospace" textAnchor="middle">
+            RET -6.5°
+          </text>
+        </g>
+      </svg>
 
-      <div className="grid grid-cols-1 md:grid-cols-2 gap-4 items-center">
-        {/* Left: Polar Trajectory Plane & Re-entry Corridor */}
-        <div className="flex flex-col items-center">
-          <svg
-            viewBox="0 0 240 100"
-            fill="none"
-            className="w-full h-auto max-h-24"
-            role="img"
-            aria-label="Mercury-Atlas orbital trajectory and re-entry angle flight path schematic"
-          >
-            <line x1="20" y1="50" x2="220" y2="50" stroke={theme.bronzeDeep} strokeWidth="2.5" />
-            <line x1="20" y1="49" x2="220" y2="49" stroke={theme.goldTrim} strokeWidth="0.8" />
-
-            {/* Earth Center Sphere */}
-            <g transform="translate(65, 50)">
-              <circle r="26" fill={theme.obsidianStops[0]} stroke={theme.goldTrim} strokeWidth="1.2" />
-              <circle r="16" stroke={theme.accentColor} strokeWidth="1" strokeDasharray="3 2" opacity="0.75" />
-              <circle r="4" fill={theme.goldHighlight} />
-              <text x="0" y="3" fill="#F5F8FA" fontSize="6" fontFamily="monospace" textAnchor="middle">
-                EARTH
-              </text>
-            </g>
-
-            {/* Elliptical Transfer Node */}
-            <g transform="translate(120, 50)">
-              <circle r="14" stroke={theme.bronzeDeep} strokeWidth="1.5" />
-              <circle r="4" fill={theme.goldTrim} />
-              <text x="0" y="2" fill={theme.goldTrim} fontSize="6" fontFamily="monospace" textAnchor="middle">
-                MA-6
-              </text>
-            </g>
-
-            {/* Re-entry Corridor Target Node */}
-            <g transform="translate(175, 50)">
-              <circle r="34" stroke={theme.goldTrim} strokeWidth="1.2" strokeDasharray="4 3" opacity="0.8" />
-              <path d="M -24,-12 Q 0,0 24,12" stroke={theme.secondaryAccent} strokeWidth="1.5" fill="none" />
-              <circle r="4" cx="0" cy="0" fill={theme.goldHighlight} />
-              <text x="0" y="16" fill="#F5F8FA" fontSize="6" fontFamily="monospace" textAnchor="middle">
-                RET -6.5°
-              </text>
-            </g>
-          </svg>
-          <span className="text-xs font-mono text-slate-300 mt-1 text-center">
-            Manual Verification Matches Digital Integration
-          </span>
-        </div>
-
-        {/* Right: Trajectory & Azimuth Parameters Table */}
-        <div className="font-mono text-xs leading-snug">
-          <div
-            className="font-semibold border-b border-white/10 pb-1 mb-1.5 flex justify-between"
-            style={{ color: theme.goldTrim }}
-          >
-            <span>TRAJECTORY ROSTER</span>
-            <span className="text-slate-400">FLIGHT VALUE</span>
-          </div>
-          <div className="space-y-1 text-slate-300">
-            <div className="flex justify-between">
-              <span style={{ color: theme.secondaryAccent }}>1: [INJ] V_0: 7.84 km/s</span>
-              <span className="text-slate-400">Orbit Insertion</span>
-            </div>
-            <div className="flex justify-between">
-              <span style={{ color: theme.secondaryAccent }}>2: [AZ] Azimuth: 72.05°</span>
-              <span className="text-slate-400">Inc: 32.5° Nom</span>
-            </div>
-            <div className="flex justify-between">
-              <span style={{ color: theme.secondaryAccent }}>3: [CORR] Corridor: -6.5°</span>
-              <span className="text-slate-400">Safe Re-entry</span>
-            </div>
-            <div
-              className="pt-1 text-xs font-semibold border-t border-white/10 flex justify-between"
-              style={{ color: theme.goldTrim }}
-            >
-              <span>Result: Splashdown Nominal</span>
-              <span>Loop: Friendship 7</span>
-            </div>
-          </div>
-        </div>
+      <div className="min-w-0 text-center sm:text-left">
+        <p className="font-mono text-xs uppercase tracking-wider font-semibold" style={{ color: theme.goldHighlight }}>
+          NASA TM X-514 · Friendship 7 (1962)
+        </p>
+        <p className="text-sm leading-relaxed text-[#EDE8DF] mt-1">
+          Analytical orbital azimuth and <span style={{ color: theme.secondaryAccent }}>re-entry corridor</span> equations verified by hand.
+        </p>
       </div>
     </div>
   );
@@ -1813,111 +2368,51 @@ export const KatherineJohnsonArchivalArtifact: React.FC<{ theme: PioneerTheme }>
 
 /**
  * RadiaPerlmanArchivalArtifact (PION-05)
- * IEEE 802.1D Spanning Tree Protocol (1985) · Acyclic Graph Consensus & Root Bridge Roster.
+ * IEEE 802.1D Spanning Tree Protocol (1985) · Loop-Free Bridge Consensus.
  */
 export const RadiaPerlmanArchivalArtifact: React.FC<{ theme: PioneerTheme }> = ({ theme }) => {
   return (
     <div
-      className="my-5 py-4 border-y select-none"
-      style={{ borderColor: `${theme.goldTrim}35` }}
+      className="my-4 py-3 border-y select-none flex flex-col sm:flex-row items-center gap-4"
+      style={{ borderColor: `${theme.goldTrim}2a` }}
       role="img"
       aria-label="IEEE 802.1D Spanning Tree Protocol root bridge and loop-free topology schematic"
     >
-      <div
-        className="flex items-center justify-between border-b pb-2 mb-3"
-        style={{ borderColor: `${theme.goldTrim}25` }}
+      <svg
+        viewBox="0 0 240 100"
+        fill="none"
+        className="w-40 h-auto shrink-0"
+        aria-hidden="true"
       >
-        <div className="flex items-center gap-2">
-          <span
-            className="text-xs font-mono tracking-widest uppercase font-semibold"
-            style={{ color: theme.goldTrim }}
-          >
-            ARCHIVAL SPECIFICATION · IEEE 802.1D (1985)
-          </span>
-        </div>
-        <span className="text-xs font-mono text-slate-300">
-          SPANNING TREE PROTOCOL (STP)
-        </span>
-      </div>
+        <line x1="20" y1="50" x2="220" y2="50" stroke={theme.bronzeDeep} strokeWidth="2.5" />
+        <line x1="20" y1="49" x2="220" y2="49" stroke={theme.goldTrim} strokeWidth="0.8" />
+        <g transform="translate(65, 50)">
+          <circle r="30" stroke={theme.goldTrim} strokeWidth="1.2" strokeDasharray="4 3" opacity="0.8" />
+          <circle r="20" stroke="#CBD5E1" strokeWidth="1" opacity="0.55" />
+          <text x="0" y="3" fill="#F5F8FA" fontSize="6.5" fontFamily="monospace" textAnchor="middle">
+            ROOT B1
+          </text>
+        </g>
+        <g transform="translate(120, 50)">
+          <circle r="13" stroke={theme.bronzeDeep} strokeWidth="1.5" />
+          <text x="0" y="2" fill={theme.goldTrim} fontSize="6" fontFamily="monospace" textAnchor="middle">
+            BPDU
+          </text>
+        </g>
+        <g transform="translate(175, 50)">
+          <circle r="30" stroke={theme.goldTrim} strokeWidth="1.2" strokeDasharray="4 3" opacity="0.8" />
+          <line x1="-12" y1="-12" x2="12" y2="12" stroke="#F59E0B" strokeWidth="1.8" />
+          <line x1="-12" y1="12" x2="12" y2="-12" stroke="#F59E0B" strokeWidth="1.8" />
+        </g>
+      </svg>
 
-      <div className="grid grid-cols-1 md:grid-cols-2 gap-4 items-center">
-        {/* Left: Bridge Mesh & Acyclic Tree Vector Diagram */}
-        <div className="flex flex-col items-center">
-          <svg
-            viewBox="0 0 240 100"
-            fill="none"
-            className="w-full h-auto max-h-24"
-            role="img"
-            aria-label="Root bridge election and port state forwarding blocking topology"
-          >
-            <line x1="20" y1="50" x2="220" y2="50" stroke={theme.bronzeDeep} strokeWidth="2.5" />
-            <line x1="20" y1="49" x2="220" y2="49" stroke={theme.goldTrim} strokeWidth="0.8" />
-
-            {/* Root Bridge Node B1 */}
-            <g transform="translate(65, 50)">
-              <circle r="30" stroke={theme.goldTrim} strokeWidth="1.2" strokeDasharray="4 3" opacity="0.8" />
-              <circle r="20" stroke="#CBD5E1" strokeWidth="1" opacity="0.6" />
-              <circle r="6" fill={theme.goldHighlight} />
-              <text x="0" y="3" fill="#F5F8FA" fontSize="6.5" fontFamily="monospace" textAnchor="middle">
-                ROOT B1
-              </text>
-            </g>
-
-            {/* Designated Link Pinion */}
-            <g transform="translate(120, 50)">
-              <circle r="14" stroke={theme.bronzeDeep} strokeWidth="1.5" />
-              <circle r="4" fill={theme.goldTrim} />
-              <text x="0" y="2" fill={theme.goldTrim} fontSize="6" fontFamily="monospace" textAnchor="middle">
-                BPDU
-              </text>
-            </g>
-
-            {/* Blocked Alternate Node (Loop Elimination) */}
-            <g transform="translate(175, 50)">
-              <circle r="30" stroke={theme.goldTrim} strokeWidth="1.2" strokeDasharray="4 3" opacity="0.8" />
-              <line x1="-15" y1="-15" x2="15" y2="15" stroke="#F59E0B" strokeWidth="1.8" />
-              <line x1="-15" y1="15" x2="15" y2="-15" stroke="#F59E0B" strokeWidth="1.8" />
-              <text x="0" y="24" fill="#F5F8FA" fontSize="6" fontFamily="monospace" textAnchor="middle">
-                BLOCK LOOP
-              </text>
-            </g>
-          </svg>
-          <span className="text-xs font-mono text-slate-300 mt-1 text-center">
-            Deterministic Loop-Free Distributed Consensus
-          </span>
-        </div>
-
-        {/* Right: Port State & BPDU Cost Table */}
-        <div className="font-mono text-xs leading-snug">
-          <div
-            className="font-semibold border-b border-white/10 pb-1 mb-1.5 flex justify-between"
-            style={{ color: theme.goldTrim }}
-          >
-            <span>PORT IDENTIFIER</span>
-            <span className="text-slate-400">STATE / COST</span>
-          </div>
-          <div className="space-y-1 text-slate-300">
-            <div className="flex justify-between">
-              <span style={{ color: theme.secondaryAccent }}>1: [B1] Root Bridge Priority</span>
-              <span className="text-slate-400">0x8000.00 Nom</span>
-            </div>
-            <div className="flex justify-between">
-              <span style={{ color: theme.secondaryAccent }}>2: [P1] Forwarding Root Port</span>
-              <span className="text-slate-400">Cost: 4 (1Gb)</span>
-            </div>
-            <div className="flex justify-between">
-              <span style={{ color: theme.secondaryAccent }}>3: [P3] Redundant Loop Shed</span>
-              <span className="text-slate-400">Blocked · Safe</span>
-            </div>
-            <div
-              className="pt-1 text-xs font-semibold border-t border-white/10 flex justify-between"
-              style={{ color: theme.goldTrim }}
-            >
-              <span>Result: Broadcast Storm 0</span>
-              <span>Loop: Algorithmic STP</span>
-            </div>
-          </div>
-        </div>
+      <div className="min-w-0 text-center sm:text-left">
+        <p className="font-mono text-xs uppercase tracking-wider font-semibold" style={{ color: theme.goldHighlight }}>
+          IEEE 802.1D · Spanning Tree (1985)
+        </p>
+        <p className="text-sm leading-relaxed text-[#EDE8DF] mt-1">
+          Self-healing <span style={{ color: theme.secondaryAccent }}>acyclic mesh consensus</span> eliminating Ethernet broadcast storms.
+        </p>
       </div>
     </div>
   );
@@ -1925,110 +2420,53 @@ export const RadiaPerlmanArchivalArtifact: React.FC<{ theme: PioneerTheme }> = (
 
 /**
  * FeiFeiLiArchivalArtifact (PION-06)
- * ImageNet CVPR (2009) · WordNet Ontological Synset Tree & Visual Representation Matrix.
+ * ImageNet CVPR (2009) · WordNet Ontological Visual Taxonomy.
  */
 export const FeiFeiLiArchivalArtifact: React.FC<{ theme: PioneerTheme }> = ({ theme }) => {
   return (
     <div
-      className="my-5 py-4 border-y select-none"
-      style={{ borderColor: `${theme.goldTrim}35` }}
+      className="my-4 py-3 border-y select-none flex flex-col sm:flex-row items-center gap-4"
+      style={{ borderColor: `${theme.goldTrim}2a` }}
       role="img"
-      aria-label="ImageNet 14 million image ontological taxonomy and feature extraction matrix"
+      aria-label="ImageNet 14 million image ontological taxonomy and feature extraction schematic"
     >
-      <div
-        className="flex items-center justify-between border-b pb-2 mb-3"
-        style={{ borderColor: `${theme.goldTrim}25` }}
+      <svg
+        viewBox="0 0 240 100"
+        fill="none"
+        className="w-40 h-auto shrink-0"
+        aria-hidden="true"
       >
-        <div className="flex items-center gap-2">
-          <span
-            className="text-xs font-mono tracking-widest uppercase font-semibold"
-            style={{ color: theme.goldTrim }}
-          >
-            ARCHIVAL SPECIFICATION · CVPR (2009)
-          </span>
-        </div>
-        <span className="text-xs font-mono text-slate-300">
-          IMAGENET SYNSET TAXONOMY
-        </span>
-      </div>
+        <line x1="20" y1="50" x2="220" y2="50" stroke={theme.bronzeDeep} strokeWidth="2.5" />
+        <line x1="20" y1="49" x2="220" y2="49" stroke={theme.goldTrim} strokeWidth="0.8" />
+        <g transform="translate(65, 50)">
+          <circle r="30" stroke={theme.goldTrim} strokeWidth="1.2" strokeDasharray="4 3" opacity="0.8" />
+          <circle r="18" stroke="#CBD5E1" strokeWidth="1" opacity="0.55" />
+          <text x="0" y="3" fill="#F5F8FA" fontSize="6.5" fontFamily="monospace" textAnchor="middle">
+            ENTITY
+          </text>
+        </g>
+        <g transform="translate(120, 50)">
+          <circle r="13" stroke={theme.bronzeDeep} strokeWidth="1.5" />
+          <text x="0" y="2" fill={theme.goldTrim} fontSize="6" fontFamily="monospace" textAnchor="middle">
+            TREE
+          </text>
+        </g>
+        <g transform="translate(175, 50)">
+          <circle r="30" stroke={theme.goldTrim} strokeWidth="1.2" strokeDasharray="4 3" opacity="0.8" />
+          <polygon points="0,-14 10,6 -10,6" fill={theme.accentColor} opacity="0.8" />
+          <text x="0" y="18" fill="#F5F8FA" fontSize="6" fontFamily="monospace" textAnchor="middle">
+            21.8K SYN
+          </text>
+        </g>
+      </svg>
 
-      <div className="grid grid-cols-1 md:grid-cols-2 gap-4 items-center">
-        {/* Left: WordNet Tree & Feature Pyramid Schematic */}
-        <div className="flex flex-col items-center">
-          <svg
-            viewBox="0 0 240 100"
-            fill="none"
-            className="w-full h-auto max-h-24"
-            role="img"
-            aria-label="Ontological WordNet tree and convolutional feature pyramid schematic"
-          >
-            <line x1="20" y1="50" x2="220" y2="50" stroke={theme.bronzeDeep} strokeWidth="2.5" />
-            <line x1="20" y1="49" x2="220" y2="49" stroke={theme.goldTrim} strokeWidth="0.8" />
-
-            {/* Root Synset: Entity Node */}
-            <g transform="translate(65, 50)">
-              <circle r="30" stroke={theme.goldTrim} strokeWidth="1.2" strokeDasharray="4 3" opacity="0.8" />
-              <circle r="18" stroke="#CBD5E1" strokeWidth="1" opacity="0.6" />
-              <circle r="6" fill={theme.goldHighlight} />
-              <text x="0" y="3" fill="#F5F8FA" fontSize="6.5" fontFamily="monospace" textAnchor="middle">
-                ENTITY
-              </text>
-            </g>
-
-            {/* Hierarchical Bifurcation Pinion */}
-            <g transform="translate(120, 50)">
-              <circle r="14" stroke={theme.bronzeDeep} strokeWidth="1.5" />
-              <circle r="4" fill={theme.goldTrim} />
-              <text x="0" y="2" fill={theme.goldTrim} fontSize="6" fontFamily="monospace" textAnchor="middle">
-                TREE
-              </text>
-            </g>
-
-            {/* Fine-Grained Categorical Leaf Node */}
-            <g transform="translate(175, 50)">
-              <circle r="30" stroke={theme.goldTrim} strokeWidth="1.2" strokeDasharray="4 3" opacity="0.8" />
-              <polygon points="175,35 185,55 165,55" fill={theme.accentColor} opacity="0.8" transform="translate(-175,-50)" />
-              <text x="0" y="16" fill="#F5F8FA" fontSize="6" fontFamily="monospace" textAnchor="middle">
-                21.8K SYN
-              </text>
-            </g>
-          </svg>
-          <span className="text-xs font-mono text-slate-300 mt-1 text-center">
-            Foundational Scale for Deep Visual Intelligence
-          </span>
-        </div>
-
-        {/* Right: Synset Scale & Classification Matrix Table */}
-        <div className="font-mono text-xs leading-snug">
-          <div
-            className="font-semibold border-b border-white/10 pb-1 mb-1.5 flex justify-between"
-            style={{ color: theme.goldTrim }}
-          >
-            <span>DATASET ATTRIBUTE</span>
-            <span className="text-slate-400">BENCHMARK</span>
-          </div>
-          <div className="space-y-1 text-slate-300">
-            <div className="flex justify-between">
-              <span style={{ color: theme.secondaryAccent }}>1: [CORPUS] 14,197,122 Images</span>
-              <span className="text-slate-400">Hand-Annotated</span>
-            </div>
-            <div className="flex justify-between">
-              <span style={{ color: theme.secondaryAccent }}>2: [SYNSET] 21,841 Categories</span>
-              <span className="text-slate-400">WordNet Roster</span>
-            </div>
-            <div className="flex justify-between">
-              <span style={{ color: theme.secondaryAccent }}>3: [CHALLENGE] ILSVRC 2012</span>
-              <span className="text-slate-400">Top-5 AlexNet</span>
-            </div>
-            <div
-              className="pt-1 text-xs font-semibold border-t border-white/10 flex justify-between"
-              style={{ color: theme.goldTrim }}
-            >
-              <span>Result: Deep Learning Era</span>
-              <span>Loop: ImageNet</span>
-            </div>
-          </div>
-        </div>
+      <div className="min-w-0 text-center sm:text-left">
+        <p className="font-mono text-xs uppercase tracking-wider font-semibold" style={{ color: theme.goldHighlight }}>
+          ImageNet · CVPR (2009)
+        </p>
+        <p className="text-sm leading-relaxed text-[#EDE8DF] mt-1">
+          Large-scale <span style={{ color: theme.secondaryAccent }}>14M+ image taxonomy</span> across 21,841 synsets powering modern vision.
+        </p>
       </div>
     </div>
   );
@@ -2362,11 +2800,38 @@ export const ObsidianExhibit = forwardRef<ObsidianExhibitHandle, ObsidianExhibit
 
     const animTimeline = useRef<gsap.core.Timeline | null>(null);
     const entranceDelayRef = useRef<gsap.core.Tween | null>(null);
+    const interruptedPlaybackRef = useRef<{
+      active: boolean;
+      reversed: boolean;
+      timeScale: number;
+      pendingEntrance: boolean;
+    } | null>(null);
     const liveProgressRef = useRef<number>(prefersReducedMotion ? 1 : (controlledProgress ?? 0));
     const wakeFlameRef = useRef<(() => void) | null>(null);
     const lastMetricsTimeRef = useRef<number>(0);
+    const prevMetricsFrameRef = useRef<number>(0);
     const onMetricsChangeRef = useRef(onMetricsChange);
     const onProgressChangeRef = useRef(onProgressChange);
+    const isObsidianScrollPoc = true;
+    const [sheetBox, setSheetBox] = useState<{ w: number; h: number }>({ w: 556, h: 520 });
+    const [silkPatternUrl, setSilkPatternUrl] = useState<string>("");
+    const [silkSurfaceUrl, setSilkSurfaceUrl] = useState<string>("");
+    const scrollClipPathRef = useRef<SVGPathElement>(null);
+    const leftRimPathRef = useRef<SVGPathElement>(null);
+    const rightRimPathRef = useRef<SVGPathElement>(null);
+    const leftVinePathRef = useRef<SVGPathElement>(null);
+    const rightVinePathRef = useRef<SVGPathElement>(null);
+    const leftVineShadowRef = useRef<SVGPathElement>(null);
+    const rightVineShadowRef = useRef<SVGPathElement>(null);
+    const leftTendrilPathRef = useRef<SVGPathElement>(null);
+    const rightTendrilPathRef = useRef<SVGPathElement>(null);
+    const leftLatticePathRef = useRef<SVGPathElement>(null);
+    const rightLatticePathRef = useRef<SVGPathElement>(null);
+    const embroideryLayerRef = useRef<SVGGElement>(null);
+    const upperRollerRef = useRef<HTMLDivElement>(null);
+    const lowerRollerRef = useRef<HTMLDivElement>(null);
+    const sheetBoxRef = useRef(sheetBox);
+    sheetBoxRef.current = sheetBox;
 
     useEffect(() => {
       onMetricsChangeRef.current = onMetricsChange;
@@ -2377,6 +2842,30 @@ export const ObsidianExhibit = forwardRef<ObsidianExhibitHandle, ObsidianExhibit
     }, [onProgressChange]);
 
     const theme = getPioneerTheme(milestone.id, milestone.accentColor);
+    const scrollGeo = React.useMemo(
+      () => (isObsidianScrollPoc ? buildObsidianScrollPaths(sheetBox.w, sheetBox.h, 1) : null),
+      [isObsidianScrollPoc, sheetBox.w, sheetBox.h]
+    );
+
+    useEffect(() => {
+      if (!isObsidianScrollPoc) return;
+      setSilkPatternUrl(getSilkWeaveDataUrl(theme.id, theme.accentColor));
+      setSilkSurfaceUrl(getJacquardSilkSurfaceDataUrl(sheetBox.w, sheetBox.h, theme.id));
+    }, [isObsidianScrollPoc, theme.id, theme.accentColor, sheetBox.w, sheetBox.h]);
+
+    useEffect(() => {
+      if (!isObsidianScrollPoc || !scrollSheetRef.current || typeof ResizeObserver === "undefined") return;
+      const el = scrollSheetRef.current;
+      const ro = new ResizeObserver((entries) => {
+        for (const entry of entries) {
+          const w = Math.max(240, Math.round(entry.contentRect.width));
+          const h = Math.max(260, Math.round(entry.contentRect.height));
+          setSheetBox((prev) => (Math.abs(prev.w - w) > 12 || Math.abs(prev.h - h) > 12 ? { w, h } : prev));
+        }
+      });
+      ro.observe(el);
+      return () => ro.disconnect();
+    }, [isObsidianScrollPoc]);
 
     // Setup Master Bilateral Center-Outward Unfolding GSAP Timeline
     useIsomorphicLayoutEffect(() => {
@@ -2473,24 +2962,77 @@ export const ObsidianExhibit = forwardRef<ObsidianExhibitHandle, ObsidianExhibit
       const maxDelta = Math.round(78 - 64 * clampedCompact);
       const deltaY = Math.max(minDelta, Math.min(maxDelta, Math.round(halfHeight - 188)));
 
+      let lastMorphT = -1;
+      let lastEmbAlpha = -1;
+      let lastRollerAlpha = -1;
+      const syncScrollClipForProgress = (prog: number) => {
+        if (!isObsidianScrollPoc) return;
+        const embAlpha = prefersReducedMotion ? 1 : Math.min(1, Math.max(0, (prog - 0.25) / 0.55));
+        if (embroideryLayerRef.current && Math.abs(embAlpha - lastEmbAlpha) > 0.005) {
+          lastEmbAlpha = embAlpha;
+          embroideryLayerRef.current.style.opacity = embAlpha.toFixed(3);
+        }
+
+        const morphT = prefersReducedMotion ? 1 : Math.min(1, Math.max(0, (prog - 0.1) / 0.68));
+        const rollerAlpha = prefersReducedMotion ? 1 : Math.min(1, Math.max(0, (prog - 0.08) / 0.25));
+        const morphChanged = lastMorphT < 0 || (morphT !== lastMorphT && (morphT === 0 || morphT === 1 || Math.abs(morphT - lastMorphT) >= 0.004));
+        const rollerAlphaChanged = Math.abs(rollerAlpha - lastRollerAlpha) > 0.005;
+        if (!morphChanged && !rollerAlphaChanged) return;
+
+        lastMorphT = morphT;
+        lastRollerAlpha = rollerAlpha;
+        const { w, h } = sheetBoxRef.current;
+        const geo = buildObsidianScrollPaths(w, h, morphT);
+        if (morphChanged) {
+          scrollClipPathRef.current?.setAttribute("d", geo.sheetPath);
+          leftRimPathRef.current?.setAttribute("d", geo.leftRimPath);
+          rightRimPathRef.current?.setAttribute("d", geo.rightRimPath);
+          leftVinePathRef.current?.setAttribute("d", geo.leftVinePath);
+          rightVinePathRef.current?.setAttribute("d", geo.rightVinePath);
+          leftVineShadowRef.current?.setAttribute("d", geo.leftVinePath);
+          rightVineShadowRef.current?.setAttribute("d", geo.rightVinePath);
+          leftTendrilPathRef.current?.setAttribute("d", geo.leftTendrilPath);
+          rightTendrilPathRef.current?.setAttribute("d", geo.rightTendrilPath);
+          leftLatticePathRef.current?.setAttribute("d", geo.leftLatticePath);
+          rightLatticePathRef.current?.setAttribute("d", geo.rightLatticePath);
+        }
+
+        // Keep upper & lower cylindrical rollers locked flush to the evolving sheet ends
+        const rollerScaleX = Math.max(0.32, Math.min(1, geo.spanWidth / Math.max(1, w)));
+        const rollerOffsetY = Math.max(0, (h - geo.spanHeight) / 2);
+        if (upperRollerRef.current) {
+          upperRollerRef.current.style.transform = `translate3d(0, ${rollerOffsetY.toFixed(1)}px, 0) scaleX(${rollerScaleX.toFixed(3)})`;
+          upperRollerRef.current.style.opacity = rollerAlpha.toFixed(3);
+        }
+        if (lowerRollerRef.current) {
+          lowerRollerRef.current.style.transform = `translate3d(0, ${(-rollerOffsetY).toFixed(1)}px, 0) scaleX(${rollerScaleX.toFixed(3)})`;
+          lowerRollerRef.current.style.opacity = rollerAlpha.toFixed(3);
+        }
+      };
+
       const tl = gsap.timeline({
         paused: true,
         onUpdate: () => {
           const prog = tl.progress();
-          const wasOpen = liveProgressRef.current > 0.05;
+          const prevProg = liveProgressRef.current;
           liveProgressRef.current = prog;
           syncMonumentStateAttributes(monument, prog);
-          if (!wasOpen && prog > 0.05) {
+          syncScrollClipForProgress(prog);
+          if ((prevProg <= 0.05 && prog > 0.05) || (prevProg < 0.95 && prog >= 0.95) || (prevProg >= 0.95 && prog < 0.95)) {
             wakeFlameRef.current?.();
           }
           onProgressChangeRef.current?.(prog);
 
           const now = performance.now();
+          const dt = prevMetricsFrameRef.current > 0 ? now - prevMetricsFrameRef.current : 0;
+          prevMetricsFrameRef.current = now;
           if (now - lastMetricsTimeRef.current > 80 && onMetricsChangeRef.current) {
             lastMetricsTimeRef.current = now;
+            const frameTimeMs = dt > 0 ? parseFloat(dt.toFixed(1)) : 0;
+            const fps = dt > 0 ? Math.round(1000 / dt) : 0;
             onMetricsChangeRef.current({
-              fps: 60,
-              frameTimeMs: 16.6,
+              fps,
+              frameTimeMs,
               stageSeparationPx: Math.round(prog * deltaY * 2),
               finRotationDeg: Math.round(prog * 90),
               railScaleY: parseFloat(Math.min(Math.max((prog - 0.18) / 0.42, 0), 1).toFixed(2)),
@@ -2521,7 +3063,71 @@ export const ObsidianExhibit = forwardRef<ObsidianExhibitHandle, ObsidianExhibit
         rightShell
       );
 
-      if (hasArtifact) {
+      if (hasArtifact && isObsidianScrollPoc) {
+        // =====================================================================
+        // PION-01 CONTINUOUS ARTIFACT-TO-OBSIDIAN-SCROLL TRANSFORMATION
+        // Ada's 5 assemblies physically morph into the scroll rollers & rails:
+        // upperAssembly & lowerAssembly seat onto the top/bottom roller crowns
+        // clear of reading typography; Store & Mill fold edge-on into the
+        // bowed lateral scroll borders while silk unfurls between them.
+        // =====================================================================
+        const sheetW = sheet.offsetWidth || 556;
+        // Seat upperAssembly bevel gears & lowerAssembly plinth directly onto the roller saddles
+        const assemblyShiftY = Math.max(76, Math.round(halfHeight - 166));
+        const hubToUpperY = -Math.max(198, Math.round(halfHeight - 58));
+        const railShiftX = Math.max(122, Math.round(sheetW / 2 - 70));
+
+        gsap.set(rocketRoot, { opacity: 1, pointerEvents: "none" });
+        gsap.set(upperAssembly, { x: 0, y: 0, scaleX: 1, scaleY: 1, rotateX: 0, rotateZ: 0, opacity: 1 });
+        gsap.set(lowerAssembly, { x: 0, y: 0, scaleX: 1, scaleY: 1, rotateX: 0, rotateZ: 0, opacity: 1 });
+        gsap.set(hub, { x: 0, y: 0, rotation: 0, scale: 1, opacity: 1 });
+        gsap.set(leftShell, { x: 0, y: 0, rotateY: 0, scaleX: 1, scaleY: 1, opacity: 1 });
+        gsap.set(rightShell, { x: 0, y: 0, rotateY: 0, scaleX: 1, scaleY: 1, opacity: 1 });
+
+        gsap.set([upperMantle, lowerPlinth, leftSpineWrapperRef.current, rightPier, sideRails], {
+          opacity: 0,
+          pointerEvents: "none",
+        });
+        gsap.set(sheet, { scaleX: 1, scaleY: 1, opacity: 0, transformOrigin: "center center" });
+        gsap.set(content, { opacity: 0, y: 6 });
+        gsap.set(monument, { rotateY: 3, rotateX: 3, rotateZ: 0, transformOrigin: "center center" });
+
+        // 0% -> 25%: Unlatch & Seam Ignition (visible movement already at 25%)
+        tl.to(hub, { rotation: 90, scale: 1.06, duration: 0.45, ease: "power2.out" }, 0.0);
+        if (seamGlow) {
+          tl.fromTo(seamGlow, { opacity: 0.25, scaleY: 1 }, { opacity: 1, scaleY: 2.0, duration: 0.35 }, 0.08);
+          tl.to(seamGlow, { opacity: 0, duration: 0.35 }, 0.55);
+        }
+
+        // 10% -> 78%: Continuous 5-component physical morph + cylindrical rollers
+        tl.to(upperAssembly, { y: -assemblyShiftY, scale: 0.72, opacity: 0.94, duration: 1.45, ease: "power2.inOut" }, 0.2);
+        tl.to(lowerAssembly, { y: assemblyShiftY, scale: 0.72, opacity: 0.94, duration: 1.45, ease: "power2.inOut" }, 0.2);
+        tl.to(hub, { y: hubToUpperY, rotation: 360, scale: 0.56, opacity: 0.96, duration: 1.45, ease: "power2.inOut" }, 0.2);
+        tl.to(
+          leftShell,
+          { x: -railShiftX, rotateY: -84, scaleX: 0.16, scaleY: 1.15, opacity: 0, duration: 1.45, ease: "power2.inOut" },
+          0.2
+        );
+        tl.to(
+          rightShell,
+          { x: railShiftX, rotateY: 84, scaleX: 0.16, scaleY: 1.15, opacity: 0, duration: 1.45, ease: "power2.inOut" },
+          0.2
+        );
+        // Dissolve mechanical bracketry cleanly behind roller crowns so tabs never overlap header typography
+        tl.to(
+          [upperAssembly, lowerAssembly, hub, finLeftRef.current, finRightRef.current, rocketRoot].filter(Boolean),
+          { opacity: 0, duration: 0.34, ease: "power2.out" },
+          1.44
+        );
+
+        // Woven-silk sheet materializes while SVG clipPath & rollers evolve continuously
+        tl.to(sheet, { opacity: 1, duration: 0.45, ease: "power2.out" }, 0.22);
+        tl.to(monument, { rotateY: 0, rotateX: 0, duration: 1.2, ease: "power2.out" }, 0.45);
+
+        // 72% -> 100%: Content fades onto the stabilized central reading plane
+        tl.to(content, { opacity: 1, y: 0, duration: 0.65, ease: "power2.out" }, 1.72);
+        tl.set({}, {}, 2.45);
+      } else if (hasArtifact) {
         // =====================================================================
         // SIX-PIONEER BOUNDED BAYVERSE CHOREOGRAPHED TRANSFORMATION (2.55s)
         // 0.00-0.78s: Closed artifact showcase hold + signature idle prime
@@ -3125,10 +3731,29 @@ export const ObsidianExhibit = forwardRef<ObsidianExhibitHandle, ObsidianExhibit
       liveProgressRef.current = prefersReducedMotion ? 1 : resumeProgress;
       syncMonumentStateAttributes(monument, liveProgressRef.current);
       tl.progress(resumeProgress, true);
+      syncScrollClipForProgress(liveProgressRef.current);
       if (liveProgressRef.current > 0.05) wakeFlameRef.current?.();
       monument.classList.remove("obsidian-closed-init");
 
+      const interrupted = interruptedPlaybackRef.current;
+      interruptedPlaybackRef.current = null;
+      if (interrupted && controlledProgress === undefined && !prefersReducedMotion) {
+        if (interrupted.active) {
+          tl.timeScale(interrupted.timeScale);
+          if (interrupted.reversed) tl.reverse();
+          else tl.play();
+        } else if (interrupted.pendingEntrance) {
+          tl.timeScale(2.9).play(0);
+        }
+      }
+
       return () => {
+        const pendingEntrance = entranceDelayRef.current !== null;
+        const active = tl.isActive();
+        interruptedPlaybackRef.current =
+          active || pendingEntrance
+            ? { active, reversed: tl.reversed(), timeScale: tl.timeScale(), pendingEntrance }
+            : null;
         entranceDelayRef.current?.kill();
         entranceDelayRef.current = null;
         tl.kill();
@@ -3212,6 +3837,17 @@ export const ObsidianExhibit = forwardRef<ObsidianExhibitHandle, ObsidianExhibit
 
     const monumentContent = (
       <>
+          {isObsidianScrollPoc && (
+            <ScrollTransitionParticlesCanvas
+              theme={theme}
+              liveProgressRef={liveProgressRef}
+              wakeRef={wakeFlameRef}
+              sheetWidth={sheetBox.w}
+              sheetHeight={sheetBox.h}
+              prefersReducedMotion={prefersReducedMotion}
+            />
+          )}
+
           {/* Pioneer Physical Artifact Transformation Stage (All 6 Pioneers) */}
           <div
             ref={rocketRootRef}
@@ -3532,35 +4168,183 @@ export const ObsidianExhibit = forwardRef<ObsidianExhibitHandle, ObsidianExhibit
             }}
           />
 
-          {/* Bespoke Upper Mantle (Translates Upward & Fans Out Laterally) */}
+          {isObsidianScrollPoc && (
+            <CelestialJacquardRoller
+              rollerRef={upperRollerRef}
+              position="upper"
+              silkPatternUrl={silkPatternUrl}
+              accentColor={theme.accentColor}
+            />
+          )}
+
+          {/* Bespoke Upper Mantle (Hidden on PION-01 Scroll PoC where upperAssembly becomes the roller) */}
           <div
             ref={upperMantleRef}
-            className="w-full obsidian-upper-mantle"
+            className={`w-full obsidian-upper-mantle ${isObsidianScrollPoc ? "hidden" : ""}`}
           >
             <BespokeUpperMantle theme={theme} />
           </div>
 
-          {/* Central Reading Monolith Slab (Unrolls outward from center seam) */}
+          {isObsidianScrollPoc && scrollGeo && (
+            <svg className="absolute w-0 h-0 overflow-hidden" aria-hidden="true">
+              <defs>
+                <clipPath id={`obsidian-scroll-clip-${milestone.id}`} clipPathUnits="userSpaceOnUse">
+                  <path ref={scrollClipPathRef} d={scrollGeo.sheetPath} />
+                </clipPath>
+              </defs>
+            </svg>
+          )}
+
+          {/* Central Reading Monolith Slab / Obsidian Scroll Sheet */}
           <div
             ref={scrollSheetRef}
-            className="relative mx-3 -mt-1 -mb-1 overflow-hidden rounded-xs obsidian-sheet"
-            style={{
-              background: theme.obsidianStops[0],
-              boxShadow: `0 32px 80px rgba(0,0,0,0.96), 0 0 28px ${theme.accentColor}22, inset 0 1px 1px ${theme.goldHighlight}55, inset 0 -1px 2px rgba(0,0,0,0.95)`,
-              borderTop: `1px solid ${theme.goldHighlight}99`,
-              borderLeft: `1px solid ${theme.goldTrim}66`,
-              borderRight: `1px solid ${theme.goldTrim}55`,
-              borderBottom: `1px solid ${theme.goldTrim}80`,
-            }}
+            className={`relative mx-3 -mt-1 -mb-1 overflow-hidden obsidian-sheet ${
+              isObsidianScrollPoc ? "select-none cursor-grab active:cursor-grabbing" : "rounded-2xl"
+            }`}
+            style={
+              isObsidianScrollPoc && scrollGeo
+                ? {
+                    clipPath: `url(#obsidian-scroll-clip-${milestone.id})`,
+                    touchAction: "pan-y",
+                  }
+                : {
+                    background: theme.obsidianStops[0],
+                    boxShadow: `0 28px 72px rgba(0,0,0,0.92), 0 0 24px ${theme.accentColor}1c, inset 0 1px 1px ${theme.goldHighlight}38`,
+                    border: `1px solid ${theme.goldTrim}36`,
+                  }
+            }
           >
-            {/* Procedural Subterranean Luminescence */}
-            <ObsidianFlameCanvas
-              theme={theme}
-              progress={controlledProgress !== undefined ? controlledProgress : 0}
-              liveProgressRef={liveProgressRef}
-              wakeRef={wakeFlameRef}
-              prefersReducedMotion={prefersReducedMotion}
-            />
+            {isObsidianScrollPoc && scrollGeo && (
+              <>
+                {/* Baked Silk & Drape-Fold Canvas Surface + Roller Contact Shadows (zIndex: 2) */}
+                <div
+                  aria-hidden="true"
+                  className="absolute inset-0 pointer-events-none cj-static-silk"
+                  style={{
+                    zIndex: 2,
+                    backgroundColor: "#040812",
+                    clipPath: `url(#obsidian-scroll-clip-${milestone.id})`,
+                    backgroundImage: [
+                      // Top & bottom deep cylindrical contact shadows where silk wraps around the drums
+                      "linear-gradient(180deg, rgba(1,3,8,0.95) 0%, rgba(56,189,248,0.10) 3%, rgba(2,5,12,0.42) 8%, transparent 18%, transparent 82%, rgba(2,5,12,0.42) 92%, rgba(56,189,248,0.08) 97%, rgba(1,3,8,0.95) 100%)",
+                      "linear-gradient(90deg, rgba(1,3,8,0.82) 0%, rgba(56,189,248,0.09) 6%, rgba(2,5,12,0.36) 11%, transparent 24%, transparent 76%, rgba(2,5,12,0.36) 89%, rgba(56,189,248,0.09) 94%, rgba(1,3,8,0.82) 100%)",
+                      silkSurfaceUrl ? `url("${silkSurfaceUrl}")` : "none",
+                      "linear-gradient(135deg, #040812 0%, #070F1B 35%, #091220 65%, #040812 100%)",
+                    ].join(", "),
+                    backgroundSize: "100% 100%, 100% 100%, auto, 100% 100%",
+                    backgroundRepeat: "no-repeat, no-repeat, repeat, no-repeat",
+                  }}
+                />
+                {/* Celestial Jacquard Gold Threadwork & Botanical Embroidery (zIndex: 3, clears central px-16 reading area) */}
+                <svg
+                  viewBox={`0 0 ${sheetBox.w} ${sheetBox.h}`}
+                  preserveAspectRatio="none"
+                  aria-hidden="true"
+                  className="absolute inset-0 w-full h-full pointer-events-none z-3 cj-static-embroidery"
+                >
+                  <defs>
+                    <linearGradient id="cj-gold-thread" x1="0%" y1="0%" x2="100%" y2="100%">
+                      <stop offset="0%" stopColor="#78501A" />
+                      <stop offset="28%" stopColor="#D4A35A" />
+                      <stop offset="52%" stopColor="#FEF08A" />
+                      <stop offset="76%" stopColor="#C8933A" />
+                      <stop offset="100%" stopColor="#6E4812" />
+                    </linearGradient>
+                    <linearGradient id="cj-gold-bright" x1="0%" y1="0%" x2="0%" y2="100%">
+                      <stop offset="0%" stopColor="#FEF08A" />
+                      <stop offset="50%" stopColor="#EAB308" />
+                      <stop offset="100%" stopColor="#9A6E24" />
+                    </linearGradient>
+                  </defs>
+
+                  <g ref={embroideryLayerRef} style={{ opacity: prefersReducedMotion ? 1 : 0 }}>
+                    {/* Stitched Relief Drop-Shadow Underlay */}
+                    <g transform="translate(1.1, 1.5)" opacity="0.82" fill="none" stroke="#010205" strokeLinecap="round">
+                      <path ref={leftVineShadowRef} d={scrollGeo.leftVinePath} strokeWidth="2.8" />
+                      <path ref={rightVineShadowRef} d={scrollGeo.rightVinePath} strokeWidth="2.8" />
+                    </g>
+
+                    {/* Jacquard Punched-Card Geometric Stitch Border */}
+                    <path ref={leftLatticePathRef} d={scrollGeo.leftLatticePath} fill="none" stroke="url(#cj-gold-thread)" strokeWidth="0.95" strokeDasharray="2.2 1.8" opacity="0.72" />
+                    <path ref={rightLatticePathRef} d={scrollGeo.rightLatticePath} fill="none" stroke="url(#cj-gold-thread)" strokeWidth="0.95" strokeDasharray="2.2 1.8" opacity="0.72" />
+
+                    {/* Intertwined Botanical Vine Stems & Fine Specular Stitch Core */}
+                    <path ref={leftVinePathRef} d={scrollGeo.leftVinePath} fill="none" stroke="url(#cj-gold-thread)" strokeWidth="2.1" strokeLinecap="round" opacity="0.94" />
+                    <path ref={rightVinePathRef} d={scrollGeo.rightVinePath} fill="none" stroke="url(#cj-gold-thread)" strokeWidth="2.1" strokeLinecap="round" opacity="0.94" />
+                    <path ref={leftTendrilPathRef} d={scrollGeo.leftTendrilPath} fill="none" stroke="url(#cj-gold-bright)" strokeWidth="0.95" strokeDasharray="3.5 2" strokeLinecap="round" opacity="0.78" />
+                    <path ref={rightTendrilPathRef} d={scrollGeo.rightTendrilPath} fill="none" stroke="url(#cj-gold-bright)" strokeWidth="0.95" strokeDasharray="3.5 2" strokeLinecap="round" opacity="0.78" />
+
+                    {/* Four-Corner Celestial Constellations */}
+                    {[
+                      { x: 30, y: 24, sx: 1, sy: 1, lower: false },
+                      { x: sheetBox.w - 30, y: 24, sx: -1, sy: 1, lower: false },
+                      { x: 30, y: sheetBox.h - 24, sx: 1, sy: -1, lower: true },
+                      { x: sheetBox.w - 30, y: sheetBox.h - 24, sx: -1, sy: -1, lower: true },
+                    ].map((c, idx) => (
+                      <g key={idx} transform={`translate(${c.x}, ${c.y}) scale(${c.sx}, ${c.sy})`} opacity="0.92">
+                        <polyline points="0,28 12,14 28,18 42,6 58,10" fill="none" stroke="#010205" strokeWidth="1.8" transform="translate(0.8,1.2)" />
+                        <polyline points="0,28 12,14 28,18 42,6 58,10" fill="none" stroke="url(#cj-gold-bright)" strokeWidth="1.1" strokeDasharray="2.5 1.5" />
+                        <path d="M 0,28 Q 16,28 24,18" fill="none" stroke="url(#cj-gold-thread)" strokeWidth="1.4" />
+                        {c.lower && (
+                          <path d="M 4,26 C 14,32 28,28 38,20 C 30,22 18,22 4,26 Z" fill="rgba(212,163,90,0.28)" stroke="url(#cj-gold-bright)" strokeWidth="1.0" />
+                        )}
+                        {/* 4-point celestial star bursts */}
+                        <polygon points="12,10 13.5,13.5 17,15 13.5,16.5 12,20 10.5,16.5 7,15 10.5,13.5" fill="#FEF08A" />
+                        <polygon points="42,2 43,5 46,6 43,7 42,10 41,7 38,6 41,5" fill="#D4A35A" />
+                        <circle cx="0" cy="28" r="2" fill="#38BDF8" />
+                        <circle cx="28" cy="18" r="1.8" fill="#FEF08A" />
+                        <circle cx="58" cy="10" r="1.8" fill="#38BDF8" />
+                      </g>
+                    ))}
+                  </g>
+
+                  {/* Gold & Cyan Braided Scroll Edge Cords */}
+                  <path ref={leftRimPathRef} d={scrollGeo.leftRimPath} fill="none" stroke="url(#cj-gold-bright)" strokeOpacity="0.82" strokeWidth="2.1" />
+                  <path ref={rightRimPathRef} d={scrollGeo.rightRimPath} fill="none" stroke="url(#cj-gold-bright)" strokeOpacity="0.82" strokeWidth="2.1" />
+                </svg>
+                {/* Interactive 2.5D Tensioned Silk + Embroidery Mesh Canvas (active once settled open) */}
+                <CelestialSilkClothCanvas
+                  sheetRef={scrollSheetRef}
+                  contentRef={contentRef}
+                  upperRollerRef={upperRollerRef}
+                  lowerRollerRef={lowerRollerRef}
+                  theme={theme}
+                  sheetWidth={sheetBox.w}
+                  sheetHeight={sheetBox.h}
+                  scrollGeo={scrollGeo}
+                  liveProgressRef={liveProgressRef}
+                  wakeRef={wakeFlameRef}
+                  prefersReducedMotion={prefersReducedMotion}
+                />
+              </>
+            )}
+            {/* Procedural Subterranean Luminescence & Vitreous Specular Sheen (non-scroll monoliths only) */}
+            {!isObsidianScrollPoc && (
+              <>
+                <ObsidianFlameCanvas
+                  theme={theme}
+                  progress={controlledProgress !== undefined ? controlledProgress : 0}
+                  liveProgressRef={liveProgressRef}
+                  wakeRef={wakeFlameRef}
+                  prefersReducedMotion={prefersReducedMotion}
+                />
+                <div
+                  className="absolute inset-0 pointer-events-none"
+                  style={{
+                    background:
+                      "linear-gradient(135deg, rgba(255,255,255,0.14) 0%, rgba(255,255,255,0.03) 14%, transparent 32%)",
+                    zIndex: 2,
+                  }}
+                />
+                <div
+                  className="absolute top-0 inset-x-0 h-[1.5px] pointer-events-none"
+                  style={{
+                    background: `linear-gradient(90deg, transparent 0%, ${theme.goldTrim}bb 20%, ${theme.goldHighlight} 50%, ${theme.goldTrim}bb 80%, transparent 100%)`,
+                    zIndex: 2,
+                  }}
+                />
+              </>
+            )}
 
             {/* Symmetrical Integrated Side Guide Rails */}
             <div
@@ -3571,73 +4355,58 @@ export const ObsidianExhibit = forwardRef<ObsidianExhibitHandle, ObsidianExhibit
               <SideGuideRails theme={theme} />
             </div>
 
-            {/* Vitreous Specular Polish Sheen Overlays */}
-            <div
-              className="absolute inset-0 pointer-events-none"
-              style={{
-                background:
-                  "linear-gradient(135deg, rgba(255,255,255,0.14) 0%, rgba(255,255,255,0.03) 14%, transparent 32%)",
-                zIndex: 2,
-              }}
-            />
-            <div
-              className="absolute top-0 inset-x-0 h-[1.5px] pointer-events-none"
-              style={{
-                background: `linear-gradient(90deg, transparent 0%, ${theme.goldTrim}bb 20%, ${theme.goldHighlight} 50%, ${theme.goldTrim}bb 80%, transparent 100%)`,
-                zIndex: 2,
-              }}
-            />
-
-            {/* Bespoke Historical Artifact Header */}
-            <div className="relative z-10">
-              <ArtifactHeader theme={theme} />
-            </div>
+            {/* Bespoke Historical Artifact Header omitted for calm 3-group card hierarchy */}
 
             {/* Editorial Content Container (Generous Breathing Room & Typographic Hierarchy) */}
             <div
               ref={contentRef}
-              className="px-7 py-8 relative z-10 flex flex-col justify-between obsidian-content"
+              className={`${isObsidianScrollPoc ? "px-[62px] py-12" : "px-7 py-8"} relative z-10 flex flex-col justify-between obsidian-content`}
             >
               <div>
                 {/* Category Header */}
                 <div
-                  className="flex items-center justify-between border-b pb-3 mb-4"
-                  style={{ borderColor: `${theme.goldTrim}45` }}
+                  className="flex items-center justify-between border-b pb-2.5 mb-3.5"
+                  style={{ borderColor: `${theme.goldTrim}2e` }}
                 >
-                  <div className="flex items-center gap-3">
+                  <div className="flex items-center gap-2.5 text-xs font-mono tracking-wider uppercase">
                     <span
-                      className={`font-mono text-xs px-2.5 py-0.5 rounded border font-semibold tracking-wide ${theme.badgeBg} ${theme.badgeBorder} ${theme.badgeText}`}
+                      className="font-semibold"
+                      style={{ color: theme.goldHighlight }}
                     >
                       {milestone.yearLabel}
                     </span>
-                    <span
-                      className="text-xs font-mono uppercase tracking-wider"
-                      style={{ color: theme.secondaryAccent }}
-                    >
+                    <span className="text-white/25" aria-hidden="true">·</span>
+                    <span style={{ color: theme.secondaryAccent }}>
                       {milestone.accentField}
                     </span>
                   </div>
-                  <span className="font-mono text-xs text-slate-400">
-                    {milestone.id}
-                  </span>
+                  {!isObsidianScrollPoc && (
+                    <span className="font-mono text-xs text-slate-400">
+                      {milestone.id}
+                    </span>
+                  )}
                 </div>
 
-                {/* Main Historical Title in Warm Ivory Serif */}
-                <h2 className="font-serif text-3xl lg:text-4xl font-normal tracking-tight leading-snug text-[#F5F2EB]">
+                {/* Main Historical Title: Antique Gold on Scroll PoC, Warm Ivory elsewhere */}
+                <h2
+                  className={`font-serif text-[clamp(1.55rem,2.6vw,2.15rem)] font-normal tracking-tight leading-[1.2] ${
+                    isObsidianScrollPoc ? "text-[#F5DEB3]" : "text-[#F5F2EB]"
+                  }`}
+                >
                   {milestone.contributionTitle}
                 </h2>
 
-                {/* Architect Attribution Bathed in Theme Color */}
+                {/* Architect Attribution Bathed in Cyan Identity Color */}
                 <p
                   className="text-sm font-medium mt-1.5 mb-3.5"
                   style={{ color: theme.attributionColor }}
                 >
-                  Architect: {milestone.person}
+                  {isObsidianScrollPoc ? milestone.person : `Architect: ${milestone.person}`}
                 </p>
 
-                {/* Restrained Chromatic Divider */}
+                {/* Restrained Chromatic Hand-off Divider (Cyan -> Gold -> Rose on PoC) */}
                 <div
-                  className="h-[1.5px] w-full mb-5 rounded-full"
+                  className="h-[1px] w-full mb-5 rounded-full"
                   style={{
                     background: theme.dividerGrad,
                   }}
@@ -3658,21 +4427,27 @@ export const ObsidianExhibit = forwardRef<ObsidianExhibitHandle, ObsidianExhibit
                   <FeiFeiLiArchivalArtifact theme={theme} />
                 ) : null}
 
-                {/* Historical Narrative in Warm Ivory Humanist Sans */}
-                <p className="text-[15px] leading-[1.75] max-w-[62ch] text-[#EDE8DF] font-sans [text-wrap:pretty]">
+                {/* Historical Narrative in Warm Champagne Gold Tint */}
+                <p
+                  className={`text-[15px] leading-[1.72] max-w-[60ch] font-sans [text-wrap:pretty] ${
+                    isObsidianScrollPoc ? "text-[#E8DEC8]" : "text-[#EDE8DF]"
+                  }`}
+                >
                   {milestone.contributionSummary}
                 </p>
               </div>
 
-              {/* Primary Quotation Callout */}
+              {/* Primary Quotation Callout — Rose/Magenta Semantic Role on Scroll PoC */}
               {milestone.quote && (
                 <blockquote
-                  className="mt-6 pt-4 border-t relative pl-4 italic text-[15px] font-serif leading-relaxed text-[#EDE8DF] [text-wrap:pretty]"
-                  style={{ borderColor: `${theme.goldTrim}45` }}
+                  className={`mt-6 pt-4 border-t relative pl-4 italic text-[15.5px] font-serif leading-[1.6] [text-wrap:pretty] ${
+                    isObsidianScrollPoc ? "text-[#F7D9E8]" : "text-[#EDE8DF]"
+                  }`}
+                  style={{ borderColor: isObsidianScrollPoc ? "rgba(237, 36, 122, 0.42)" : `${theme.goldTrim}33` }}
                 >
                   <span
                     className="absolute left-0 top-3 text-2xl font-serif leading-none select-none font-bold"
-                    style={{ color: theme.goldTrim }}
+                    style={{ color: isObsidianScrollPoc ? "#ED247A" : theme.goldTrim }}
                   >
                     “
                   </span>
@@ -3682,10 +4457,19 @@ export const ObsidianExhibit = forwardRef<ObsidianExhibitHandle, ObsidianExhibit
             </div>
           </div>
 
-          {/* Bespoke Lower Plinth (Translates Downward & Fans Out Laterally) */}
+          {isObsidianScrollPoc && (
+            <CelestialJacquardRoller
+              rollerRef={lowerRollerRef}
+              position="lower"
+              silkPatternUrl={silkPatternUrl}
+              accentColor={theme.accentColor}
+            />
+          )}
+
+          {/* Bespoke Lower Plinth (Hidden on PION-01 Scroll PoC where lowerAssembly becomes the roller) */}
           <div
             ref={lowerPlinthRef}
-            className="w-full obsidian-lower-plinth"
+            className={`w-full obsidian-lower-plinth ${isObsidianScrollPoc ? "hidden" : ""}`}
           >
             <BespokeLowerPlinth theme={theme} />
           </div>
@@ -3714,7 +4498,7 @@ export const ObsidianExhibit = forwardRef<ObsidianExhibitHandle, ObsidianExhibit
             ...(compactFactor > 0
               ? ({
                   "--obs-c": compactFactor.toFixed(3),
-                  minHeight: `${Math.round(Math.max(540 * (1 - compactFactor), 520 * artifactScale))}px`,
+                  minHeight: `${Math.round(Math.max(540 * (1 - compactFactor), (500 - 48 * compactFactor) * artifactScale))}px`,
                 } as React.CSSProperties)
               : {}),
           }}

@@ -1,6 +1,13 @@
 "use client";
 
 import React, { useEffect, useRef } from "react";
+import { createAcmwEmblemCanvas } from "../emblem/acmwEmblemSource";
+import {
+  DotMatrixSimulation,
+  DotSpriteAtlas,
+  renderDotMatrix,
+  type DotMatrixPointer,
+} from "../emblem/dotMatrixPhysics";
 
 export interface CenterlineSample {
   progress: number;
@@ -75,6 +82,8 @@ function rgbString(c: RgbColor, alpha: number): string {
 
 const GOLD_RGB: RgbColor = { r: 255, g: 215, b: 0 };
 const BLUE_RGB: RgbColor = { r: 21, g: 149, b: 208 };
+const SKY_RGB: RgbColor = { r: 56, g: 189, b: 248 };
+const PINK_RGB: RgbColor = { r: 237, g: 36, b: 122 };
 const EMBLEM_BUCKET_COLORS: readonly RgbColor[] = [
   { r: 237, g: 36, b: 122 },  // 0: ACM-W Pink (#ED247A) — diamond ribs & inner W
   { r: 21, g: 149, b: 208 },  // 1: ACM-W Blue (#1595D0) — upper chevron
@@ -183,14 +192,18 @@ export const LivingHelixOverlay: React.FC<LivingHelixOverlayProps> = ({
     let isVisible = true;
     let isTabVisible = !document.hidden;
     let stageTopDocPx = 0;
+    let wrapperLeftPx = 0;
     let stageWidthPx = wrapper.clientWidth || 1000;
     let viewportH = window.innerHeight || 900;
     let dpr = Math.min(window.devicePixelRatio || 1, stageWidthPx < 640 ? 1.25 : 1.5);
     const startTime = performance.now();
+    let prevFrameMs = startTime;
 
     const measureLayout = () => {
       const rect = stageEl.getBoundingClientRect();
+      const wrapRect = wrapper.getBoundingClientRect();
       stageTopDocPx = rect.top + window.scrollY;
+      wrapperLeftPx = wrapRect.left;
       stageWidthPx = Math.max(1, wrapper.clientWidth || rect.width || 1000);
       viewportH = Math.max(1, window.innerHeight || 900);
       dpr = Math.min(window.devicePixelRatio || 1, stageWidthPx < 640 ? 1.25 : 1.5);
@@ -239,104 +252,52 @@ export const LivingHelixOverlay: React.FC<LivingHelixOverlayProps> = ({
       }
       return c;
     };
-    const makeEmblemSprite = (flareLevel: number) => {
-      const logicalSize = 150;
-      const spriteScale = 2;
-      const c = document.createElement("canvas");
-      c.width = logicalSize * spriteScale;
-      c.height = logicalSize * spriteScale;
-      const octx = c.getContext("2d");
-      if (!octx) return c;
-      octx.setTransform(spriteScale, 0, 0, spriteScale, c.width / 2, c.height / 2);
-
-      // Upper ACM Blue Chevron
-      octx.save();
-      octx.shadowBlur = 22 + flareLevel * 16;
-      octx.shadowColor = "rgba(56, 189, 248, 0.95)";
-      octx.strokeStyle = "#1595D0";
-      octx.lineWidth = 3.6;
-      octx.lineJoin = "miter";
-      octx.lineCap = "round";
-      octx.beginPath();
-      octx.moveTo(-31, -4);
-      octx.lineTo(0, -35);
-      octx.lineTo(31, -4);
-      octx.stroke();
-      octx.shadowBlur = 0;
-      octx.strokeStyle = `rgba(224, 242, 254, ${(0.58 + flareLevel * 0.32).toFixed(2)})`;
-      octx.lineWidth = 1.15;
-      octx.stroke();
-      octx.restore();
-
-      // Lower ACM-W Pink Diamond Ribs
-      octx.save();
-      octx.shadowBlur = 22 + flareLevel * 16;
-      octx.shadowColor = "rgba(237, 36, 122, 0.92)";
-      octx.strokeStyle = "#ED247A";
-      octx.lineWidth = 3.6;
-      octx.lineJoin = "miter";
-      octx.lineCap = "round";
-      octx.beginPath();
-      octx.moveTo(-31, 4);
-      octx.lineTo(-11, 24);
-      octx.lineTo(-4, 16);
-      octx.lineTo(4, 24);
-      octx.lineTo(31, 4);
-      octx.stroke();
-      octx.shadowBlur = 0;
-      octx.strokeStyle = `rgba(252, 231, 243, ${(0.5 + flareLevel * 0.3).toFixed(2)})`;
-      octx.lineWidth = 1.05;
-      octx.stroke();
-      octx.restore();
-
-      // Inner Crossed "W" Arms
-      octx.save();
-      octx.shadowBlur = 14 + flareLevel * 12;
-      octx.shadowColor = "rgba(237, 36, 122, 0.85)";
-      octx.strokeStyle = "#ED247A";
-      octx.lineCap = "round";
-      octx.lineWidth = 2.8;
-      octx.beginPath();
-      octx.moveTo(-10, 7);
-      octx.lineTo(-2, 17);
-      octx.moveTo(10, 7);
-      octx.lineTo(2, 17);
-      octx.stroke();
-      octx.restore();
-
-      // Bottom Blue Apex Point
-      octx.save();
-      octx.shadowBlur = 18 + flareLevel * 14;
-      octx.shadowColor = "rgba(56, 189, 248, 0.95)";
-      octx.fillStyle = "#38BDF8";
-      octx.beginPath();
-      octx.moveTo(-9, 27);
-      octx.lineTo(0, 38);
-      octx.lineTo(9, 27);
-      octx.closePath();
-      octx.fill();
-      octx.restore();
-
-      // Crisp Center Wordmark
-      octx.save();
-      octx.font = "700 9.5px ui-sans-serif, system-ui, sans-serif";
-      octx.lineWidth = 2.6;
-      octx.strokeStyle = "rgba(4, 7, 12, 0.9)";
-      octx.textAlign = "center";
-      octx.strokeText("SSN ACM-W", 0, -1);
-      octx.shadowBlur = 12 + flareLevel * 10;
-      octx.shadowColor = "rgba(245, 248, 250, 0.75)";
-      octx.fillStyle = "#F5F8FA";
-      octx.fillText("SSN ACM-W", 0, -1);
-      octx.restore();
-
-      return c;
-    };
+    const makeEmblemSprite = (flareLevel: number) => createAcmwEmblemCanvas(300, flareLevel, 1, true);
 
     const coreIgniteSprite = makeCoreSprite();
     const emblemHaloSprite = makeHaloSprite();
-    const emblemBaseSprite = makeEmblemSprite(0);
     const emblemFlareSprite = makeEmblemSprite(1);
+
+    // Interactive particle dot-matrix simulation for converged starting SSN ACM-W logo on /
+    const EMBLEM_STAGE_PX = 172;
+    const emblemSampleRes = EMBLEM_STAGE_PX * 2;
+    const emblemRawCanvas = createAcmwEmblemCanvas(emblemSampleRes, 0, 1.56, false);
+    const emblemRawCtx = emblemRawCanvas.getContext("2d");
+    const emblemAtlas = new DotSpriteAtlas();
+    const emblemDotSim = emblemRawCtx
+      ? DotMatrixSimulation.fromRgbaBuffer(
+          emblemRawCtx.getImageData(0, 0, emblemSampleRes, emblemSampleRes).data,
+          emblemSampleRes,
+          emblemSampleRes,
+          {
+            width: EMBLEM_STAGE_PX,
+            height: EMBLEM_STAGE_PX,
+            spacing: stageWidthPx < 640 ? 4 : 3,
+            alphaThreshold: 22,
+            forceRadius: 62,
+            forceStrength: 2450,
+            springStiffness: 112,
+            dampingPerSec: 0.032,
+            maxDisplacement: 54,
+          }
+        )
+      : null;
+
+    let lastEmblemScreenX = stageWidthPx * 0.5;
+    let lastEmblemDrawY = -999;
+    let lastEmblemScale = 1.18;
+    let lastEmblemAlpha = 0;
+    let lastPointerTime = 0;
+    const emblemPointer: DotMatrixPointer = {
+      active: false,
+      pressing: false,
+      x: EMBLEM_STAGE_PX * 0.5,
+      y: EMBLEM_STAGE_PX * 0.5,
+      vx: 0,
+      vy: 0,
+      prevX: EMBLEM_STAGE_PX * 0.5,
+      prevY: EMBLEM_STAGE_PX * 0.5,
+    };
 
     // Pre-allocated typed buffers for zero-GC helical frame sweeps
     let capPts = 320;
@@ -403,6 +364,8 @@ export const LivingHelixOverlay: React.FC<LivingHelixOverlayProps> = ({
     const drawFrame = (now: number) => {
       const w = stageWidthPx;
       const h = viewportH;
+      const dt = Math.min(0.033, Math.max(0.004, (now - prevFrameMs) * 0.001));
+      prevFrameMs = now;
 
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
       ctx.clearRect(0, 0, w, h);
@@ -505,7 +468,13 @@ export const LivingHelixOverlay: React.FC<LivingHelixOverlayProps> = ({
           ctx.globalAlpha = 1;
         }
 
+        lastEmblemScreenX = originScreenX;
+        lastEmblemDrawY = emblemDrawY;
+        lastEmblemScale = emblemScale;
+        lastEmblemAlpha = emblemAlpha;
+
         if (emblemAlpha > 0.02) {
+          ctx.save();
           ctx.translate(originScreenX, emblemDrawY);
           const auraRadius = 112 + birthFlare * 38;
           ctx.globalAlpha = Math.min(1, emblemAlpha * (0.85 + birthFlare * 0.35));
@@ -516,17 +485,41 @@ export const LivingHelixOverlay: React.FC<LivingHelixOverlayProps> = ({
             auraRadius * 2,
             auraRadius * 2
           );
-
-          ctx.scale(emblemScale, emblemScale);
-          ctx.globalAlpha = emblemAlpha;
-          ctx.drawImage(emblemBaseSprite, -75, -75, 150, 150);
           if (birthFlare > 0.04) {
-            ctx.globalAlpha = emblemAlpha * birthFlare * 0.65;
+            ctx.save();
+            ctx.scale(emblemScale, emblemScale);
+            ctx.globalAlpha = emblemAlpha * birthFlare * 0.55;
             ctx.drawImage(emblemFlareSprite, -75, -75, 150, 150);
+            ctx.restore();
+          }
+          ctx.restore();
+
+          if (emblemDotSim) {
+            if (!prefersReducedMotion) {
+              emblemPointer.vx *= 0.84;
+              emblemPointer.vy *= 0.84;
+              emblemDotSim.step(dt, emblemPointer);
+              emblemPointer.prevX = emblemPointer.x;
+              emblemPointer.prevY = emblemPointer.y;
+            }
+            const dotRenderScale = emblemScale * 0.78;
+            const halfStage = EMBLEM_STAGE_PX * 0.5 * dotRenderScale;
+            renderDotMatrix(
+              ctx,
+              emblemDotSim,
+              emblemAtlas,
+              dpr,
+              originScreenX - halfStage,
+              emblemDrawY - halfStage,
+              dotRenderScale,
+              emblemAlpha
+            );
           }
           ctx.globalAlpha = 1;
         }
         ctx.restore();
+      } else {
+        lastEmblemAlpha = 0;
       }
 
       // -------------------------------------------------------------------
@@ -545,7 +538,9 @@ export const LivingHelixOverlay: React.FC<LivingHelixOverlayProps> = ({
 
         if (visibleBottomScreenY > visibleTopScreenY + 4) {
           const activeRgb = resolveActiveColor(threadProgress);
-          const warpRgb = lerpRgb(GOLD_RGB, activeRgb, 0.22);
+          const originBlend = Math.min(1, threadProgress / 0.06);
+          const blueStrandRgb = lerpRgb(GOLD_RGB, BLUE_RGB, originBlend);
+          const pinkStrandRgb = lerpRgb(GOLD_RGB, PINK_RGB, originBlend);
           const amplitudePx = Math.min(17.5, 16.5 * scaleX);
           const freq = 0.033;
           const rotationPhase = prefersReducedMotion ? 0 : elapsedSec * 2.55;
@@ -713,6 +708,7 @@ export const LivingHelixOverlay: React.FC<LivingHelixOverlayProps> = ({
               ctx.stroke();
 
               // 3. Bright front-facing 3D weave crests drawn smoothly over spine
+              const crestRgb = isWarp ? lerpRgb(rgb, SKY_RGB, 0.35) : rgb;
               ctx.beginPath();
               for (let i = 1; i < ptCount; i += 1) {
                 if (bufDepth[i - 1] * depthSign > -0.08 && bufDepth[i] * depthSign > -0.08) {
@@ -720,7 +716,7 @@ export const LivingHelixOverlay: React.FC<LivingHelixOverlayProps> = ({
                   ctx.lineTo(xs[i], bufY[i]);
                 }
               }
-              ctx.strokeStyle = rgbString(rgb, 0.96);
+              ctx.strokeStyle = rgbString(crestRgb, 0.96);
               ctx.lineWidth = 2.8;
               ctx.stroke();
 
@@ -740,8 +736,8 @@ export const LivingHelixOverlay: React.FC<LivingHelixOverlayProps> = ({
               }
             };
 
-            drawContinuousHelix(bufWarpX, 1, true, warpRgb);
-            drawContinuousHelix(bufWeftX, -1, false, activeRgb);
+            drawContinuousHelix(bufWarpX, 1, true, blueStrandRgb);
+            drawContinuousHelix(bufWeftX, -1, false, pinkStrandRgb);
           }
         }
       }
@@ -769,6 +765,45 @@ export const LivingHelixOverlay: React.FC<LivingHelixOverlayProps> = ({
         : null;
     observer?.observe(stageEl);
 
+    const mapWinPointer = (e: PointerEvent) => {
+      if (!emblemDotSim || prefersReducedMotion || lastEmblemAlpha <= 0.05) {
+        emblemPointer.active = false;
+        emblemPointer.pressing = false;
+        return;
+      }
+      const scale = Math.max(0.5, lastEmblemScale * 0.78);
+      const half = (EMBLEM_STAGE_PX * scale) * 0.5;
+      const localPx = e.clientX - wrapperLeftPx - (lastEmblemScreenX - half);
+      const localPy = e.clientY - (lastEmblemDrawY - half);
+      const lx = localPx / scale;
+      const ly = localPy / scale;
+      const inBounds = lx >= -28 && lx <= EMBLEM_STAGE_PX + 28 && ly >= -28 && ly <= EMBLEM_STAGE_PX + 28;
+      if (!inBounds) {
+        emblemPointer.active = false;
+        emblemPointer.pressing = false;
+        return;
+      }
+      const nowMs = performance.now();
+      const dtSec = Math.max(8, nowMs - lastPointerTime) / 1000;
+      lastPointerTime = nowMs;
+      emblemPointer.prevX = emblemPointer.x;
+      emblemPointer.prevY = emblemPointer.y;
+      emblemPointer.vx = Math.max(-950, Math.min(950, (lx - emblemPointer.x) / dtSec));
+      emblemPointer.vy = Math.max(-950, Math.min(950, (ly - emblemPointer.y) / dtSec));
+      emblemPointer.x = lx;
+      emblemPointer.y = ly;
+      emblemPointer.active = true;
+      emblemPointer.pressing = (e.buttons & 1) !== 0;
+      emblemDotSim.wake();
+    };
+    const onWinPointerUp = () => {
+      emblemPointer.pressing = false;
+      emblemPointer.active = false;
+    };
+    window.addEventListener("pointermove", mapWinPointer, { passive: true });
+    window.addEventListener("pointerdown", mapWinPointer, { passive: true });
+    window.addEventListener("pointerup", onWinPointerUp, { passive: true });
+
     const handleVisibility = () => {
       isTabVisible = !document.hidden;
       if (isTabVisible && isVisible && !prefersReducedMotion && !animId) {
@@ -787,7 +822,11 @@ export const LivingHelixOverlay: React.FC<LivingHelixOverlayProps> = ({
       if (animId) cancelAnimationFrame(animId);
       observer?.disconnect();
       resizeObs?.disconnect();
+      window.removeEventListener("pointermove", mapWinPointer);
+      window.removeEventListener("pointerdown", mapWinPointer);
+      window.removeEventListener("pointerup", onWinPointerUp);
       document.removeEventListener("visibilitychange", handleVisibility);
+      emblemAtlas.clear();
     };
   }, [
     stageRef,

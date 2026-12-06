@@ -38,23 +38,52 @@
   body {
     background-color: var(--color-graphite);
     color: var(--color-soft-pearl);
-    font-family: 'DM Sans', 'Inter', system-ui, -apple-system, sans-serif;
+    font-family: var(--ev-font-sans), 'DM Sans', 'Inter', system-ui, -apple-system, sans-serif;
   }
 
   /* Expressive Editorial Display Serif */
   h1, h2, h3, .font-editorial, .font-serif {
-    font-family: 'Cormorant Garamond', 'Newsreader', 'EB Garamond', Georgia, serif;
+    font-family: var(--mosaic-serif), 'Cormorant Garamond', 'Newsreader', 'EB Garamond', Georgia, serif;
     letter-spacing: -0.015em;
   }
 
   /* UI & Content Sans */
   p, span, button, input, .font-sans {
-    font-family: 'DM Sans', 'Inter', system-ui, -apple-system, sans-serif;
+    font-family: var(--ev-font-sans), 'DM Sans', 'Inter', system-ui, -apple-system, sans-serif;
   }
 
   /* Technical Badges and Monospace (Restrained) */
   code, kbd, samp, pre, .font-mono {
-    font-family: 'JetBrains Mono', monospace;
+    font-family: var(--ev-font-mono), 'JetBrains Mono', monospace;
+  }
+
+  /* Subtle editorial retracting underline matching Events .ev-underline easing */
+  .acmw-nav-link {
+    position: relative;
+    transition: color 0.28s cubic-bezier(0.2, 0.7, 0.2, 1);
+  }
+  .acmw-nav-link::after {
+    content: "";
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: 6px;
+    height: 1px;
+    background: currentColor;
+    transform: scaleX(0);
+    transform-origin: left center;
+    opacity: 0.75;
+    transition: transform 0.32s cubic-bezier(0.2, 0.7, 0.2, 1);
+  }
+  .acmw-nav-link:hover::after,
+  .acmw-nav-link:focus-visible::after {
+    transform: scaleX(1);
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .acmw-nav-link,
+    .acmw-nav-link::after {
+      transition: none;
+    }
   }
 }
 
