@@ -21,6 +21,7 @@ import {
 } from "../exhibit/ObsidianExhibit";
 import {
   LivingHelixOverlay,
+  sampleCenterlineAtProgress,
   type CenterlineSample,
   type MilestoneColorStop,
 } from "./LivingHelixOverlay";
@@ -1369,8 +1370,7 @@ export const ThreadTimeline: React.FC<ThreadTimelineProps> = ({
       if (!geo) return;
       const totalLen = pathMetrics?.pathLength || 10500;
       const anchorP = pathMetrics?.anchorProgresses?.[mId] ?? geo.anchorY / WORLD_STAGE_HEIGHT;
-      const dropFrac = (stationDisplacementRef.current[mId] ?? 0) / totalLen;
-      const effectiveAnchorP = Math.min(1, anchorP + dropFrac);
+      const effectiveAnchorP = interpolateCenterlineAtY(pathMetrics?.centerlineSamples ?? [], geo.anchorY + (stationDisplacementRef.current[mId] ?? 0))?.progress ?? anchorP;
       const leadP = (isExhibitionViewport ? exhibitionFormationLeadUnits : responsiveFormationLeadUnits) / totalLen;
       const approachP = Math.max(0, anchorP - leadP);
       const trunkProgress = Math.max(0, (progress - TRUNK_START_PROGRESS) / TRUNK_PROGRESS_SPAN);
@@ -1441,47 +1441,25 @@ export const ThreadTimeline: React.FC<ThreadTimelineProps> = ({
     registry.historyMap = historyProgressMap;
     registry.chapters = historyChapters;
     registry.history = setHistoryProgress;
-    registry.setStationDisplacement = (id: string, dropCssPx: number) => {
-      const clampedCss = Math.max(0, Math.min(520, dropCssPx));
-      const dropUnits = isExhibitionViewport ? clampedCss / TIMELINE_SVG_SCALE : clampedCss;
-      stationDisplacementRef.current[id] = dropUnits;
+    // Keep the station's SVG anchor on the exact same sampled centerline as
+    // the Canvas helix. Displacement is derived from rendered progress on
+    // every frame, not accumulated from a previous checkpoint or scroll direction.
+    registry.alignStationToProgress = (id: string, progress: number, weight: number) => {
       const geo = milestoneGeometries[id];
       const group = stationGroupRefs.current[id];
       const samples = pathMetrics?.centerlineSamples;
-      let tipProgress: number;
-      let tipX: number;
-      let tipY: number;
-
-      if (geo && samples && samples.length >= 2) {
-        const pt = interpolateCenterlineAtY(samples, geo.anchorY + dropUnits)!;
-        tipProgress = pt.progress;
-        tipX = pt.x;
-        tipY = pt.y;
-      } else {
-        const path = pathRef.current;
-        const totalLen = pathMetrics?.pathLength ?? (path ? path.getTotalLength() : 0);
-        if (!geo || !path || totalLen <= 0) {
-          if (group) {
-            group.style.transform =
-              dropUnits > 0.1 ? `translate3d(0, ${dropUnits.toFixed(2)}px, 0)` : "";
-          }
-          return null;
-        }
-        tipProgress = getPathProgressAtY(path, geo.anchorY + dropUnits, totalLen);
-        const pt = path.getPointAtLength(tipProgress * totalLen);
-        tipX = pt.x;
-        tipY = pt.y;
-      }
-
-      const dxUnits = dropUnits > 0.1 ? tipX - threadX : 0;
-      const dyUnits = dropUnits > 0.1 ? tipY - geo.anchorY : 0;
-      if (group) {
-        group.style.transform =
-          dropUnits > 0.1
-            ? `translate3d(${dxUnits.toFixed(2)}px, ${dyUnits.toFixed(2)}px, 0)`
-            : "";
-      }
-      return Math.min(1, TRUNK_START_PROGRESS + tipProgress * TRUNK_PROGRESS_SPAN);
+      if (!geo || !group || !samples?.length) return;
+      const trunkProgress = Math.max(0, Math.min(1, (progress - TRUNK_START_PROGRESS) / TRUNK_PROGRESS_SPAN));
+      const tip = sampleCenterlineAtProgress(samples, trunkProgress);
+      const blend = Math.max(0, Math.min(1, weight));
+      const dy = Math.max(0, tip.y - geo.anchorY) * blend;
+      const pt = interpolateCenterlineAtY(samples, geo.anchorY + dy);
+      const dx = dy > 0.001 && pt ? pt.x - threadX : 0;
+      stationDisplacementRef.current[id] = dy;
+      // SVG user units, not CSS pixels. This also applies to foreignObject
+      // content and connectors in the group, regardless of viewport scale.
+      if (dy > 0.001) group.setAttribute("transform", `translate(${dx} ${dy})`);
+      else group.removeAttribute("transform");
     };
     if (effectiveHistoryProgressRef.current > 0) {
       timeline.progress(Math.max(0, Math.min(1, effectiveHistoryProgressRef.current)), false);
@@ -1497,7 +1475,7 @@ export const ThreadTimeline: React.FC<ThreadTimelineProps> = ({
         registry.history = null;
         registry.historyMap = null;
         registry.chapters = null;
-        registry.setStationDisplacement = null;
+        registry.alignStationToProgress = null;
       }
     };
   }, [
