@@ -15,6 +15,33 @@ export interface CenterlineSample {
   y: number;
 }
 
+/** Shared arc-length sampling: the canvas tip and station anchors must use the same point. */
+export function sampleCenterlineAtProgress(
+  samples: readonly CenterlineSample[],
+  progress: number
+): { x: number; y: number } {
+  if (samples.length === 0) return { x: 0, y: 0 };
+  if (progress <= samples[0].progress) return samples[0];
+  const last = samples[samples.length - 1];
+  if (progress >= last.progress) return last;
+
+  let low = 0;
+  let high = samples.length - 1;
+  while (high - low > 1) {
+    const mid = (low + high) >> 1;
+    if (samples[mid].progress < progress) low = mid;
+    else high = mid;
+  }
+  const a = samples[low];
+  const b = samples[high];
+  const span = Math.max(0.0001, b.progress - a.progress);
+  const t = (progress - a.progress) / span;
+  return {
+    x: a.x + (b.x - a.x) * t,
+    y: a.y + (b.y - a.y) * t,
+  };
+}
+
 export interface MilestoneColorStop {
   id: string;
   anchorProgress: number;
@@ -352,28 +379,6 @@ export const LivingHelixOverlay: React.FC<LivingHelixOverlayProps> = ({
       return parsedStops[parsedStops.length - 1].rgb;
     };
 
-    const sampleCenterlineAtProgress = (progress: number): { x: number; y: number } => {
-      if (progress <= centerlineSamples[0].progress) return centerlineSamples[0];
-      const last = centerlineSamples[centerlineSamples.length - 1];
-      if (progress >= last.progress) return last;
-
-      let low = 0;
-      let high = centerlineSamples.length - 1;
-      while (high - low > 1) {
-        const mid = (low + high) >> 1;
-        if (centerlineSamples[mid].progress < progress) low = mid;
-        else high = mid;
-      }
-      const a = centerlineSamples[low];
-      const b = centerlineSamples[high];
-      const span = Math.max(0.0001, b.progress - a.progress);
-      const t = (progress - a.progress) / span;
-      return {
-        x: a.x + (b.x - a.x) * t,
-        y: a.y + (b.y - a.y) * t,
-      };
-    };
-
     const drawFrame = (now: number) => {
       const w = stageWidthPx;
       const h = viewportH;
@@ -543,8 +548,14 @@ export const LivingHelixOverlay: React.FC<LivingHelixOverlayProps> = ({
         ? 1
         : Math.max(0, (progress - threadStartProgress) / (1 - threadStartProgress));
       if (threadProgress > 0.002) {
-        const sparkSvg = sampleCenterlineAtProgress(threadProgress);
+        const sparkSvg = sampleCenterlineAtProgress(centerlineSamples, threadProgress);
         const sparkScreenY = sparkSvg.y * scaleY - scrollOffsetInStage;
+        // Local CSS pixels, not device pixels: browser regression tests compare
+        // the actual canvas endpoint with the station's SVG screen position.
+        const tipX = (sparkSvg.x * scaleX).toFixed(2);
+        const tipY = sparkScreenY.toFixed(2);
+        if (canvas.dataset.threadTipX !== tipX) canvas.dataset.threadTipX = tipX;
+        if (canvas.dataset.threadTipY !== tipY) canvas.dataset.threadTipY = tipY;
         const visibleTopScreenY = Math.max(originScreenY, -36);
         const visibleBottomScreenY = Math.min(sparkScreenY, h + 36);
 
