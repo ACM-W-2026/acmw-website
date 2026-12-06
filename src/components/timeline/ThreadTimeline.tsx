@@ -67,13 +67,23 @@ const EXHIBITION_COMPACT_MIN_HEIGHT = 480;
 // opening emblem birth and at each of the 4 pioneer stations before unpinning.
 const TRUNK_START_PROGRESS = 0.048;
 const TRUNK_PROGRESS_SPAN = 1 - TRUNK_START_PROGRESS;
-const WORLD_STAGE_HEIGHT = 7344;
-const RESPONSIVE_WORLD_STAGE_HEIGHT = 7200;
-const TIMELINE_STAGE_HEIGHT = 10200;
-const RESPONSIVE_TIMELINE_STAGE_HEIGHT = 9600;
-const DESKTOP_VIEWBOX_HEIGHT = 7200;
-const RESPONSIVE_VIEWBOX_HEIGHT = 7600;
-const RESPONSIVE_MILESTONE_ANCHORS = [1250, 2850, 4450, 6050];
+const MILESTONE_GAP_SCALE = 0.7;
+const compressTimelineY = (y: number, firstAnchorY: number) =>
+  Math.round(firstAnchorY + (y - firstAnchorY) * MILESTONE_GAP_SCALE);
+const DESKTOP_MILESTONE_ANCHORS = [1160, 2690, 4220, 5760].map((y) =>
+  compressTimelineY(y, 1160)
+);
+const RESPONSIVE_MILESTONE_ANCHORS = [1250, 2850, 4450, 6050].map((y) =>
+  compressTimelineY(y, 1250)
+);
+const DESKTOP_VIEWBOX_HEIGHT = compressTimelineY(7200, 1160);
+const RESPONSIVE_VIEWBOX_HEIGHT = compressTimelineY(7600, 1250);
+const WORLD_STAGE_HEIGHT = Math.round(DESKTOP_VIEWBOX_HEIGHT * (7344 / 7200));
+const RESPONSIVE_WORLD_STAGE_HEIGHT = Math.round(RESPONSIVE_VIEWBOX_HEIGHT * (7200 / 7600));
+// Keep the native scroll runway proportional to the shorter world stage so the
+// compressed milestone layout reaches the Mosaic sooner without a long empty tail.
+const TIMELINE_STAGE_HEIGHT = 7530;
+const RESPONSIVE_TIMELINE_STAGE_HEIGHT = 7110;
 const TIMELINE_SVG_SCALE = 1.02;
 
 function getPathProgressAtY(
@@ -163,55 +173,39 @@ function getAdaptiveFormationLeadUnits(
   );
 }
 
+const createMilestoneGeometry = (
+  anchorY: number,
+  cardX: number,
+  isLeft: boolean
+): MilestoneGeometry => {
+  const cardWidth = 400;
+  const cardHeight = 360;
+  const cardY = anchorY - cardHeight / 2;
+  const entryX = isLeft ? cardX + cardWidth : cardX;
+  const connectorStartX = isLeft ? 480 : 520;
+  const connectorControlX = isLeft ? entryX + 20 : entryX - 20;
+
+  return {
+    anchorY,
+    cardX,
+    cardY,
+    cardWidth,
+    cardHeight,
+    entryX,
+    entryY: anchorY,
+    connectorD: `M 500 ${anchorY} C ${connectorStartX} ${anchorY}, ${connectorControlX} ${anchorY}, ${entryX} ${anchorY}`,
+    frameTraceD: isLeft
+      ? getLeftCardPerimeterPath(cardX, cardY, cardWidth, cardHeight, anchorY)
+      : getRightCardPerimeterPath(cardX, cardY, cardWidth, cardHeight, anchorY),
+    isLeft,
+  };
+};
+
 const MILESTONE_GEOMETRIES: Record<string, MilestoneGeometry> = {
-  "PION-01": {
-    anchorY: 1160,
-    cardX: 40,
-    cardY: 980,
-    cardWidth: 400,
-    cardHeight: 360,
-    entryX: 440,
-    entryY: 1160,
-    connectorD: "M 500 1160 C 480 1160, 460 1160, 440 1160",
-    frameTraceD: getLeftCardPerimeterPath(40, 980, 400, 360, 1160),
-    isLeft: true,
-  },
-  "PION-04": {
-    anchorY: 2690,
-    cardX: 560,
-    cardY: 2510,
-    cardWidth: 400,
-    cardHeight: 360,
-    entryX: 560,
-    entryY: 2690,
-    connectorD: "M 500 2690 C 520 2690, 540 2690, 560 2690",
-    frameTraceD: getRightCardPerimeterPath(560, 2510, 400, 360, 2690),
-    isLeft: false,
-  },
-  "PION-05": {
-    anchorY: 4220,
-    cardX: 40,
-    cardY: 4040,
-    cardWidth: 400,
-    cardHeight: 360,
-    entryX: 440,
-    entryY: 4220,
-    connectorD: "M 500 4220 C 480 4220, 460 4220, 440 4220",
-    frameTraceD: getLeftCardPerimeterPath(40, 4040, 400, 360, 4220),
-    isLeft: true,
-  },
-  "PION-06": {
-    anchorY: 5760,
-    cardX: 560,
-    cardY: 5580,
-    cardWidth: 400,
-    cardHeight: 360,
-    entryX: 560,
-    entryY: 5760,
-    connectorD: "M 500 5760 C 520 5760, 540 5760, 560 5760",
-    frameTraceD: getRightCardPerimeterPath(560, 5580, 400, 360, 5760),
-    isLeft: false,
-  },
+  "PION-01": createMilestoneGeometry(DESKTOP_MILESTONE_ANCHORS[0], 40, true),
+  "PION-04": createMilestoneGeometry(DESKTOP_MILESTONE_ANCHORS[1], 560, false),
+  "PION-05": createMilestoneGeometry(DESKTOP_MILESTONE_ANCHORS[2], 40, true),
+  "PION-06": createMilestoneGeometry(DESKTOP_MILESTONE_ANCHORS[3], 560, false),
 };
 
 interface TimelinePathMetrics {
@@ -487,20 +481,20 @@ export const ThreadTimeline: React.FC<ThreadTimelineProps> = ({
   // on alternating sides with balanced, readable archival plaques.
   const responsiveParentPathD = `
     M ${centerRailX} 350
-    C ${centerRailX - 24} 580, ${centerRailX + 26} 900, ${centerRailX} 1250
-    C ${centerRailX + 28} 1680, ${centerRailX - 28} 2360, ${centerRailX} 2850
-    C ${centerRailX + 28} 3280, ${centerRailX - 28} 3960, ${centerRailX} 4450
-    C ${centerRailX + 28} 4880, ${centerRailX - 26} 5560, ${centerRailX} 6050
-    C ${centerRailX + 22} 6550, ${centerRailX} 7100, ${centerRailX} ${RESPONSIVE_VIEWBOX_HEIGHT}
+    C ${centerRailX - 24} 580, ${centerRailX + 26} 900, ${centerRailX} ${RESPONSIVE_MILESTONE_ANCHORS[0]}
+    C ${centerRailX + 28} ${compressTimelineY(1680, 1250)}, ${centerRailX - 28} ${compressTimelineY(2360, 1250)}, ${centerRailX} ${RESPONSIVE_MILESTONE_ANCHORS[1]}
+    C ${centerRailX + 28} ${compressTimelineY(3280, 1250)}, ${centerRailX - 28} ${compressTimelineY(3960, 1250)}, ${centerRailX} ${RESPONSIVE_MILESTONE_ANCHORS[2]}
+    C ${centerRailX + 28} ${compressTimelineY(4880, 1250)}, ${centerRailX - 26} ${compressTimelineY(5560, 1250)}, ${centerRailX} ${RESPONSIVE_MILESTONE_ANCHORS[3]}
+    C ${centerRailX + 22} ${compressTimelineY(6550, 1250)}, ${centerRailX} ${compressTimelineY(7100, 1250)}, ${centerRailX} ${RESPONSIVE_VIEWBOX_HEIGHT}
   `.replace(/\s+/g, " ").trim();
 
   const desktopParentPathD = `
     M 500 350
-    C 500 600, 434 860, 500 1160
-    C 566 1540, 434 2290, 500 2690
-    C 566 3070, 434 3820, 500 4220
-    C 566 4600, 440 5360, 500 5760
-    C 550 6260, 478 6760, 500 ${DESKTOP_VIEWBOX_HEIGHT}
+    C 500 600, 434 860, 500 ${DESKTOP_MILESTONE_ANCHORS[0]}
+    C 566 ${compressTimelineY(1540, 1160)}, 434 ${compressTimelineY(2290, 1160)}, 500 ${DESKTOP_MILESTONE_ANCHORS[1]}
+    C 566 ${compressTimelineY(3070, 1160)}, 434 ${compressTimelineY(3820, 1160)}, 500 ${DESKTOP_MILESTONE_ANCHORS[2]}
+    C 566 ${compressTimelineY(4600, 1160)}, 440 ${compressTimelineY(5360, 1160)}, 500 ${DESKTOP_MILESTONE_ANCHORS[3]}
+    C 550 ${compressTimelineY(6260, 1160)}, 478 ${compressTimelineY(6760, 1160)}, 500 ${DESKTOP_VIEWBOX_HEIGHT}
   `.replace(/\s+/g, " ").trim();
   const parentPathD = isResponsiveComposition ? responsiveParentPathD : desktopParentPathD;
 
