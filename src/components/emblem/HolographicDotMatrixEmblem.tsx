@@ -40,13 +40,15 @@ export const HolographicDotMatrixEmblem: React.FC<HolographicDotMatrixEmblemProp
         return DotMatrixSimulation.fromRgbaBuffer(rgba, sampleRes, sampleRes, {
           width: logicalW,
           height: logicalH,
-          spacing: isCoarse ? 1.85 : 1.45,
-          alphaThreshold: 18,
+          spacing: isCoarse ? 1.8 : 1.38,
+          alphaThreshold: 22,
           forceRadius: isCoarse ? 72 : 66,
           forceStrength: 2700,
           springStiffness: 155,
           dampingPerSec: 0.014,
           maxDisplacement: 52,
+          dotScale: 1.08,
+          sharpCore: true,
         });
       },
     });

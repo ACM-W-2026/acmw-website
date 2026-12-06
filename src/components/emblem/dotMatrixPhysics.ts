@@ -24,6 +24,8 @@ export interface DotMatrixOptions {
   springStiffness?: number;
   dampingPerSec?: number;
   maxDisplacement?: number;
+  dotScale?: number;
+  sharpCore?: boolean;
 }
 
 const MAX_DT = 0.033;
@@ -63,6 +65,8 @@ export class DotMatrixSimulation {
   springStiffness: number;
   dampingPerSec: number;
   maxDisplacement: number;
+  readonly dotScale: number;
+  readonly sharpCore: boolean;
 
   private settled = true;
 
@@ -100,6 +104,8 @@ export class DotMatrixSimulation {
     this.springStiffness = opts.springStiffness ?? 115;
     this.dampingPerSec = opts.dampingPerSec ?? 0.032;
     this.maxDisplacement = opts.maxDisplacement ?? 52;
+    this.dotScale = opts.dotScale ?? 1.46;
+    this.sharpCore = opts.sharpCore ?? false;
   }
 
   /**
@@ -534,6 +540,7 @@ interface CachedSimRender {
   workCanvas: HTMLCanvasElement;
   workCtx: CanvasRenderingContext2D | null;
   workImageData: ImageData | null;
+  workHasRest: boolean;
 }
 
 /**
@@ -550,13 +557,16 @@ function splatMicroDot(
   cr: number,
   cg: number,
   cb: number,
-  alphaScale: number
+  alphaScale: number,
+  sharpCore = false
 ): void {
   const x0 = Math.max(0, Math.floor(cx - rPx));
   const x1 = Math.min(bufW - 1, Math.ceil(cx + rPx));
   const y0 = Math.max(0, Math.floor(cy - rPx));
   const y1 = Math.min(bufH - 1, Math.ceil(cy + rPx));
   const invR2 = 1 / Math.max(0.25, rPx * rPx);
+  const coreThresh = sharpCore ? 0.48 : 0.32;
+  const edgeSlope = sharpCore ? 1.92 : 1.47;
 
   for (let iy = y0; iy <= y1; iy++) {
     const dy = iy + 0.5 - cy;
@@ -567,8 +577,7 @@ function splatMicroDot(
       const dNorm2 = (dx * dx + dy2) * invR2;
       if (dNorm2 >= 1) continue;
 
-      // Solid inner core (dNorm2 <= 0.32) + smooth optical perimeter
-      const falloff = dNorm2 <= 0.32 ? 1 : (1 - dNorm2) * 1.47;
+      const falloff = dNorm2 <= coreThresh ? 1 : (1 - dNorm2) * edgeSlope;
       const sa = alphaScale * (falloff > 1 ? 1 : falloff);
       const sa255 = (sa * 255 + 0.5) | 0;
       if (sa255 <= 0) continue;
@@ -621,7 +630,7 @@ export class DotSpriteAtlas {
       : new ImageData(bufW, bufH);
 
     const restBuf = restImageData.data;
-    const rPx = Math.max(1.15, baseDrawSize * 0.5 * dpr);
+    const rPx = Math.max(0.95, baseDrawSize * 0.5 * dpr);
     for (let i = 0; i < sim.count; i++) {
       splatMicroDot(
         restBuf,
@@ -633,8 +642,12 @@ export class DotSpriteAtlas {
         sim.r[i],
         sim.g[i],
         sim.b[i],
-        sim.baseAlpha[i]
+        sim.baseAlpha[i],
+        sim.sharpCore
       );
+    }
+    if (workCtx) {
+      workCtx.putImageData(restImageData, 0, 0);
     }
 
     const cached: CachedSimRender = {
@@ -645,6 +658,7 @@ export class DotSpriteAtlas {
       workCanvas,
       workCtx,
       workImageData,
+      workHasRest: true,
     };
     this.simCache.set(sim, cached);
     return cached;
@@ -688,9 +702,9 @@ export function renderDotMatrix(
   usePartialDirty = false
 ): void {
   const isFullCanvas = offsetX === 0 && offsetY === 0 && scale === 1;
-  const baseDrawSize = Math.max(2.05, sim.spacing * 1.46);
+  const baseDrawSize = Math.max(1.6, sim.spacing * sim.dotScale);
   const cached = atlas.getSimCache(sim, dpr, baseDrawSize);
-  const rPxBase = Math.max(1.15, baseDrawSize * 0.5 * dpr);
+  const rPxBase = Math.max(0.95, baseDrawSize * 0.5 * dpr);
 
   // Full dedicated portrait canvas + direct putImageData fast path (zero Canvas drawImage churn)
   if (isFullCanvas && masterAlpha >= 0.99 && cached.workImageData) {
@@ -786,8 +800,12 @@ export function renderDotMatrix(
   // Scaled / offset composite path (e.g. LivingHelixOverlay emblem): splat to workCanvas + 1 drawImage
   if (cached.workCtx && cached.workImageData) {
     if (sim.isSettled()) {
-      cached.workCtx.putImageData(cached.restImageData, 0, 0);
+      if (!cached.workHasRest) {
+        cached.workCtx.putImageData(cached.restImageData, 0, 0);
+        cached.workHasRest = true;
+      }
     } else {
+      cached.workHasRest = false;
       const workBuf = cached.workImageData.data;
       workBuf.fill(0);
       for (let i = 0; i < sim.count; i++) {
@@ -807,7 +825,8 @@ export function renderDotMatrix(
           sim.r[i],
           sim.g[i],
           sim.b[i],
-          sim.baseAlpha[i]
+          sim.baseAlpha[i],
+          sim.sharpCore
         );
       }
       cached.workCtx.putImageData(cached.workImageData, 0, 0);

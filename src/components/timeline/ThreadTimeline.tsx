@@ -1,8 +1,8 @@
 "use client";
 
 import React, { useRef, useState, useEffect, useLayoutEffect, useMemo } from "react";
+import Image from "next/image";
 import gsap from "gsap";
-import { HolographicDotMatrixPortrait } from "../emblem/HolographicDotMatrixPortrait";
 import { MotionPathPlugin } from "gsap/MotionPathPlugin";
 import { useGSAP } from "@gsap/react";
 import { APPROVED_HISTORICAL_MILESTONES } from "../../data/historicalMilestones";
@@ -76,7 +76,8 @@ const DESKTOP_MILESTONE_ANCHORS = [1160, 2690, 4220, 5760].map((y) =>
 const RESPONSIVE_MILESTONE_ANCHORS = [1250, 2850, 4450, 6050].map((y) =>
   compressTimelineY(y, 1250)
 );
-const DESKTOP_VIEWBOX_HEIGHT = compressTimelineY(7200, 1160);
+// Keep a proportional tail after PION-06 so the final exhibit opens before the Mosaic runway.
+const DESKTOP_VIEWBOX_HEIGHT = 5740;
 const RESPONSIVE_VIEWBOX_HEIGHT = compressTimelineY(7600, 1250);
 const WORLD_STAGE_HEIGHT = Math.round(DESKTOP_VIEWBOX_HEIGHT * (7344 / 7200));
 const RESPONSIVE_WORLD_STAGE_HEIGHT = Math.round(RESPONSIVE_VIEWBOX_HEIGHT * (7200 / 7600));
@@ -1980,7 +1981,7 @@ export const ThreadTimeline: React.FC<ThreadTimelineProps> = ({
                         className="pointer-events-none absolute inset-0 opacity-100 border-0"
                       />
 
-                      {/* Left Wing (38%): Interactive Holographic Dot-Matrix Portrait */}
+                      {/* Left Wing (38%): Ethereal Illuminated Archival Portrait Cutout */}
                       <div
                         ref={(el) => {
                           portraitRefs.current[m.id] = el;
@@ -1988,6 +1989,13 @@ export const ThreadTimeline: React.FC<ThreadTimelineProps> = ({
                         className="group/portrait relative z-10 flex h-full w-[38%] shrink-0 flex-col items-center justify-center p-1 select-none"
                         style={{ opacity: 0, visibility: "hidden" }}
                       >
+                        {/* Ethereal radial back-glow (intensifies on hover, zero heavy blur surface) */}
+                        <div
+                          className="absolute inset-0 rounded-full pointer-events-none opacity-75 transition-opacity duration-300 [@media(hover:hover)]:group-hover/portrait:opacity-100"
+                          style={{
+                            background: `radial-gradient(ellipse at 50% 50%, ${m.glowColor || "rgba(21,149,208,0.28)"}, transparent 68%)`,
+                          }}
+                        />
                         <div
                           className={
                             portraitMaxHeightPx !== undefined
@@ -1996,14 +2004,21 @@ export const ThreadTimeline: React.FC<ThreadTimelineProps> = ({
                           }
                         >
                           {m.cutoutUrl || m.silhouetteUrl || m.portraitUrl ? (
-                            <HolographicDotMatrixPortrait
+                            <Image
                               src={m.cutoutUrl || m.silhouetteUrl || m.portraitUrl || ""}
-                              alt={`Archival dot-matrix portrait of ${m.person}`}
-                              accentColor={m.accentColor || "#1595D0"}
-                              glowColor={m.glowColor || "rgba(21,149,208,0.28)"}
-                              maxHeightPx={portraitMaxHeightPx}
-                              eager={m.id === "PION-01"}
-                              prefersReducedMotion={prefersReducedMotion}
+                              alt={`Archival cutout of ${m.person}`}
+                              width={520}
+                              height={640}
+                              className="max-h-[480px] xl:max-h-[520px] w-auto max-w-full object-contain transition-[transform,filter] duration-300 ease-out [@media(hover:hover)]:group-hover/portrait:scale-[1.04] [@media(hover:hover)]:group-hover/portrait:-translate-y-1"
+                              style={{
+                                ...(portraitMaxHeightPx !== undefined
+                                  ? { maxHeight: `${portraitMaxHeightPx}px` }
+                                  : {}),
+                                filter: `drop-shadow(0 0 12px ${m.accentColor || "#1595D0"}90) drop-shadow(0 0 28px ${m.accentColor || "#1595D0"}4A)`,
+                              }}
+                              loading={m.id === "PION-01" ? "eager" : "lazy"}
+                              decoding="async"
+                              unoptimized
                             />
                           ) : (
                             <div className="flex flex-col items-center justify-center p-6 text-center">
@@ -2093,15 +2108,17 @@ export const ThreadTimeline: React.FC<ThreadTimelineProps> = ({
                         className="relative z-10 mb-3 flex items-center gap-4"
                       >
                         <div className="relative w-20 h-20 sm:w-24 sm:h-24 flex items-center justify-center shrink-0">
+                          <div className="absolute inset-0 rounded-full bg-[radial-gradient(ellipse_at_50%_50%,rgba(229,169,60,0.22),transparent_70%)] pointer-events-none" />
                           {m.cutoutUrl || m.silhouetteUrl || m.portraitUrl ? (
-                            <HolographicDotMatrixPortrait
+                            <Image
                               src={m.cutoutUrl || m.silhouetteUrl || m.portraitUrl || ""}
-                              alt={`Archival dot-matrix portrait of ${m.person}`}
-                              accentColor={m.accentColor || "#1595D0"}
-                              glowColor={m.glowColor || "rgba(229,169,60,0.22)"}
-                              compact
-                              prefersReducedMotion={prefersReducedMotion}
-                              className="w-full h-full"
+                              alt={`Archival cutout of ${m.person}`}
+                              width={96}
+                              height={96}
+                              className="max-h-full max-w-full w-auto h-auto object-contain transition-transform duration-300 [@media(hover:hover)]:hover:scale-105"
+                              loading="lazy"
+                              decoding="async"
+                              unoptimized
                             />
                           ) : (
                             <MilestoneThematicSymbol
@@ -2355,16 +2372,22 @@ export const ThreadTimeline: React.FC<ThreadTimelineProps> = ({
                       {/* Silhouette + Name Header */}
                       <div className="flex items-center gap-2 mb-1.5">
                         <div className="relative h-12 w-12 shrink-0 flex items-center justify-center select-none">
+                          <div
+                            className="absolute inset-0 rounded-full pointer-events-none"
+                            style={{
+                              background: `radial-gradient(ellipse at 50% 50%, ${m.glowColor || "rgba(21,149,208,0.22)"}, transparent 70%)`,
+                            }}
+                          />
                           {m.cutoutUrl || m.silhouetteUrl || m.portraitUrl ? (
-                            <HolographicDotMatrixPortrait
+                            <Image
                               src={m.cutoutUrl || m.silhouetteUrl || m.portraitUrl || ""}
                               alt={`Archival silhouette of ${m.person}`}
-                              accentColor={m.accentColor || "#1595D0"}
-                              glowColor={m.glowColor || "rgba(21,149,208,0.22)"}
-                              compact
-                              eager={m.id === "PION-01"}
-                              prefersReducedMotion={prefersReducedMotion}
-                              className="w-full h-full"
+                              width={80}
+                              height={80}
+                              className="max-h-full max-w-full w-auto h-auto object-contain"
+                              loading={m.id === "PION-01" ? "eager" : "lazy"}
+                              decoding="async"
+                              unoptimized
                             />
                           ) : (
                             <MilestoneThematicSymbol
@@ -2413,16 +2436,22 @@ export const ThreadTimeline: React.FC<ThreadTimelineProps> = ({
                     <div>
                       <div className="grid grid-cols-[100px_minmax(0,1fr)] items-center gap-3">
                         <div className="flex h-24 w-[100px] items-center justify-center p-1 select-none relative">
+                          <div
+                            className="absolute inset-0 rounded-full pointer-events-none"
+                            style={{
+                              background: `radial-gradient(ellipse at 50% 50%, ${m.glowColor || "rgba(21,149,208,0.2)"}, transparent 70%)`,
+                            }}
+                          />
                           {m.cutoutUrl || m.silhouetteUrl || m.portraitUrl ? (
-                            <HolographicDotMatrixPortrait
+                            <Image
                               src={m.cutoutUrl || m.silhouetteUrl || m.portraitUrl || ""}
                               alt={`Archival silhouette of ${m.person}`}
-                              accentColor={m.accentColor || "#1595D0"}
-                              glowColor={m.glowColor || "rgba(21,149,208,0.2)"}
-                              compact
-                              eager={m.id === "PION-01"}
-                              prefersReducedMotion={prefersReducedMotion}
-                              className="w-full h-full"
+                              width={80}
+                              height={80}
+                              className="max-h-full max-w-full w-auto h-auto object-contain"
+                              loading={m.id === "PION-01" ? "eager" : "lazy"}
+                              decoding="async"
+                              unoptimized
                             />
                           ) : (
                             <MilestoneThematicSymbol

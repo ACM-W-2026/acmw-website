@@ -217,18 +217,18 @@ export const LivingHelixOverlay: React.FC<LivingHelixOverlayProps> = ({
 
     measureLayout();
 
-    // Pre-bake emblem and halo sprites once so drawFrame never runs 5x shadowBlur or createRadialGradient per frame
+    // Pre-bake restrained crisp aura sprites (low haze so HD dot-matrix emblem stays razor sharp)
     const makeCoreSprite = () => {
       const c = document.createElement("canvas");
       c.width = 160;
       c.height = 160;
       const octx = c.getContext("2d");
       if (octx) {
-        const g = octx.createRadialGradient(80, 80, 2, 80, 80, 80);
-        g.addColorStop(0, "rgba(255, 250, 232, 0.90)");
-        g.addColorStop(0.28, "rgba(237, 36, 122, 0.52)");
-        g.addColorStop(0.56, "rgba(56, 189, 248, 0.44)");
-        g.addColorStop(0.82, "rgba(39, 143, 155, 0.18)");
+        const g = octx.createRadialGradient(80, 80, 1, 80, 80, 80);
+        g.addColorStop(0, "rgba(255, 250, 232, 0.56)");
+        g.addColorStop(0.26, "rgba(237, 36, 122, 0.24)");
+        g.addColorStop(0.56, "rgba(56, 189, 248, 0.18)");
+        g.addColorStop(0.84, "rgba(39, 143, 155, 0.06)");
         g.addColorStop(1, "rgba(4, 7, 12, 0)");
         octx.fillStyle = g;
         octx.fillRect(0, 0, 160, 160);
@@ -241,26 +241,24 @@ export const LivingHelixOverlay: React.FC<LivingHelixOverlayProps> = ({
       c.height = 256;
       const octx = c.getContext("2d");
       if (octx) {
-        const g = octx.createRadialGradient(128, 128, 8, 128, 128, 128);
-        g.addColorStop(0, "rgba(255, 244, 224, 0.42)");
-        g.addColorStop(0.32, "rgba(237, 36, 122, 0.42)");
-        g.addColorStop(0.58, "rgba(21, 149, 208, 0.44)");
-        g.addColorStop(0.82, "rgba(39, 143, 155, 0.18)");
+        const g = octx.createRadialGradient(128, 128, 12, 128, 128, 128);
+        g.addColorStop(0, "rgba(255, 244, 224, 0.16)");
+        g.addColorStop(0.36, "rgba(237, 36, 122, 0.16)");
+        g.addColorStop(0.64, "rgba(21, 149, 208, 0.18)");
+        g.addColorStop(0.86, "rgba(39, 143, 155, 0.06)");
         g.addColorStop(1, "rgba(4, 7, 12, 0)");
         octx.fillStyle = g;
         octx.fillRect(0, 0, 256, 256);
       }
       return c;
     };
-    const makeEmblemSprite = (flareLevel: number) => createAcmwEmblemCanvas(300, flareLevel, 1, true);
 
     const coreIgniteSprite = makeCoreSprite();
     const emblemHaloSprite = makeHaloSprite();
-    const emblemFlareSprite = makeEmblemSprite(1);
 
-    // Interactive particle dot-matrix simulation for converged starting SSN ACM-W logo on /
-    const EMBLEM_STAGE_PX = 256;
-    const EMBLEM_RENDER_SCALE_RATIO = 0.54;
+    // High-definition interactive particle dot-matrix simulation for converged SSN ACM-W logo on /
+    const EMBLEM_STAGE_PX = 280;
+    const EMBLEM_RENDER_SCALE_RATIO = 0.5;
     const emblemSampleRes = EMBLEM_STAGE_PX * 2;
     const emblemRawCanvas = createAcmwEmblemCanvas(emblemSampleRes, 0, 1.58, false);
     const emblemRawCtx = emblemRawCanvas.getContext("2d");
@@ -273,13 +271,15 @@ export const LivingHelixOverlay: React.FC<LivingHelixOverlayProps> = ({
           {
             width: EMBLEM_STAGE_PX,
             height: EMBLEM_STAGE_PX,
-            spacing: stageWidthPx < 640 ? 2.1 : 1.65,
-            alphaThreshold: 18,
-            forceRadius: 72,
+            spacing: stageWidthPx < 640 ? 1.8 : 1.38,
+            alphaThreshold: 22,
+            forceRadius: 74,
             forceStrength: 2700,
             springStiffness: 155,
             dampingPerSec: 0.014,
             maxDisplacement: 54,
+            dotScale: 1.08,
+            sharpCore: true,
           }
         )
       : null;
@@ -420,30 +420,30 @@ export const LivingHelixOverlay: React.FC<LivingHelixOverlayProps> = ({
           : Math.min(1, Math.max(0, (progress - 0.002) / 0.030));
         // Stars accelerate inward to a tight birth singularity rather than stopping in a wide ring
         const tighten = Math.pow(1 - convergence, 1.35);
-        // Logo remains completely hidden until stars nearly finish converging (convergence >= 0.87)
+        // Logo materializes fluidly from converged stars without blurry flare scale bounce
         const birthProgress = prefersReducedMotion
           ? 1
-          : Math.min(1, Math.max(0, (progress - 0.028) / 0.015));
+          : Math.min(1, Math.max(0, (progress - 0.024) / 0.018));
         const emblemAlpha = birthProgress * emblemFade;
         const birthFlare = prefersReducedMotion
           ? 0
-          : Math.sin(Math.min(1, Math.max(0, (progress - 0.028) / 0.024)) * Math.PI);
+          : Math.sin(Math.min(1, Math.max(0, (progress - 0.024) / 0.020)) * Math.PI);
 
-        // Motes flare brighter near core convergence, then dissolve cleanly once logo is forged
+        // Motes converge cleanly into crisp particle positions and dissipate smoothly
         const moteDissipate = prefersReducedMotion
           ? 0
-          : Math.max(0, Math.min(1, (progress - 0.036) / 0.016));
+          : Math.max(0, Math.min(1, (progress - 0.032) / 0.014));
 
-        const emblemScale = 1.18 + birthProgress * 0.28 + birthFlare * 0.08;
-        const structSnap = Math.pow(convergence, 1.4);
+        const emblemScale = 1.24 + birthProgress * 0.22;
+        const structSnap = Math.pow(convergence, 1.3);
 
         ctx.save();
         for (let b = 0; b < EMBLEM_BUCKET_COLORS.length; b += 1) {
           const c = EMBLEM_BUCKET_COLORS[b];
           const baseMoteAlpha =
-            (0.65 + convergence * 0.5) * (1 - moteDissipate) * emblemFade;
+            (0.68 + convergence * 0.45) * (1 - moteDissipate) * emblemFade;
           if (baseMoteAlpha <= 0.02) continue;
-          ctx.fillStyle = rgbString(c, Math.min(1, baseMoteAlpha * 0.85));
+          ctx.fillStyle = rgbString(c, Math.min(1, baseMoteAlpha * 0.88));
           ctx.beginPath();
           for (const mote of motesRef.current) {
             if (mote.bucket !== b) continue;
@@ -458,18 +458,18 @@ export const LivingHelixOverlay: React.FC<LivingHelixOverlayProps> = ({
             const destY = emblemDrawY + mote.targetY * emblemScale;
             const mx = spiralX + (destX - spiralX) * structSnap;
             const my = spiralY + (destY - spiralY) * structSnap;
-            const r = mote.size * (1 + convergence * 0.35);
+            const r = Math.max(0.75, mote.size * (0.95 - convergence * 0.2));
             ctx.moveTo(mx + r, my);
             ctx.arc(mx, my, r, 0, Math.PI * 2);
           }
           ctx.fill();
         }
 
-        // Converging stellar ignition core right as stars coalesce before/during logo birth
-        if (!prefersReducedMotion && convergence > 0.45 && emblemFade > 0.05) {
+        // Restrained focal ignition core as converging stars coalesce
+        if (!prefersReducedMotion && convergence > 0.45 && moteDissipate < 0.98 && emblemFade > 0.05) {
           const coreStrength =
-            Math.min(1, (convergence - 0.45) / 0.55) * (1 - moteDissipate * 0.45) * emblemFade;
-          const coreRadius = 34 + birthFlare * 46;
+            Math.min(1, (convergence - 0.45) / 0.55) * (1 - moteDissipate) * 0.72 * emblemFade;
+          const coreRadius = 24 + birthFlare * 24;
           ctx.globalAlpha = coreStrength;
           ctx.drawImage(
             coreIgniteSprite,
@@ -489,8 +489,8 @@ export const LivingHelixOverlay: React.FC<LivingHelixOverlayProps> = ({
         if (emblemAlpha > 0.02) {
           ctx.save();
           ctx.translate(originScreenX, emblemDrawY);
-          const auraRadius = 112 + birthFlare * 38;
-          ctx.globalAlpha = Math.min(1, emblemAlpha * (0.85 + birthFlare * 0.35));
+          const auraRadius = 92 + birthFlare * 18;
+          ctx.globalAlpha = Math.min(0.46, emblemAlpha * (0.36 + birthFlare * 0.14));
           ctx.drawImage(
             emblemHaloSprite,
             -auraRadius,
@@ -498,13 +498,6 @@ export const LivingHelixOverlay: React.FC<LivingHelixOverlayProps> = ({
             auraRadius * 2,
             auraRadius * 2
           );
-          if (birthFlare > 0.04) {
-            ctx.save();
-            ctx.scale(emblemScale, emblemScale);
-            ctx.globalAlpha = emblemAlpha * birthFlare * 0.55;
-            ctx.drawImage(emblemFlareSprite, -75, -75, 150, 150);
-            ctx.restore();
-          }
           ctx.restore();
 
           if (emblemDotSim) {

@@ -114,9 +114,9 @@ export function drawAcmwEmblem(
     octx.shadowBlur = 12 + flareLevel * 10;
     octx.shadowColor = "rgba(245, 248, 250, 0.78)";
   } else {
-    // Bold geometric sans + subtle stroke reinforce for clean HD micro-dot glyph separation
-    octx.font = '700 10.6px "DM Sans", system-ui, -apple-system, sans-serif';
-    octx.lineWidth = 0.55;
+    // Crisp high-definition sans wordmark without thick stroke bloat so counters stay razor sharp
+    octx.font = '700 9.8px "DM Sans", system-ui, -apple-system, sans-serif';
+    octx.lineWidth = 0.25;
     octx.strokeStyle = "#FFFFFF";
     octx.strokeText("SSN  ACM-W", 0, 1.8);
   }
