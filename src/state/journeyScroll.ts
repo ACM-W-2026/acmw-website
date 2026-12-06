@@ -374,7 +374,7 @@ export interface JourneyProgressRegistry {
   historyMap: JourneyProgressMapPoint[] | null;
   chapters?: JourneyChapterStop[] | null;
   onExhibitProgress?: ((id: string, progress: number) => void) | null;
-  setStationDisplacement?: ((id: string, dropCssPx: number) => number | null) | null;
+  alignStationToProgress?: ((id: string, progress: number, weight: number) => void) | null;
 }
 
 export interface JourneyStageLayout {
