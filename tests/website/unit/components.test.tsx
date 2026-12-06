@@ -80,7 +80,7 @@ describe("Component Rendering & Visual Hierarchy Suite", () => {
     for (const region of regions) {
       expect(html).toContain(`id="mosaic-clip-${region}"`);
     }
-    expect(html).toContain('aria-label="CSpathshala, Coming Soon" aria-disabled="true"');
+    expect(html).toContain('aria-label="CSpathshala, in development" aria-disabled="true"');
     expect(html).toContain('id="mosaic-weave"');
     expect(html).not.toMatch(/href="\/(?:outreach|join-us)"/);
   });
