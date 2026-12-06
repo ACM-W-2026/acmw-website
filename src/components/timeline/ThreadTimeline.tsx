@@ -1376,7 +1376,7 @@ export const ThreadTimeline: React.FC<ThreadTimelineProps> = ({
       const trunkProgress = Math.max(0, (progress - TRUNK_START_PROGRESS) / TRUNK_PROGRESS_SPAN);
 
       const revealThreshold = isExhibitionViewport
-        ? Math.max(0, anchorP - leadP * 0.55)
+        ? approachP
         : approachP + leadP * 0.42;
 
       if (trunkProgress >= revealThreshold) {
