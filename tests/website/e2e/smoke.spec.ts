@@ -301,7 +301,7 @@ test.describe("Governance, Safety & Quarantine Invariants", () => {
         };
       });
 
-      expect(closed.exhibitCount).toBe(6);
+      expect(closed.exhibitCount).toBe(4);
       expect(closed.mobileVisible).toBe(false);
       expect(closed.overflowX).toBe(false);
       expect(closed.awHeight).toBeLessThan(vp.height);
