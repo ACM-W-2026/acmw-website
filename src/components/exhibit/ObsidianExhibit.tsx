@@ -3782,7 +3782,9 @@ export const ObsidianExhibit = forwardRef<ObsidianExhibitHandle, ObsidianExhibit
         entranceDelayRef.current = gsap.delayedCall(0.12, () => {
           entranceDelayRef.current = null;
           if (animTimeline.current) {
-            animTimeline.current.timeScale(2.9).play(0);
+            // A scroll reversal can re-enter while the exhibit is closing.
+            // Resume that pose instead of snapping back to the closed frame.
+            animTimeline.current.timeScale(2.9).play();
           }
         });
       },
