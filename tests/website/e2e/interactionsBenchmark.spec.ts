@@ -72,22 +72,31 @@ test.describe("Benchmark Readiness: Desktop & Mobile Interactions Across Site", 
       await expect.poll(async () => sheet.getAttribute("data-cloth-state"), { timeout: 8000 }).toBe("resting");
     }
 
-    // HD Dot-Matrix Portrait at PION-01 has crisp dense particle count & reacts cleanly to pointer sweep
-    const portrait = page.locator('[data-testid="milestone-PION-01"] [data-testid="dot-matrix-portrait"]');
-    await expect.poll(
-      async () => Number(await portrait.getAttribute("data-dotmatrix-count")),
-      { timeout: 6000 }
-    ).toBeGreaterThan(1500);
+    // Archival cutout portrait at PION-01 loads crisp image with ethereal drop-shadow glow
+    const portraitImg = page.locator('[data-testid="milestone-PION-01"] img[alt*="Ada Lovelace"]');
+    await expect(portraitImg).toBeVisible({ timeout: 6000 });
+    const portraitCheck = await portraitImg.evaluate((el: HTMLImageElement) => ({
+      complete: el.complete,
+      naturalWidth: el.naturalWidth,
+      filter: getComputedStyle(el).filter,
+    }));
+    expect(portraitCheck.complete).toBe(true);
+    expect(portraitCheck.naturalWidth).toBeGreaterThan(50);
+    expect(portraitCheck.filter).toContain("drop-shadow");
 
-    const pBox = await portrait.boundingBox();
-    expect(pBox).not.toBeNull();
-    if (pBox) {
-      await page.mouse.move(pBox.x + pBox.width * 0.25, pBox.y + pBox.height * 0.4);
-      await page.mouse.move(pBox.x + pBox.width * 0.75, pBox.y + pBox.height * 0.5, { steps: 8 });
-      await expect.poll(async () => portrait.getAttribute("data-dotmatrix-state"), { timeout: 3000 }).toBe("active");
-      await page.mouse.move(10, 10);
-      await expect.poll(async () => portrait.getAttribute("data-dotmatrix-state"), { timeout: 8000 }).toBe("resting");
-    }
+    // Interactive origin HD dot-matrix emblem at top responds & recovers cleanly
+    await page.evaluate(() => window.scrollTo({ top: 360, behavior: "instant" }));
+    const overlay = page.getByTestId("living-helix-overlay");
+    await expect
+      .poll(async () => Number(await overlay.getAttribute("data-emblem-count")), { timeout: 6000 })
+      .toBeGreaterThan(2000);
+    const ex = Number(await overlay.getAttribute("data-emblem-x"));
+    const ey = Number(await overlay.getAttribute("data-emblem-y"));
+    await page.mouse.move(ex - 70, ey);
+    await page.mouse.move(ex + 70, ey, { steps: 6 });
+    await expect.poll(async () => overlay.getAttribute("data-emblem-state"), { timeout: 3000 }).toBe("active");
+    await page.mouse.move(10, 10);
+    await expect.poll(async () => overlay.getAttribute("data-emblem-state"), { timeout: 8000 }).toBe("resting");
 
     // Verify every site route on desktop renders without horizontal overflow or rAF stall
     for (const route of ALL_SITE_ROUTES.filter((r) => r !== "/")) {
@@ -120,16 +129,11 @@ test.describe("Benchmark Readiness: Desktop & Mobile Interactions Across Site", 
     await page.goto("/", { waitUntil: "networkidle" });
     await page.waitForTimeout(450);
 
-    // Mobile portrait dot-matrix renders cleanly with pan-y scroll safety
-    const mobilePortrait = page
-      .locator('[data-testid="mobile-milestone-PION-01"] [data-testid="dot-matrix-portrait"]')
+    // Mobile cutout silhouette renders cleanly alongside HD emblem at top
+    const mobileCutout = page
+      .locator('[data-testid="mobile-milestone-PION-01"] img[alt*="Ada Lovelace"]')
       .first();
-    await expect(mobilePortrait).toBeAttached();
-    const touchAction = await mobilePortrait.evaluate((el) => getComputedStyle(el).touchAction);
-    expect(touchAction).toBe("pan-y");
-    await expect
-      .poll(async () => Number(await mobilePortrait.getAttribute("data-dotmatrix-count")), { timeout: 6000 })
-      .toBeGreaterThan(180);
+    await expect(mobileCutout).toBeAttached();
 
     // Scroll timeline cleanly on mobile without desktop cloth canvas allocation
     const desktopCanvasAllocated = await page.evaluate(() => {

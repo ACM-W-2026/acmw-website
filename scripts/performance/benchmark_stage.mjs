@@ -403,8 +403,6 @@ async function runDesktopBenchmark() {
   await page.waitForTimeout(300);
   const sheetBox = await page.locator('[data-exhibit-id="PION-01"] .obsidian-sheet').boundingBox();
   const clothDragStats = await measurePointerSweepRaf(page, sheetBox, 1100, true);
-  const portraitBox = await page.locator('[data-testid="milestone-PION-01"] [data-testid="dot-matrix-portrait"]').boundingBox();
-  const portraitHoverStats = await measurePointerSweepRaf(page, portraitBox, 1000, false);
 
   // 4. Full-Site Multi-Route Scroll Benchmark
   const routeBenchmarks = await benchmarkRoutesSweep(
@@ -426,7 +424,6 @@ async function runDesktopBenchmark() {
     scrollLongTasks: scrollRaw.longTasks,
     emblemHoverStats,
     clothDragStats,
-    portraitHoverStats,
     routeBenchmarks,
     jsHeapUsedMB: Math.round((getMetric(metricsAfter, "JSHeapUsedSize") / 1048576) * 10) / 10,
     tracingTop: summarizeTraceEvents(traceEvents),
