@@ -2,23 +2,23 @@
 
 The website for the SSN ACM-W Student Chapter at SSN College of Engineering. It introduces the chapter, brings its events, projects and publications together, and helps students find ways to get involved.
 
-The site opens with **The Thread We Carry**, a scroll-driven journey through six women whose work shaped computing. The journey ends at an interactive fork. Visitors can also jump to the **Living Mosaic**, a butterfly-shaped homepage that links to the chapter's sections.
+The site opens with **The Thread We Carry**, a scroll-driven journey through six women whose work shaped computing. After the final exhibit, the thread weaves into the **Living Mosaic**, an interactive homepage that links to the chapter's sections. Visitors can also jump directly to the Mosaic.
 
 ## Explore the website
 
 | Page | What you'll find |
 | --- | --- |
-| `/` · The Thread We Carry | Illustrated milestones from Ada Lovelace to Fei-Fei Li, with shortcuts to the navigation fork and Living Mosaic. |
+| `/` · The Thread We Carry | Illustrated milestones from Ada Lovelace to Fei-Fei Li, with shortcuts to the formation and Living Mosaic. |
 | `/home` · Living Mosaic | An interactive map of the chapter's sections. |
 | `/about` · About ACM-W | The chapter's mission, history and charter. |
 | `/events` · Events & Experiences | Hackathons, coding contests, talks and workshops, including YŪGO’26, Code in Tandem and WISE. |
 | `/projects` · Projects & Research | Student work in systems and networking, including Orderbook, IIsy and TCP Sniffer. |
 | `/editorial` · Editorial & Gazette | Chapter stories, individual article pages and a rotating archive of five Gazette editions with a page-turn reader and PDF links. |
 | `/outreach` · Outreach & CS Pathshala | The chapter's computational thinking workshops and outreach work with schools. |
-| `/team` · Team & Leadership | Chapter governance and faculty coordination. |
-| `/join-us` · Join Us | Ways to get involved with the student chapter and explore ACM membership. |
+| `/team` · Team & Leadership | Faculty leadership and the student council roster. |
+| `/home#join-us` · Join Us | Ways to get involved with the student chapter and explore ACM membership. |
 
-The Events and Projects sections are being expanded with a browsable event reel, filters and event detail pages, and an interactive 3D project lab with a reading view.
+Events has a browsable reel and individual event pages. Projects has an interactive 3D lab and a reading view. The former `/join-us` URL redirects to the membership section of the Mosaic.
 
 ## Run locally
 

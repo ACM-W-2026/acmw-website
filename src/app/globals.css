@@ -1,7 +1,674 @@
 @import "tailwindcss";
 
-body {
-  background: #09090b;
-  color: #fafafa;
-  font-family: Arial, Helvetica, sans-serif;
+@layer base {
+  :root {
+    /* Handbook Exact Foundation Tokens */
+    --color-graphite: #0D131C;      /* Root background, intro, mosaic negative space */
+    --color-acmw-blue: #1595D0;     /* Core branding, selected strokes, technical accents */
+    --color-acmw-pink: #ED247A;     /* Brand contrast, energized segments, accent controls */
+    --color-ocean-teal: #278F9B;    /* Outreach and cool photographic treatments */
+    --color-dusty-rose: #C96C8E;    /* Editorial and people-focused image grading */
+    --color-soft-pearl: #F5F8FA;    /* Light text, highlight points, active thread core */
+
+    /* Surface Tokens Derived from Graphite Midnight */
+    --surface-base: #0D131C;
+    --surface-1: #131A26;
+    --surface-2: #1A2434;
+    --surface-border: #233147;
+    --surface-border-subtle: rgba(245, 248, 250, 0.08);
+
+    /* Text Hierarchy */
+    --text-primary: #F5F8FA;
+    --text-secondary: #94A3B8;
+    --text-muted: #64748B;
+  }
+
+  html, body {
+    /*
+     * Clip horizontal overflow without creating a second vertical scroll
+     * container on BODY. Using overflow-x:hidden here can compute the visible
+     * vertical axis to auto, leaving BODY with its own scrollTop range while
+     * HTML also scrolls the document.
+     */
+    overflow-x: clip;
+    overflow-y: visible;
+    max-width: 100%;
+  }
+
+  body {
+    background-color: var(--color-graphite);
+    color: var(--color-soft-pearl);
+    font-family: 'DM Sans', 'Inter', system-ui, -apple-system, sans-serif;
+  }
+
+  /* Expressive Editorial Display Serif */
+  h1, h2, h3, .font-editorial, .font-serif {
+    font-family: 'Cormorant Garamond', 'Newsreader', 'EB Garamond', Georgia, serif;
+    letter-spacing: -0.015em;
+  }
+
+  /* UI & Content Sans */
+  p, span, button, input, .font-sans {
+    font-family: 'DM Sans', 'Inter', system-ui, -apple-system, sans-serif;
+  }
+
+  /* Technical Badges and Monospace (Restrained) */
+  code, kbd, samp, pre, .font-mono {
+    font-family: 'JetBrains Mono', monospace;
+  }
+}
+
+/* Custom Scrollbars in Graphite & ACM-W Blue */
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+::-webkit-scrollbar-track {
+  background: #0D131C;
+}
+::-webkit-scrollbar-thumb {
+  background: #233147;
+  border-radius: 3px;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: #1595D0;
+}
+
+/* Luminous Thread Layer: Blue -> Soft Pearl -> Pink with subtle bloom */
+.thread-luminous {
+  filter: drop-shadow(0 0 5px rgba(21, 149, 208, 0.8)) drop-shadow(0 0 14px rgba(237, 36, 122, 0.4));
+}
+
+/* Custom Route View Transitions & Chromatic Thread Portal Veil */
+@keyframes acmwPortalExpand {
+  0% {
+    opacity: 0;
+    transform: scale(0.92);
+  }
+  100% {
+    opacity: 1;
+    transform: scale(1.04);
+  }
+}
+
+.acmw-thread-portal-veil {
+  animation: acmwPortalExpand 240ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
+  will-change: transform, opacity;
+}
+
+::view-transition-old(root) {
+  animation: 220ms cubic-bezier(0.4, 0, 1, 1) both fade-out;
+}
+
+::view-transition-new(root) {
+  animation: 320ms cubic-bezier(0.22, 1, 0.36, 1) both fade-in;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .acmw-thread-portal-veil,
+  ::view-transition-old(root),
+  ::view-transition-new(root) {
+    animation: none !important;
+  }
+}
+
+.thread-glow-blue {
+  filter: drop-shadow(0 0 5px rgba(21, 149, 208, 0.75)) drop-shadow(0 0 15px rgba(21, 149, 208, 0.3));
+}
+
+.thread-glow-pink {
+  filter: drop-shadow(0 0 5px rgba(237, 36, 122, 0.75)) drop-shadow(0 0 15px rgba(237, 36, 122, 0.3));
+}
+
+.thread-glow-teal {
+  filter: drop-shadow(0 0 5px rgba(39, 143, 155, 0.75)) drop-shadow(0 0 15px rgba(39, 143, 155, 0.3));
+}
+
+/* Reduced Motion Override */
+@media (prefers-reduced-motion: reduce) {
+  *, ::before, ::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+/* Shared atmospheric language: layered light, very slow movement and no decorative noise. */
+.mosaic-atmosphere {
+  isolation: isolate;
+  background:
+    radial-gradient(ellipse at 16% 40%, rgba(21, 149, 208, 0.14) 0%, transparent 36%),
+    radial-gradient(ellipse at 84% 54%, rgba(212, 163, 89, 0.105) 0%, transparent 34%),
+    radial-gradient(ellipse at 50% 100%, rgba(39, 143, 155, 0.075) 0%, transparent 40%),
+    linear-gradient(180deg, #090F17 0%, #0D131C 58%, #0B141D 100%);
+}
+
+.mosaic-atmosphere::before {
+  content: "";
+  position: absolute;
+  inset: -3% -1%;
+  z-index: 0;
+  pointer-events: none;
+  background:
+    radial-gradient(ellipse at 20% 26%, rgba(229, 169, 60, 0.15), transparent 22%),
+    radial-gradient(ellipse at 76% 34%, rgba(21, 149, 208, 0.13), transparent 27%),
+    radial-gradient(ellipse at 48% 88%, rgba(39, 143, 155, 0.11), transparent 30%);
+  opacity: 0.82;
+  animation: acmw-atmosphere-drift 42s ease-in-out infinite alternate;
+}
+
+.mosaic-atmosphere::after {
+  content: "";
+  position: absolute;
+  inset: -12% -18%;
+  z-index: 0;
+  pointer-events: none;
+  background:
+    linear-gradient(112deg, transparent 28%, rgba(245, 248, 250, 0.025) 42%, rgba(212, 163, 89, 0.045) 48%, transparent 61%),
+    radial-gradient(ellipse at 50% 50%, rgba(245, 248, 250, 0.035), transparent 64%);
+  opacity: 0.6;
+  mask-image: radial-gradient(ellipse at center, #000 8%, transparent 82%);
+  animation: acmw-light-sweep 52s ease-in-out infinite alternate;
+}
+
+/* Fork atmosphere: transparent container seamlessly blending with unified page atmosphere */
+.fork-atmosphere {
+  isolation: isolate;
+  background: transparent;
+}
+
+.mosaic-perimeter-highlight {
+  opacity: 0.78;
+}
+
+@keyframes acmw-atmosphere-drift {
+  0% { transform: translate3d(-0.8%, -0.4%, 0) scale(1); }
+  100% { transform: translate3d(0.9%, 0.5%, 0) scale(1.035); }
+}
+
+@keyframes acmw-light-sweep {
+  0% { transform: translate3d(-1.1%, 0.2%, 0) scale(1); }
+  100% { transform: translate3d(1.1%, -0.2%, 0) scale(1.035); }
+}
+
+/* Living Atmospheric Air Pockets (Fluid Ambient Orbs - C-01, C-03, C-07)
+   Simulates organic air pockets/currents floating and undulating in water. */
+@keyframes acmw-air-pocket-1 {
+  0% {
+    transform: translate3d(0, 0, 0) scale(1);
+    opacity: 0.72;
+  }
+  30% {
+    transform: translate3d(65px, -45px, 0) scale(1.12);
+    opacity: 0.95;
+  }
+  65% {
+    transform: translate3d(-50px, 35px, 0) scale(0.92);
+    opacity: 0.65;
+  }
+  100% {
+    transform: translate3d(35px, -25px, 0) scale(1.06);
+    opacity: 0.88;
+  }
+}
+
+@keyframes acmw-air-pocket-2 {
+  0% {
+    transform: translate3d(0, 0, 0) scale(1);
+    opacity: 0.7;
+  }
+  38% {
+    transform: translate3d(-70px, 50px, 0) scale(1.14);
+    opacity: 0.96;
+  }
+  72% {
+    transform: translate3d(55px, -35px, 0) scale(0.90);
+    opacity: 0.62;
+  }
+  100% {
+    transform: translate3d(-30px, 25px, 0) scale(1.05);
+    opacity: 0.85;
+  }
+}
+
+@keyframes acmw-air-pocket-3 {
+  0% {
+    transform: translate3d(0, 0, 0) scale(1);
+    opacity: 0.75;
+  }
+  32% {
+    transform: translate3d(60px, 45px, 0) scale(0.91);
+    opacity: 0.60;
+  }
+  68% {
+    transform: translate3d(-55px, -60px, 0) scale(1.13);
+    opacity: 0.95;
+  }
+  100% {
+    transform: translate3d(30px, -20px, 0) scale(1.03);
+    opacity: 0.82;
+  }
+}
+
+@keyframes acmw-air-pocket-4 {
+  0% {
+    transform: translate3d(0, 0, 0) scale(1);
+    opacity: 0.68;
+  }
+  45% {
+    transform: translate3d(-50px, -45px, 0) scale(1.11);
+    opacity: 0.94;
+  }
+  80% {
+    transform: translate3d(55px, 50px, 0) scale(0.92);
+    opacity: 0.66;
+  }
+  100% {
+    transform: translate3d(-20px, 20px, 0) scale(1.04);
+    opacity: 0.84;
+  }
+}
+
+.acmw-air-pocket-1 {
+  animation: acmw-air-pocket-1 10s ease-in-out infinite alternate;
+  will-change: transform, opacity;
+}
+
+.acmw-air-pocket-2 {
+  animation: acmw-air-pocket-2 13s ease-in-out infinite alternate;
+  will-change: transform, opacity;
+}
+
+.acmw-air-pocket-3 {
+  animation: acmw-air-pocket-3 11s ease-in-out infinite alternate;
+  will-change: transform, opacity;
+}
+
+.acmw-air-pocket-4 {
+  animation: acmw-air-pocket-4 14s ease-in-out infinite alternate;
+  will-change: transform, opacity;
+}
+
+.acmw-atmosphere-sweep {
+  animation: acmw-light-sweep 52s ease-in-out infinite alternate;
+  will-change: transform, opacity;
+}
+
+.mosaic-atmosphere > *,
+.fork-atmosphere > * {
+  position: relative;
+  z-index: 1;
+}
+
+/* The desktop fork heading is an overlay annotation; it must not add vertical
+   flow before the branch root or interrupt the incoming parent thread. */
+.fork-atmosphere > [data-testid="fork-editorial-title"] {
+  position: absolute;
+  z-index: 20;
+}
+
+/* Timeline Light Strobing: pulses of light continuously streaming down the timeline */
+@keyframes acmw-timeline-strobe-flow-1 {
+  0% {
+    stroke-dashoffset: 0;
+  }
+  100% {
+    stroke-dashoffset: -1140px;
+  }
+}
+
+@keyframes acmw-timeline-strobe-flow-2 {
+  0% {
+    stroke-dashoffset: 0;
+  }
+  100% {
+    stroke-dashoffset: -860px;
+  }
+}
+
+.timeline-strobe-primary {
+  animation: acmw-timeline-strobe-flow-1 2.6s linear infinite;
+}
+
+.timeline-strobe-secondary {
+  animation: acmw-timeline-strobe-flow-2 1.8s linear infinite;
+}
+
+/* Suspended Light Particles: organic drifting, breathing, and shimmer around the travelling spark */
+@keyframes acmw-particle-drift-a {
+  0% { transform: translate3d(-3px, -4px, 0) scale(0.85); opacity: 0.45; }
+  50% { transform: translate3d(4px, 2px, 0) scale(1.2); opacity: 0.95; }
+  100% { transform: translate3d(-2px, 5px, 0) scale(0.9); opacity: 0.6; }
+}
+
+@keyframes acmw-particle-drift-b {
+  0% { transform: translate3d(4px, -2px, 0) scale(1.15); opacity: 0.85; }
+  50% { transform: translate3d(-3px, 4px, 0) scale(0.8); opacity: 0.4; }
+  100% { transform: translate3d(2px, -5px, 0) scale(1.1); opacity: 0.95; }
+}
+
+@keyframes acmw-particle-drift-c {
+  0% { transform: translate3d(-2px, 3px, 0) scale(0.9); opacity: 0.5; }
+  50% { transform: translate3d(3px, -5px, 0) scale(1.25); opacity: 1; }
+  100% { transform: translate3d(-4px, -2px, 0) scale(0.85); opacity: 0.55; }
+}
+
+.particle-suspended {
+  transform-box: fill-box;
+  transform-origin: center;
+  pointer-events: none;
+}
+
+.particle-drift-a {
+  animation: acmw-particle-drift-a ease-in-out infinite alternate;
+}
+
+.particle-drift-b {
+  animation: acmw-particle-drift-b ease-in-out infinite alternate;
+}
+
+.particle-drift-c {
+  animation: acmw-particle-drift-c ease-in-out infinite alternate;
+}
+
+/* Thread Body Light Particles: subtle organic floating, breathing, and twinkling around the thread body */
+@keyframes acmw-thread-particle-drift-1 {
+  0% { transform: translate3d(-2px, -2.5px, 0) scale(0.88); }
+  50% { transform: translate3d(2.5px, 1.5px, 0) scale(1.18); }
+  100% { transform: translate3d(-1px, 2px, 0) scale(0.92); }
+}
+
+@keyframes acmw-thread-particle-drift-2 {
+  0% { transform: translate3d(2px, -1.5px, 0) scale(1.12); }
+  50% { transform: translate3d(-2.5px, 2px, 0) scale(0.85); }
+  100% { transform: translate3d(1.5px, -2px, 0) scale(1.05); }
+}
+
+@keyframes acmw-thread-particle-drift-3 {
+  0% { transform: translate3d(-1.5px, 2px, 0) scale(0.92); }
+  50% { transform: translate3d(2px, -2px, 0) scale(1.22); }
+  100% { transform: translate3d(-2px, -1px, 0) scale(0.88); }
+}
+
+@keyframes acmw-thread-particle-drift-4 {
+  0% { transform: translate3d(1.8px, 2px, 0) scale(0.9); }
+  50% { transform: translate3d(-1.8px, -1.8px, 0) scale(1.15); }
+  100% { transform: translate3d(2.2px, -1px, 0) scale(0.95); }
+}
+
+.thread-body-particle {
+  transform-box: fill-box;
+  transform-origin: center;
+  pointer-events: none;
+}
+
+.thread-particle-drift-1 {
+  animation: acmw-thread-particle-drift-1 ease-in-out infinite alternate;
+}
+
+.thread-particle-drift-2 {
+  animation: acmw-thread-particle-drift-2 ease-in-out infinite alternate;
+}
+
+.thread-particle-drift-3 {
+  animation: acmw-thread-particle-drift-3 ease-in-out infinite alternate;
+}
+
+.thread-particle-drift-4 {
+  animation: acmw-thread-particle-drift-4 ease-in-out infinite alternate;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .mosaic-atmosphere::before,
+  .mosaic-atmosphere::after,
+  .fork-atmosphere::before,
+  .fork-atmosphere::after,
+  .acmw-air-pocket-1,
+  .acmw-air-pocket-2,
+  .acmw-air-pocket-3,
+  .acmw-air-pocket-4,
+  .acmw-atmosphere-sweep,
+  .timeline-strobe-primary,
+  .timeline-strobe-secondary,
+  .particle-suspended,
+  .particle-drift-a,
+  .particle-drift-b,
+  .particle-drift-c,
+  .thread-body-particle,
+  .thread-particle-drift-1,
+  .thread-particle-drift-2,
+  .thread-particle-drift-3,
+  .thread-particle-drift-4 {
+    animation: none !important;
+  }
+}
+
+/* ========================================================================= */
+/* SSR INITIAL DETERMINISTIC CLOSED STATE FOR OBSIDIAN EXHIBIT               */
+/* Guarantees zero flash on SSR without React JSX style collision with GSAP  */
+/* ========================================================================= */
+.obsidian-closed-init {
+  transform: rotateY(3deg) rotateX(6deg) !important;
+}
+.obsidian-closed-init .obsidian-sheet {
+  clip-path: inset(50% 50% 50% 50%) !important;
+  opacity: 0 !important;
+}
+.obsidian-closed-init .obsidian-upper-mantle {
+  transform: translateY(260px) scaleX(0.42) rotateX(-14deg) !important;
+  opacity: 0 !important;
+  transform-origin: left bottom;
+}
+.obsidian-closed-init .obsidian-lower-plinth {
+  transform: translateY(-260px) scaleX(0.42) rotateX(14deg) !important;
+  opacity: 0 !important;
+  transform-origin: left top;
+}
+.obsidian-closed-init .obsidian-left-spine {
+  opacity: 0 !important;
+}
+.obsidian-closed-init .obsidian-right-pier {
+  transform: translateX(-372px) !important;
+  opacity: 0 !important;
+}
+.obsidian-closed-init .obsidian-side-rails {
+  transform: scaleY(0.12) !important;
+  opacity: 0 !important;
+}
+.obsidian-closed-init .obsidian-content {
+  opacity: 0 !important;
+  transform: translateY(14px) !important;
+}
+.obsidian-closed-init .obsidian-artifact-root {
+  opacity: 1 !important;
+}
+
+/* SSR initial hidden state for hero copy so initial reload shows pure void stars first */
+.hero-intro-void-init {
+  opacity: 0;
+  transform: translate3d(0, 12px, 0);
+}
+@media (prefers-reduced-motion: reduce) {
+  .hero-intro-void-init {
+    opacity: 1 !important;
+    transform: none !important;
+  }
+}
+
+/* ========================================================================= */
+/* HEIGHT-AWARE COMPACT DESKTOP EXHIBITION (--obs-c: 0 at >=860px .. 1@480px)*/
+/* Adapts non-textual chrome & vertical whitespace while keeping readable    */
+/* typography and preserving 1440x900 (--obs-c: 0) unchanged.                */
+/* ========================================================================= */
+.obsidian-monument-compact .obsidian-upper-mantle svg,
+.obsidian-monument-compact .obsidian-lower-plinth svg {
+  max-height: calc(64px - 50px * var(--obs-c, 0));
+}
+.obsidian-monument-compact .obsidian-sheet > div.relative.z-10 > div {
+  padding-top: calc(10px - 8px * var(--obs-c, 0));
+  padding-bottom: calc(10px - 8px * var(--obs-c, 0));
+}
+.obsidian-monument-compact .obsidian-content {
+  padding-top: calc(32px - 26px * var(--obs-c, 0));
+  padding-bottom: calc(32px - 26px * var(--obs-c, 0));
+  padding-left: calc(28px - 12px * var(--obs-c, 0));
+  padding-right: calc(28px - 12px * var(--obs-c, 0));
+}
+.obsidian-monument-compact .obsidian-content > div > div:first-child {
+  padding-bottom: calc(12px - 10px * var(--obs-c, 0));
+  margin-bottom: calc(16px - 13px * var(--obs-c, 0));
+}
+.obsidian-monument-compact .obsidian-content h2 {
+  font-size: calc(36px - 13px * var(--obs-c, 0));
+  line-height: calc(1.25 - 0.13 * var(--obs-c, 0));
+}
+.obsidian-monument-compact .obsidian-content > div > p.font-medium {
+  margin-top: calc(6px - 5px * var(--obs-c, 0));
+  margin-bottom: calc(14px - 11px * var(--obs-c, 0));
+}
+.obsidian-monument-compact .obsidian-content > div > div.rounded-full {
+  margin-bottom: calc(20px - 17px * var(--obs-c, 0));
+}
+.obsidian-monument-compact .obsidian-content > div > div.border-y {
+  margin-top: calc(20px - 16px * var(--obs-c, 0));
+  margin-bottom: calc(20px - 16px * var(--obs-c, 0));
+  padding-top: calc(16px - 13px * var(--obs-c, 0));
+  padding-bottom: calc(16px - 13px * var(--obs-c, 0));
+}
+.obsidian-monument-compact .obsidian-content > div > div.border-y > div.border-b {
+  padding-bottom: calc(8px - 6px * var(--obs-c, 0));
+  margin-bottom: calc(12px - 9px * var(--obs-c, 0));
+  gap: 8px;
+}
+.obsidian-monument-compact .obsidian-content > div > div.border-y > div.border-b span {
+  font-size: calc(12px - 2px * var(--obs-c, 0));
+}
+.obsidian-monument-compact .obsidian-content > div > div.border-y .grid {
+  gap: calc(16px - 10px * var(--obs-c, 0));
+  line-height: calc(1.4 - 0.18 * var(--obs-c, 0));
+}
+.obsidian-monument-compact .obsidian-content > div > div.border-y .font-mono.text-xs {
+  font-size: calc(12px - 2px * var(--obs-c, 0));
+}
+.obsidian-monument-compact .obsidian-content > div > div.border-y .font-mono.text-xs .flex.justify-between {
+  gap: 6px;
+}
+.obsidian-monument-compact .obsidian-content > div > div.border-y span.mt-1 {
+  font-size: calc(12px - 2px * var(--obs-c, 0));
+  margin-top: calc(4px - 3px * var(--obs-c, 0));
+}
+.obsidian-monument-compact .obsidian-content > div > div.border-y svg {
+  max-height: calc(96px - 64px * var(--obs-c, 0));
+}
+.obsidian-monument-compact .obsidian-content > div > p.font-sans {
+  font-size: 15px;
+  line-height: calc(1.75 - 0.48 * var(--obs-c, 0));
+}
+.obsidian-monument-compact .obsidian-content > blockquote {
+  font-size: 15px;
+  margin-top: calc(24px - 18px * var(--obs-c, 0));
+  padding-top: calc(16px - 12px * var(--obs-c, 0));
+  line-height: calc(1.625 - 0.365 * var(--obs-c, 0));
+}
+.obsidian-monument-compact .obsidian-content > blockquote > span:first-child {
+  top: calc(12px - 11px * var(--obs-c, 0));
+}
+
+
+.mosaic-return-row {
+  --mosaic-section-hue: #83d5fa;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+  align-items: center;
+  gap: 0.75rem;
+  width: 100%;
+  min-height: 4rem;
+  max-width: 72rem;
+  margin-inline: auto;
+  padding-inline: clamp(1.25rem, 4vw, 3rem);
+  background:
+    linear-gradient(90deg, transparent, color-mix(in srgb, var(--mosaic-section-hue) 68%, transparent), transparent)
+      bottom / 100% 1px no-repeat,
+    radial-gradient(ellipse at 50% 100%, color-mix(in srgb, var(--mosaic-section-hue) 15%, transparent), transparent 68%);
+}
+
+.mosaic-back-link {
+  justify-self: start;
+  font-family: var(--ev-font-sans), ui-sans-serif, system-ui, sans-serif;
+}
+
+.section-wordmark {
+  grid-column: 2;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.6rem;
+  min-width: 0;
+  color: #f5f8fa;
+  font-family: var(--ev-font-sans), ui-sans-serif, system-ui, sans-serif;
+  line-height: 1.2;
+}
+
+.section-wordmark-logo {
+  flex: none;
+  width: 2rem;
+  height: 2rem;
+}
+
+.section-wordmark-chapter {
+  font: 500 1.3rem / 1 var(--mosaic-serif), Georgia, serif;
+  white-space: nowrap;
+}
+
+.section-wordmark-divider,
+.section-wordmark-page {
+  color: color-mix(in srgb, var(--mosaic-section-hue) 72%, #f5f8fa);
+  font-size: 0.9rem;
+}
+
+.section-wordmark-page {
+  overflow-wrap: anywhere;
+}
+
+.mosaic-return-context {
+  grid-column: 3;
+  justify-self: end;
+}
+
+@media (max-width: 760px) {
+  .mosaic-return-row {
+    grid-template-columns: minmax(0, 1fr) auto;
+    grid-template-rows: minmax(44px, auto) minmax(44px, auto);
+    gap: 0 0.5rem;
+  }
+
+  .section-wordmark {
+    grid-column: 1 / -1;
+    grid-row: 2;
+    gap: 0.4rem;
+    padding-block: 0.25rem;
+  }
+
+  .section-wordmark-logo {
+    width: 1.625rem;
+    height: 1.625rem;
+  }
+
+  .section-wordmark-chapter { font-size: 1.125rem; }
+  .section-wordmark-page { font-size: 0.8125rem; }
+
+  .mosaic-return-context {
+    grid-column: 2;
+    grid-row: 1;
+  }
+}
+
+.chapter-stars {
+  /* Two scattered tiles of different sizes (generated once, seeded), so the
+     repeat never lines up into rows. */
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='620' height='540'%3E%3Cdefs%3E%3Cfilter id='g' x='-2' y='-2' width='5' height='5'%3E%3CfeGaussianBlur stdDeviation='1.2'/%3E%3C/filter%3E%3C/defs%3E%3Ccircle cx='245' cy='26' r='1' fill='%23ED247A' fill-opacity='0.95'/%3E%3Ccircle cx='361' cy='491' r='1.2' fill='%23F5F8FA' fill-opacity='0.85'/%3E%3Ccircle cx='53' cy='226' r='0.8' fill='%23F5F8FA' fill-opacity='0.5'/%3E%3Ccircle cx='342' cy='32' r='0.8' fill='%23F5F8FA' fill-opacity='0.5'/%3E%3Ccircle cx='391' cy='315' r='1' fill='%23F5F8FA' fill-opacity='0.85'/%3E%3Ccircle cx='363' cy='27' r='3.7' fill='%23F5F8FA' fill-opacity='0.30' filter='url%28%23g%29'/%3E%3Ccircle cx='363' cy='27' r='1.7' fill='%23F5F8FA' fill-opacity='0.85'/%3E%3Ccircle cx='345' cy='72' r='0.8' fill='%23F5F8FA' fill-opacity='0.5'/%3E%3Ccircle cx='335' cy='308' r='1' fill='%233AA9DD' fill-opacity='0.95'/%3E%3Ccircle cx='361' cy='345' r='0.8' fill='%23F5F8FA' fill-opacity='0.85'/%3E%3Ccircle cx='340' cy='34' r='0.8' fill='%23ED247A' fill-opacity='0.95'/%3E%3Ccircle cx='128' cy='367' r='3.7' fill='%23F5F8FA' fill-opacity='0.30' filter='url%28%23g%29'/%3E%3Ccircle cx='128' cy='367' r='1.7' fill='%23F5F8FA' fill-opacity='0.85'/%3E%3Ccircle cx='289' cy='499' r='1.2' fill='%233AA9DD' fill-opacity='0.95'/%3E%3Ccircle cx='154' cy='97' r='1.2' fill='%23ED247A' fill-opacity='0.95'/%3E%3Ccircle cx='356' cy='284' r='0.8' fill='%23F5F8FA' fill-opacity='0.5'/%3E%3Ccircle cx='278' cy='329' r='4.6' fill='%23ED247A' fill-opacity='0.33' filter='url%28%23g%29'/%3E%3Ccircle cx='278' cy='329' r='2.1' fill='%23ED247A' fill-opacity='0.95'/%3E%3Ccircle cx='317' cy='89' r='0.8' fill='%23F5F8FA' fill-opacity='0.85'/%3E%3Ccircle cx='579' cy='228' r='1' fill='%23ED247A' fill-opacity='0.95'/%3E%3Ccircle cx='355' cy='473' r='3.7' fill='%23F5F8FA' fill-opacity='0.30' filter='url%28%23g%29'/%3E%3Ccircle cx='355' cy='473' r='1.7' fill='%23F5F8FA' fill-opacity='0.85'/%3E%3Ccircle cx='431' cy='321' r='1.2' fill='%23ED247A' fill-opacity='0.95'/%3E%3Ccircle cx='521' cy='510' r='0.8' fill='%233AA9DD' fill-opacity='0.95'/%3E%3Ccircle cx='412' cy='33' r='4.6' fill='%233AA9DD' fill-opacity='0.33' filter='url%28%23g%29'/%3E%3Ccircle cx='412' cy='33' r='2.1' fill='%233AA9DD' fill-opacity='0.95'/%3E%3Ccircle cx='358' cy='368' r='4.6' fill='%23F5F8FA' fill-opacity='0.17' filter='url%28%23g%29'/%3E%3Ccircle cx='358' cy='368' r='2.1' fill='%23F5F8FA' fill-opacity='0.5'/%3E%3Ccircle cx='444' cy='479' r='1.2' fill='%233AA9DD' fill-opacity='0.95'/%3E%3Ccircle cx='583' cy='192' r='0.8' fill='%23ED247A' fill-opacity='0.95'/%3E%3Ccircle cx='37' cy='415' r='3.1' fill='%23F5F8FA' fill-opacity='0.30' filter='url%28%23g%29'/%3E%3Ccircle cx='37' cy='415' r='1.4' fill='%23F5F8FA' fill-opacity='0.85'/%3E%3Ccircle cx='154' cy='211' r='4.6' fill='%23F5F8FA' fill-opacity='0.30' filter='url%28%23g%29'/%3E%3Ccircle cx='154' cy='211' r='2.1' fill='%23F5F8FA' fill-opacity='0.85'/%3E%3Ccircle cx='103' cy='217' r='0.8' fill='%233AA9DD' fill-opacity='0.95'/%3E%3Ccircle cx='508' cy='467' r='1' fill='%23F5F8FA' fill-opacity='0.5'/%3E%3Ccircle cx='257' cy='194' r='4.6' fill='%23F5F8FA' fill-opacity='0.17' filter='url%28%23g%29'/%3E%3Ccircle cx='257' cy='194' r='2.1' fill='%23F5F8FA' fill-opacity='0.5'/%3E%3Ccircle cx='94' cy='95' r='1' fill='%23ED247A' fill-opacity='0.95'/%3E%3Ccircle cx='145' cy='262' r='4.6' fill='%23F5F8FA' fill-opacity='0.17' filter='url%28%23g%29'/%3E%3Ccircle cx='145' cy='262' r='2.1' fill='%23F5F8FA' fill-opacity='0.5'/%3E%3Ccircle cx='175' cy='79' r='1.2' fill='%23F5F8FA' fill-opacity='0.85'/%3E%3Ccircle cx='351' cy='515' r='3.7' fill='%23ED247A' fill-opacity='0.33' filter='url%28%23g%29'/%3E%3Ccircle cx='351' cy='515' r='1.7' fill='%23ED247A' fill-opacity='0.95'/%3E%3Ccircle cx='558' cy='421' r='3.1' fill='%23F5F8FA' fill-opacity='0.30' filter='url%28%23g%29'/%3E%3Ccircle cx='558' cy='421' r='1.4' fill='%23F5F8FA' fill-opacity='0.85'/%3E%3Ccircle cx='247' cy='56' r='3.1' fill='%23ED247A' fill-opacity='0.33' filter='url%28%23g%29'/%3E%3Ccircle cx='247' cy='56' r='1.4' fill='%23ED247A' fill-opacity='0.95'/%3E%3Ccircle cx='118' cy='532' r='0.8' fill='%23ED247A' fill-opacity='0.95'/%3E%3Ccircle cx='68' cy='324' r='1' fill='%233AA9DD' fill-opacity='0.95'/%3E%3Ccircle cx='351' cy='290' r='0.8' fill='%23F5F8FA' fill-opacity='0.85'/%3E%3Ccircle cx='16' cy='472' r='3.7' fill='%23ED247A' fill-opacity='0.33' filter='url%28%23g%29'/%3E%3Ccircle cx='16' cy='472' r='1.7' fill='%23ED247A' fill-opacity='0.95'/%3E%3Ccircle cx='393' cy='516' r='1' fill='%23ED247A' fill-opacity='0.95'/%3E%3Ccircle cx='76' cy='458' r='3.1' fill='%23ED247A' fill-opacity='0.33' filter='url%28%23g%29'/%3E%3Ccircle cx='76' cy='458' r='1.4' fill='%23ED247A' fill-opacity='0.95'/%3E%3Ccircle cx='300' cy='46' r='3.1' fill='%233AA9DD' fill-opacity='0.33' filter='url%28%23g%29'/%3E%3Ccircle cx='300' cy='46' r='1.4' fill='%233AA9DD' fill-opacity='0.95'/%3E%3Ccircle cx='212' cy='143' r='4.6' fill='%23F5F8FA' fill-opacity='0.30' filter='url%28%23g%29'/%3E%3Ccircle cx='212' cy='143' r='2.1' fill='%23F5F8FA' fill-opacity='0.85'/%3E%3Ccircle cx='14' cy='514' r='3.7' fill='%23F5F8FA' fill-opacity='0.30' filter='url%28%23g%29'/%3E%3Ccircle cx='14' cy='514' r='1.7' fill='%23F5F8FA' fill-opacity='0.85'/%3E%3Ccircle cx='428' cy='494' r='1' fill='%23ED247A' fill-opacity='0.95'/%3E%3Ccircle cx='535' cy='376' r='4.6' fill='%23F5F8FA' fill-opacity='0.17' filter='url%28%23g%29'/%3E%3Ccircle cx='535' cy='376' r='2.1' fill='%23F5F8FA' fill-opacity='0.5'/%3E%3Ccircle cx='227' cy='90' r='3.7' fill='%23F5F8FA' fill-opacity='0.17' filter='url%28%23g%29'/%3E%3Ccircle cx='227' cy='90' r='1.7' fill='%23F5F8FA' fill-opacity='0.5'/%3E%3Ccircle cx='336' cy='271' r='3.7' fill='%23F5F8FA' fill-opacity='0.17' filter='url%28%23g%29'/%3E%3Ccircle cx='336' cy='271' r='1.7' fill='%23F5F8FA' fill-opacity='0.5'/%3E%3Ccircle cx='503' cy='532' r='3.7' fill='%23F5F8FA' fill-opacity='0.17' filter='url%28%23g%29'/%3E%3Ccircle cx='503' cy='532' r='1.7' fill='%23F5F8FA' fill-opacity='0.5'/%3E%3Ccircle cx='507' cy='400' r='1' fill='%23F5F8FA' fill-opacity='0.5'/%3E%3Ccircle cx='321' cy='192' r='1' fill='%23F5F8FA' fill-opacity='0.5'/%3E%3Ccircle cx='490' cy='255' r='0.8' fill='%23F5F8FA' fill-opacity='0.85'/%3E%3C/svg%3E"), url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='470' height='590'%3E%3Cdefs%3E%3Cfilter id='g' x='-2' y='-2' width='5' height='5'%3E%3CfeGaussianBlur stdDeviation='1.2'/%3E%3C/filter%3E%3C/defs%3E%3Ccircle cx='57' cy='118' r='3.7' fill='%23F5F8FA' fill-opacity='0.30' filter='url%28%23g%29'/%3E%3Ccircle cx='57' cy='118' r='1.7' fill='%23F5F8FA' fill-opacity='0.85'/%3E%3Ccircle cx='136' cy='87' r='3.7' fill='%23ED247A' fill-opacity='0.33' filter='url%28%23g%29'/%3E%3Ccircle cx='136' cy='87' r='1.7' fill='%23ED247A' fill-opacity='0.95'/%3E%3Ccircle cx='122' cy='193' r='0.8' fill='%23F5F8FA' fill-opacity='0.5'/%3E%3Ccircle cx='363' cy='529' r='0.8' fill='%23F5F8FA' fill-opacity='0.5'/%3E%3Ccircle cx='290' cy='519' r='3.7' fill='%23F5F8FA' fill-opacity='0.30' filter='url%28%23g%29'/%3E%3Ccircle cx='290' cy='519' r='1.7' fill='%23F5F8FA' fill-opacity='0.85'/%3E%3Ccircle cx='255' cy='229' r='0.8' fill='%23F5F8FA' fill-opacity='0.5'/%3E%3Ccircle cx='195' cy='59' r='0.8' fill='%23F5F8FA' fill-opacity='0.85'/%3E%3Ccircle cx='207' cy='584' r='3.1' fill='%233AA9DD' fill-opacity='0.33' filter='url%28%23g%29'/%3E%3Ccircle cx='207' cy='584' r='1.4' fill='%233AA9DD' fill-opacity='0.95'/%3E%3Ccircle cx='448' cy='137' r='4.6' fill='%23F5F8FA' fill-opacity='0.30' filter='url%28%23g%29'/%3E%3Ccircle cx='448' cy='137' r='2.1' fill='%23F5F8FA' fill-opacity='0.85'/%3E%3Ccircle cx='183' cy='82' r='1' fill='%23F5F8FA' fill-opacity='0.85'/%3E%3Ccircle cx='257' cy='270' r='0.8' fill='%233AA9DD' fill-opacity='0.95'/%3E%3Ccircle cx='279' cy='307' r='3.1' fill='%233AA9DD' fill-opacity='0.33' filter='url%28%23g%29'/%3E%3Ccircle cx='279' cy='307' r='1.4' fill='%233AA9DD' fill-opacity='0.95'/%3E%3Ccircle cx='201' cy='320' r='1.2' fill='%233AA9DD' fill-opacity='0.95'/%3E%3Ccircle cx='115' cy='15' r='0.8' fill='%23F5F8FA' fill-opacity='0.85'/%3E%3Ccircle cx='53' cy='416' r='3.1' fill='%23ED247A' fill-opacity='0.33' filter='url%28%23g%29'/%3E%3Ccircle cx='53' cy='416' r='1.4' fill='%23ED247A' fill-opacity='0.95'/%3E%3Ccircle cx='224' cy='265' r='1' fill='%23F5F8FA' fill-opacity='0.5'/%3E%3Ccircle cx='80' cy='259' r='4.6' fill='%23F5F8FA' fill-opacity='0.17' filter='url%28%23g%29'/%3E%3Ccircle cx='80' cy='259' r='2.1' fill='%23F5F8FA' fill-opacity='0.5'/%3E%3Ccircle cx='360' cy='46' r='4.6' fill='%23F5F8FA' fill-opacity='0.17' filter='url%28%23g%29'/%3E%3Ccircle cx='360' cy='46' r='2.1' fill='%23F5F8FA' fill-opacity='0.5'/%3E%3Ccircle cx='454' cy='248' r='4.6' fill='%23F5F8FA' fill-opacity='0.17' filter='url%28%23g%29'/%3E%3Ccircle cx='454' cy='248' r='2.1' fill='%23F5F8FA' fill-opacity='0.5'/%3E%3Ccircle cx='220' cy='266' r='0.8' fill='%233AA9DD' fill-opacity='0.95'/%3E%3Ccircle cx='205' cy='162' r='1' fill='%23F5F8FA' fill-opacity='0.85'/%3E%3Ccircle cx='80' cy='169' r='1' fill='%23F5F8FA' fill-opacity='0.85'/%3E%3Ccircle cx='95' cy='277' r='0.8' fill='%233AA9DD' fill-opacity='0.95'/%3E%3Ccircle cx='305' cy='374' r='3.1' fill='%23F5F8FA' fill-opacity='0.30' filter='url%28%23g%29'/%3E%3Ccircle cx='305' cy='374' r='1.4' fill='%23F5F8FA' fill-opacity='0.85'/%3E%3Ccircle cx='292' cy='171' r='3.1' fill='%23F5F8FA' fill-opacity='0.30' filter='url%28%23g%29'/%3E%3Ccircle cx='292' cy='171' r='1.4' fill='%23F5F8FA' fill-opacity='0.85'/%3E%3Ccircle cx='256' cy='210' r='3.7' fill='%23F5F8FA' fill-opacity='0.30' filter='url%28%23g%29'/%3E%3Ccircle cx='256' cy='210' r='1.7' fill='%23F5F8FA' fill-opacity='0.85'/%3E%3Ccircle cx='124' cy='187' r='1' fill='%23F5F8FA' fill-opacity='0.5'/%3E%3Ccircle cx='307' cy='124' r='1.2' fill='%23F5F8FA' fill-opacity='0.85'/%3E%3Ccircle cx='246' cy='444' r='1.2' fill='%23F5F8FA' fill-opacity='0.5'/%3E%3Ccircle cx='378' cy='474' r='1.2' fill='%23F5F8FA' fill-opacity='0.85'/%3E%3Ccircle cx='351' cy='312' r='4.6' fill='%23F5F8FA' fill-opacity='0.17' filter='url%28%23g%29'/%3E%3Ccircle cx='351' cy='312' r='2.1' fill='%23F5F8FA' fill-opacity='0.5'/%3E%3Ccircle cx='440' cy='514' r='3.1' fill='%233AA9DD' fill-opacity='0.33' filter='url%28%23g%29'/%3E%3Ccircle cx='440' cy='514' r='1.4' fill='%233AA9DD' fill-opacity='0.95'/%3E%3Ccircle cx='18' cy='503' r='1' fill='%23F5F8FA' fill-opacity='0.5'/%3E%3Ccircle cx='278' cy='60' r='3.7' fill='%23F5F8FA' fill-opacity='0.30' filter='url%28%23g%29'/%3E%3Ccircle cx='278' cy='60' r='1.7' fill='%23F5F8FA' fill-opacity='0.85'/%3E%3C/svg%3E");
+  background-size: 620px 540px, 470px 590px;
+  background-position: 0 0, 230px 170px;
+  opacity: 0.6;
 }
