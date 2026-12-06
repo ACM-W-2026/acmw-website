@@ -4,7 +4,8 @@ const CANONICAL_ROUTES = [
   { path: "/", title: "SSN ACM-W Student Chapter", testId: "journey-page" },
   { path: "/home", title: "SSN ACM-W Student Chapter", heading: "The Living World of SSN ACM-W" },
   { path: "/about", title: "SSN ACM-W Student Chapter", heading: "About ACM-W" },
-  { path: "/events", title: "SSN ACM-W Student Chapter", heading: "Events & Flagships" },
+  // Events & Experiences section (src/sections/events), owned by Aarthi.
+  { path: "/events", title: "SSN ACM-W Student Chapter", heading: "Events & Experiences" },
   { path: "/projects", title: "SSN ACM-W Student Chapter", heading: "Projects & Research" },
   { path: "/outreach", title: "SSN ACM-W Student Chapter", heading: "Outreach & CSpathshala" },
   { path: "/team", title: "SSN ACM-W Student Chapter", heading: "Team & Leadership" },
@@ -123,7 +124,7 @@ test.describe("The Thread We Carry & Terminal Fork Journey", () => {
 });
 
 test.describe("Living Mosaic Homepage & Interactive Exploration", () => {
-  test("renders 6 organic regions and allows navigation to facet pages", async ({ page }) => {
+  test("renders 7 organic regions and allows navigation to facet pages", async ({ page }) => {
     await page.goto("/home");
     await expect(page.locator("h1")).toContainText("The Living World of SSN ACM-W");
 
@@ -132,7 +133,7 @@ test.describe("Living Mosaic Homepage & Interactive Exploration", () => {
     await expect(mosaicSvg).toBeVisible();
 
     // Verify regions
-    const regions = ["about", "events", "projects", "outreach", "team", "join-us"];
+    const regions = ["about", "editorial", "events", "projects", "outreach", "team", "join-us"];
     for (const r of regions) {
       await expect(page.locator(`[data-testid="mosaic-region-${r}"]`)).toBeAttached();
     }

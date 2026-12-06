@@ -101,9 +101,9 @@ export interface OfficialDocumentRecord {
   id: string;
   title: string;
   fileName: string;
-  category: "report" | "newsletter" | "roster";
-  publicationStatus: "published" | "gated-pending-approval";
-  distributionScope: "public" | "internal-only";
+  category: "report" | "newsletter";
+  publicationStatus: "published";
+  distributionScope: "public";
   description: string;
 }
 
@@ -125,15 +125,6 @@ export const OFFICIAL_DOCUMENTS: OfficialDocumentRecord[] = [
     publicationStatus: "published",
     distributionScope: "public",
     description: "Official report for Women's Day celebration and AdZap challenge.",
-  },
-  {
-    id: "DOCS-03",
-    title: "Official Chapter Council Roster",
-    fileName: "SSN ACM-W Team.pdf",
-    category: "roster",
-    publicationStatus: "gated-pending-approval",
-    distributionScope: "internal-only",
-    description: "Historical 2025-2026 student council roster; internal archival document excluded from public distribution pending formal council authorization.",
   },
 ];
 

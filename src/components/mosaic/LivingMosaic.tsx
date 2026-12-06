@@ -1,7 +1,7 @@
 "use client";
 
 import React, { useEffect, useRef } from "react";
-import { Sparkles, Calendar, Code, Heart, Users, ArrowUpRight, Shield } from "lucide-react";
+import { Sparkles, Calendar, Code, Heart, Users, ArrowUpRight, Shield, Newspaper } from "lucide-react";
 
 interface LivingMosaicProps {
   focusedRegion: string | null;
@@ -25,6 +25,8 @@ interface MosaicRegionConfig {
   labelHeight: number;
   textureId?: string;
   textureUrl?: string;
+  /** The butterfly body: drawn above the wings and the outer contour. */
+  isBody?: boolean;
 }
 
 export const LivingMosaic: React.FC<LivingMosaicProps> = ({
@@ -72,15 +74,16 @@ export const LivingMosaic: React.FC<LivingMosaicProps> = ({
    * Multiple natural junctions eliminate any circular or radial spokes.
    * 
    * Left Wing:
-   *   - About ACM-W (Upper Forewing, apex at (280, 70))
+   *   - Editorial & Gazette (Upper Forewing, apex at (280, 70))
    *   - Projects & Tech (Mid Hindwing lobe)
    *   - Team & Leadership (Lower Ventral Hindwing lobe, reaching (280, 640))
    * Right Wing:
    *   - Events & Flagships (Upper Forewing, apex at (920, 70))
    *   - Outreach & CSpathshala (Mid Hindwing lobe)
    *   - Join Us · The Future (Lower Ventral Hindwing lobe, reaching (920, 640) with outward thread continuation)
-   * Central Waist:
-   *   - Narrow central corridor with top cleft at (600, 160) and tail cleft at (600, 570)
+   * Body (centre):
+   *   - About ACM-W: a pointed lens along x = 600, overlapping the inner wing
+   *     edges between the top and bottom clefts.
    */
   const REGIONS: MosaicRegionConfig[] = [
     {
@@ -92,13 +95,31 @@ export const LivingMosaic: React.FC<LivingMosaicProps> = ({
       accentColor: "#1595D0",
       glowColor: "rgba(21, 149, 208, 0.45)",
       teaser: "Mentorship, technical fellowships, and leadership in computing.",
+      // Butterfly body (1200x700): a pointed lens, tips just beyond the top
+      // cleft (600, 160) and bottom cleft (600, 480), widest at y = 335.
+      pathD: "M 600 125 C 652 195, 672 265, 672 335 C 672 405, 652 475, 600 545 C 548 475, 528 405, 528 335 C 528 265, 548 195, 600 125 Z",
+      labelX: 600,
+      labelY: 335,
+      labelWidth: 96,
+      labelHeight: 100,
+      isBody: true,
+    },
+    {
+      id: "editorial",
+      name: "Editorial & Gazette",
+      subtitle: "Monthly Gazette",
+      category: "IDEAS & STORIES",
+      icon: <Newspaper className="w-3.5 h-3.5 text-[#C96C8E]" />,
+      accentColor: "#C96C8E",
+      glowColor: "rgba(201, 108, 142, 0.45)",
+      teaser: "Ideas, stories and perspectives from our community.",
       // Left Forewing (1200x700)
       pathD: "M 600 360 C 600 300, 600 210, 600 160 C 490 120, 380 70, 280 70 C 170 70, 70 120, 60 210 C 60 270, 80 320, 110 360 C 190 370, 280 360, 360 360 C 440 360, 520 360, 600 360 Z",
       labelX: 300,
       labelY: 205,
       labelWidth: 220,
       labelHeight: 130,
-      textureId: "archiveTexture",
+      textureId: "editorialTexture",
     },
     {
       id: "events",
@@ -206,6 +227,193 @@ export const LivingMosaic: React.FC<LivingMosaicProps> = ({
     Z
   `.replace(/\\s+/g, " ").trim();
 
+  const renderDesktopRegion = (region: MosaicRegionConfig) => (
+    <g
+      key={region.id}
+      id={`mosaic-region-${region.id}`}
+      data-testid={`mosaic-region-${region.id}`}
+      className="group cursor-pointer transition-opacity duration-300"
+      style={{
+        opacity: focusedRegion && focusedRegion !== region.id ? 0.32 : 1,
+      }}
+      onPointerEnter={() => setFocusedRegion(region.id)}
+      onPointerLeave={(event) => {
+        const activeElement = event.currentTarget.ownerDocument.activeElement;
+        const activeRegion = activeElement?.closest<SVGGElement>(
+          '[data-testid^="mosaic-region-"]'
+        );
+        const activeRegionId = activeRegion
+          ?.getAttribute("data-testid")
+          ?.replace("mosaic-region-", "");
+        setFocusedRegion(activeRegionId ?? null);
+      }}
+      onFocusCapture={() => setFocusedRegion(region.id)}
+      onBlurCapture={(event) => {
+        if (!event.currentTarget.contains(event.relatedTarget as Node | null)) {
+          setFocusedRegion(null);
+        }
+      }}
+      onClick={() => onNavigateFacet && onNavigateFacet(region.id)}
+    >
+      {/* Dark Base Fill with Subtle Hover Highlight */}
+      <path
+        d={region.pathD}
+        fill={`url(#mosaicBase-${region.id})`}
+        className="transition-opacity duration-500"
+      />
+      <path
+        d={region.pathD}
+        fill={region.glowColor}
+        fillOpacity={focusedRegion === region.id ? 0.20 : 0.045}
+        className="pointer-events-none transition-all duration-500"
+      />
+
+      {/* Outer Seam Stroke with Restrained Gold/Teal Tint */}
+      <path
+        d={region.pathD}
+        fill="none"
+        stroke={region.accentColor}
+        strokeWidth="2"
+        strokeOpacity="0.35"
+        className="transition-all duration-300 group-hover:stroke-opacity-80 group-hover:stroke-width-2.5"
+      />
+
+      {/* Region-specific illustrative artwork, clipped by each original lobe path. */}
+      {region.textureId && (
+        <path
+          d={region.pathD}
+          fill={`url(#${region.textureId.replace("Texture", "Pattern")})`}
+          fillOpacity={focusedRegion === region.id ? 0.92 : 0.72}
+          className="pointer-events-none transition-opacity duration-500"
+        />
+      )}
+
+      {/* 100% Contained Card Box inside Assigned Lobe */}
+      <foreignObject
+        x={region.labelX - region.labelWidth / 2}
+        y={region.labelY - region.labelHeight / 2}
+        width={region.labelWidth}
+        height={region.labelHeight}
+        className="pointer-events-auto"
+      >
+        <div
+          data-testid={`mosaic-card-${region.id}`}
+          onClick={(e) => {
+            e.stopPropagation();
+            if (onNavigateFacet) onNavigateFacet(region.id);
+          }}
+          className="relative w-full h-full flex flex-col justify-between p-2 rounded-xl bg-[#0D131C]/95 backdrop-blur-md border border-[#233147] transition-all duration-300 shadow-xl cursor-pointer overflow-hidden"
+          style={{
+            borderColor: focusedRegion === region.id ? region.accentColor : undefined,
+            boxShadow: focusedRegion === region.id ? `0 0 24px ${region.glowColor}` : undefined,
+          }}
+        >
+          {/* Metallic corner brackets */}
+          <div
+            className="pointer-events-none absolute top-1 left-1 w-2 h-2 border-t border-l transition-colors"
+            style={{ borderColor: `${region.accentColor}66` }}
+          />
+          <div
+            className="pointer-events-none absolute top-1 right-1 w-2 h-2 border-t border-r transition-colors"
+            style={{ borderColor: `${region.accentColor}66` }}
+          />
+          <div
+            className="pointer-events-none absolute bottom-1 left-1 w-2 h-2 border-b border-l transition-colors"
+            style={{ borderColor: `${region.accentColor}66` }}
+          />
+          <div
+            className="pointer-events-none absolute bottom-1 right-1 w-2 h-2 border-b border-r transition-colors"
+            style={{ borderColor: `${region.accentColor}66` }}
+          />
+
+          {/* Interactive subtle radial highlight */}
+          <div
+            className="pointer-events-none absolute inset-0 rounded-xl opacity-0 group-hover:opacity-100 transition-opacity duration-300"
+            style={{
+              background: `radial-gradient(ellipse at 30% 35%, ${region.glowColor}, transparent 65%)`,
+            }}
+          />
+
+          {/* Eyebrow & Category Beacon */}
+          <div className="relative z-10 flex items-center justify-between gap-1 min-w-0">
+            <div className="flex items-center gap-1.5 min-w-0">
+              <span
+                className="w-1.5 h-1.5 rounded-full shrink-0"
+                style={{ backgroundColor: region.accentColor }}
+              />
+              <span
+                className="text-[8px] font-mono font-semibold tracking-wider uppercase truncate"
+                style={{ color: region.accentColor }}
+              >
+                {region.category}
+              </span>
+            </div>
+            <span
+              className="p-0.5 rounded bg-black/60 border border-white/15 shrink-0 transition-all"
+              style={{ borderColor: focusedRegion === region.id ? region.accentColor : undefined }}
+            >
+              {region.icon}
+            </span>
+          </div>
+
+          {/* Editorial Title & Concise Teaser */}
+          <div className="relative z-10 my-0.5">
+            <h2 className="text-[10px] font-serif font-bold text-white tracking-tight leading-tight whitespace-normal line-clamp-1 group-hover:text-white transition-colors">
+              {region.name}
+            </h2>
+            <p
+              className={`text-[8.5px] font-sans text-[#F5F8FA]/75 mt-0.5 leading-tight ${
+                region.isBody ? "line-clamp-2" : "line-clamp-1"
+              }`}
+            >
+              {region.teaser}
+            </p>
+          </div>
+
+          {/* Navigation Action Buttons (the narrow body card shows only the action) */}
+          <div
+            className={`relative z-10 flex items-center pt-0.5 border-t border-[#F5F8FA]/10 text-[8px] font-mono ${
+              region.isBody ? "justify-center" : "justify-between"
+            }`}
+          >
+            {!region.isBody && (
+              <span className="text-[#F5F8FA]/50 truncate max-w-[90px]">
+                {region.subtitle}
+              </span>
+            )}
+            <button
+              type="button"
+              aria-label={`Open ${region.name} facet (${region.category})`}
+              onFocus={() => setFocusedRegion(region.id)}
+              onBlur={(event) => {
+                const nextTarget = event.relatedTarget as Element | null;
+                const nextRegion = nextTarget?.closest<SVGGElement>(
+                  '[data-testid^="mosaic-region-"]'
+                );
+                const nextRegionId = nextRegion
+                  ?.getAttribute("data-testid")
+                  ?.replace("mosaic-region-", "");
+                setFocusedRegion(nextRegionId ?? null);
+              }}
+              onClick={(e) => {
+                e.stopPropagation();
+                if (onNavigateFacet) onNavigateFacet(region.id);
+              }}
+              className="relative flex items-center gap-1 font-semibold transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-[#1595D0] focus-visible:ring-offset-2 focus-visible:ring-offset-[#0D131C] touch-manipulation before:absolute before:inset-[-6px] before:content-['']"
+              style={{ color: region.accentColor }}
+            >
+              <span>Open Facet</span>
+              <ArrowUpRight className="w-3 h-3 group-hover:translate-x-0.5 group-hover:-translate-y-0.5 transition-transform" />
+            </button>
+          </div>
+        </div>
+      </foreignObject>
+    </g>
+  );
+
+  const wingRegions = REGIONS.filter((region) => !region.isBody);
+  const bodyRegions = REGIONS.filter((region) => region.isBody);
+
   return (
     <section
       id="main-content"
@@ -229,7 +437,7 @@ export const LivingMosaic: React.FC<LivingMosaicProps> = ({
           viewBox="0 0 1200 700"
           className="w-full h-full overflow-visible"
           role="region"
-          aria-label="SSN ACM-W abstract butterfly-like six-region chapter mosaic"
+          aria-label="SSN ACM-W abstract butterfly-like seven-region chapter mosaic"
           data-testid="mosaic-svg"
         >
           <defs>
@@ -245,6 +453,11 @@ export const LivingMosaic: React.FC<LivingMosaicProps> = ({
               <stop offset="0%" stopColor="#172634" />
               <stop offset="58%" stopColor="#101B27" />
               <stop offset="100%" stopColor="#0C1722" />
+            </linearGradient>
+            <linearGradient id="mosaicBase-editorial" x1="0" y1="0" x2="1" y2="1">
+              <stop offset="0%" stopColor="#2A1F2B" />
+              <stop offset="55%" stopColor="#1A1823" />
+              <stop offset="100%" stopColor="#10161F" />
             </linearGradient>
             <linearGradient id="mosaicBase-events" x1="0" y1="0" x2="1" y2="1">
               <stop offset="0%" stopColor="#1A2C30" />
@@ -279,12 +492,11 @@ export const LivingMosaic: React.FC<LivingMosaicProps> = ({
               <path d="M 10 45 H 110 M 60 10 V 80" stroke="#ED247A" strokeWidth="0.5" strokeOpacity="0.12" strokeDasharray="3 3" />
             </pattern>
 
-            {/* Chapter identity: archival ruling, a quiet seal and editorial guide lines. */}
-            <pattern id="archivePattern" patternUnits="userSpaceOnUse" width="118" height="92">
-              <path d="M 12 16 H 106 M 12 24 H 76 M 12 32 H 94 M 12 72 H 106" fill="none" stroke="#1595D0" strokeWidth="0.8" strokeOpacity="0.16" />
-              <circle cx="82" cy="52" r="17" fill="none" stroke="#1595D0" strokeWidth="0.8" strokeOpacity="0.22" />
-              <circle cx="82" cy="52" r="11" fill="none" stroke="#F5F8FA" strokeWidth="0.6" strokeOpacity="0.18" />
-              <path d="M 82 39 V 65 M 69 52 H 95" stroke="#1595D0" strokeWidth="0.55" strokeOpacity="0.16" />
+            {/* Editorial: ruled text columns and a folded page corner in Dusty Rose (#C96C8E). */}
+            <pattern id="editorialPattern" patternUnits="userSpaceOnUse" width="124" height="96">
+              <path d="M 14 18 H 56 M 14 26 H 52 M 14 34 H 56 M 14 42 H 44 M 68 18 H 110 M 68 26 H 104 M 68 34 H 110 M 68 42 H 96" fill="none" stroke="#C96C8E" strokeWidth="0.8" strokeOpacity="0.2" />
+              <path d="M 40 58 H 84 L 92 66 V 86 H 40 Z M 84 58 V 66 H 92" fill="none" stroke="#C96C8E" strokeWidth="0.75" strokeOpacity="0.22" />
+              <path d="M 48 70 H 80 M 48 77 H 72" stroke="#F5F8FA" strokeWidth="0.55" strokeOpacity="0.14" />
             </pattern>
 
             {/* Projects: abstract circuit routes and nodes; no invented system diagrams or metrics. */}
@@ -320,182 +532,8 @@ export const LivingMosaic: React.FC<LivingMosaicProps> = ({
             </pattern>
           </defs>
 
-          {/* Interactive Lobe Segments */}
-          {REGIONS.map((region) => {
-            return (
-              <g
-                key={region.id}
-                id={`mosaic-region-${region.id}`}
-                data-testid={`mosaic-region-${region.id}`}
-                className="group cursor-pointer transition-opacity duration-300"
-                style={{
-                  opacity: focusedRegion && focusedRegion !== region.id ? 0.32 : 1,
-                }}
-                onPointerEnter={() => setFocusedRegion(region.id)}
-                onPointerLeave={(event) => {
-                  const activeElement = event.currentTarget.ownerDocument.activeElement;
-                  const activeRegion = activeElement?.closest<SVGGElement>(
-                    '[data-testid^="mosaic-region-"]'
-                  );
-                  const activeRegionId = activeRegion
-                    ?.getAttribute("data-testid")
-                    ?.replace("mosaic-region-", "");
-                  setFocusedRegion(activeRegionId ?? null);
-                }}
-                onFocusCapture={() => setFocusedRegion(region.id)}
-                onBlurCapture={(event) => {
-                  if (!event.currentTarget.contains(event.relatedTarget as Node | null)) {
-                    setFocusedRegion(null);
-                  }
-                }}
-                onClick={() => onNavigateFacet && onNavigateFacet(region.id)}
-              >
-                {/* Dark Base Fill with Subtle Hover Highlight */}
-                <path
-                  d={region.pathD}
-                  fill={`url(#mosaicBase-${region.id})`}
-                  className="transition-opacity duration-500"
-                />
-                <path
-                  d={region.pathD}
-                  fill={region.glowColor}
-                  fillOpacity={focusedRegion === region.id ? 0.20 : 0.045}
-                  className="pointer-events-none transition-all duration-500"
-                />
-
-                {/* Outer Seam Stroke with Restrained Gold/Teal Tint */}
-                <path
-                  d={region.pathD}
-                  fill="none"
-                  stroke={region.accentColor}
-                  strokeWidth="2"
-                  strokeOpacity="0.35"
-                  className="transition-all duration-300 group-hover:stroke-opacity-80 group-hover:stroke-width-2.5"
-                />
-
-                {/* Region-specific illustrative artwork, clipped by each original lobe path. */}
-                {region.textureId && (
-                  <path
-                    d={region.pathD}
-                    fill={`url(#${region.textureId.replace("Texture", "Pattern")})`}
-                    fillOpacity={focusedRegion === region.id ? 0.92 : 0.72}
-                    className="pointer-events-none transition-opacity duration-500"
-                  />
-                )}
-
-                {/* 100% Contained Card Box inside Assigned Lobe */}
-                <foreignObject
-                  x={region.labelX - region.labelWidth / 2}
-                  y={region.labelY - region.labelHeight / 2}
-                  width={region.labelWidth}
-                  height={region.labelHeight}
-                  className="pointer-events-auto"
-                >
-                  <div
-                    data-testid={`mosaic-card-${region.id}`}
-                    onClick={(e) => {
-                      e.stopPropagation();
-                      if (onNavigateFacet) onNavigateFacet(region.id);
-                    }}
-                    className="relative w-full h-full flex flex-col justify-between p-2 rounded-xl bg-[#0D131C]/95 backdrop-blur-md border border-[#233147] transition-all duration-300 shadow-xl cursor-pointer overflow-hidden"
-                    style={{
-                      borderColor: focusedRegion === region.id ? region.accentColor : undefined,
-                      boxShadow: focusedRegion === region.id ? `0 0 24px ${region.glowColor}` : undefined,
-                    }}
-                  >
-                    {/* Metallic corner brackets */}
-                    <div
-                      className="pointer-events-none absolute top-1 left-1 w-2 h-2 border-t border-l transition-colors"
-                      style={{ borderColor: `${region.accentColor}66` }}
-                    />
-                    <div
-                      className="pointer-events-none absolute top-1 right-1 w-2 h-2 border-t border-r transition-colors"
-                      style={{ borderColor: `${region.accentColor}66` }}
-                    />
-                    <div
-                      className="pointer-events-none absolute bottom-1 left-1 w-2 h-2 border-b border-l transition-colors"
-                      style={{ borderColor: `${region.accentColor}66` }}
-                    />
-                    <div
-                      className="pointer-events-none absolute bottom-1 right-1 w-2 h-2 border-b border-r transition-colors"
-                      style={{ borderColor: `${region.accentColor}66` }}
-                    />
-
-                    {/* Interactive subtle radial highlight */}
-                    <div
-                      className="pointer-events-none absolute inset-0 rounded-xl opacity-0 group-hover:opacity-100 transition-opacity duration-300"
-                      style={{
-                        background: `radial-gradient(ellipse at 30% 35%, ${region.glowColor}, transparent 65%)`,
-                      }}
-                    />
-
-                    {/* Eyebrow & Category Beacon */}
-                    <div className="relative z-10 flex items-center justify-between gap-1 min-w-0">
-                      <div className="flex items-center gap-1.5 min-w-0">
-                        <span
-                          className="w-1.5 h-1.5 rounded-full shrink-0"
-                          style={{ backgroundColor: region.accentColor }}
-                        />
-                        <span
-                          className="text-[8px] font-mono font-semibold tracking-wider uppercase truncate"
-                          style={{ color: region.accentColor }}
-                        >
-                          {region.category}
-                        </span>
-                      </div>
-                      <span
-                        className="p-0.5 rounded bg-black/60 border border-white/15 shrink-0 transition-all"
-                        style={{ borderColor: focusedRegion === region.id ? region.accentColor : undefined }}
-                      >
-                        {region.icon}
-                      </span>
-                    </div>
-
-                    {/* Editorial Title & Concise Teaser */}
-                    <div className="relative z-10 my-0.5">
-                      <h2 className="text-[10px] font-serif font-bold text-white tracking-tight leading-tight whitespace-normal line-clamp-1 group-hover:text-white transition-colors">
-                        {region.name}
-                      </h2>
-                      <p className="text-[8.5px] font-sans text-[#F5F8FA]/75 line-clamp-1 mt-0.5 leading-tight">
-                        {region.teaser}
-                      </p>
-                    </div>
-
-                    {/* Navigation Action Buttons */}
-                    <div className="relative z-10 flex items-center justify-between pt-0.5 border-t border-[#F5F8FA]/10 text-[8px] font-mono">
-                      <span className="text-[#F5F8FA]/50 truncate max-w-[90px]">
-                        {region.subtitle}
-                      </span>
-                      <button
-                        type="button"
-                        aria-label={`Open ${region.name} facet (${region.category})`}
-                        onFocus={() => setFocusedRegion(region.id)}
-                        onBlur={(event) => {
-                          const nextTarget = event.relatedTarget as Element | null;
-                          const nextRegion = nextTarget?.closest<SVGGElement>(
-                            '[data-testid^="mosaic-region-"]'
-                          );
-                          const nextRegionId = nextRegion
-                            ?.getAttribute("data-testid")
-                            ?.replace("mosaic-region-", "");
-                          setFocusedRegion(nextRegionId ?? null);
-                        }}
-                        onClick={(e) => {
-                          e.stopPropagation();
-                          if (onNavigateFacet) onNavigateFacet(region.id);
-                        }}
-                        className="relative flex items-center gap-1 font-semibold transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-[#1595D0] focus-visible:ring-offset-2 focus-visible:ring-offset-[#0D131C] touch-manipulation before:absolute before:inset-[-6px] before:content-['']"
-                        style={{ color: region.accentColor }}
-                      >
-                        <span>Open Facet</span>
-                        <ArrowUpRight className="w-3 h-3 group-hover:translate-x-0.5 group-hover:-translate-y-0.5 transition-transform" />
-                      </button>
-                    </div>
-                  </div>
-                </foreignObject>
-              </g>
-            );
-          })}
+          {/* Interactive wing segments (the body is drawn after the outer contour so it sits on top) */}
+          {wingRegions.map(renderDesktopRegion)}
 
           {/* Complete outer contour: a quiet warm edge with a soft optical underlight. */}
           <path
@@ -529,13 +567,8 @@ export const LivingMosaic: React.FC<LivingMosaicProps> = ({
             data-testid="mosaic-perimeter-highlight"
           />
 
-          {/* A stable, crafted central junction. The original lobe seams provide
-              the structural connections; no extra dotted spine or pulse loop is needed. */}
-          <g className="pointer-events-none" data-testid="mosaic-central-junction">
-            <circle cx="600" cy="360" r="23" fill="#0D131C" fillOpacity="0.84" stroke="#1595D0" strokeWidth="1.2" strokeOpacity="0.38" />
-            <circle cx="600" cy="360" r="13" fill="#0D131C" stroke="#F5F8FA" strokeWidth="2.2" strokeOpacity="0.8" />
-            <circle cx="600" cy="360" r="4" fill="#ED247A" />
-          </g>
+          {/* Butterfly body (About ACM-W), drawn above the wings and contour. */}
+          {bodyRegions.map(renderDesktopRegion)}
         </svg>
       </div>
 
@@ -544,7 +577,7 @@ export const LivingMosaic: React.FC<LivingMosaicProps> = ({
       {/* High contrast, >48px touch targets, full ARIA, zero drawer readers        */}
       {/* ========================================================================= */}
       <div className="block md:hidden space-y-4 relative">
-        {/* Keep the original six-lobe butterfly-like composition visible on phones.
+        {/* Keep the butterfly-like composition (six wing lobes plus body) visible on phones.
             Navigation labels remain full-size CSS controls immediately below it. */}
         <div
           data-testid="mosaic-mobile-silhouette"
@@ -554,9 +587,9 @@ export const LivingMosaic: React.FC<LivingMosaicProps> = ({
             viewBox="0 0 1200 700"
             className="w-full h-auto overflow-visible"
             role="img"
-            aria-label="Abstract butterfly-like Mosaic with six connected chapter regions"
+            aria-label="Abstract butterfly-like Mosaic with seven connected chapter regions"
           >
-            {REGIONS.map((region) => (
+            {wingRegions.map((region) => (
               <path
                 key={region.id}
                 d={region.pathD}
@@ -578,8 +611,23 @@ export const LivingMosaic: React.FC<LivingMosaicProps> = ({
               strokeLinejoin="round"
               pointerEvents="none"
             />
+            {/* Body sits above the wing seams and contour, on an opaque underlay. */}
+            {bodyRegions.map((region) => (
+              <g key={region.id} pointerEvents="none">
+                <path d={region.pathD} fill="#0D131C" />
+                <path
+                  d={region.pathD}
+                  fill={region.accentColor}
+                  fillOpacity={focusedRegion === region.id ? 0.28 : 0.13}
+                  stroke={region.accentColor}
+                  strokeWidth="5"
+                  strokeOpacity={focusedRegion === region.id ? 0.95 : 0.58}
+                  data-testid={`mosaic-mobile-region-${region.id}`}
+                />
+              </g>
+            ))}
             <path
-              d="M 600 0 C 600 105 600 245 600 360"
+              d="M 600 0 C 600 40 600 85 600 125"
               fill="none"
               stroke="#1595D0"
               strokeWidth="7"
@@ -587,8 +635,6 @@ export const LivingMosaic: React.FC<LivingMosaicProps> = ({
               strokeOpacity="0.85"
               pointerEvents="none"
             />
-            <circle cx="600" cy="360" r="16" fill="#0D131C" stroke="#1595D0" strokeWidth="7" />
-            <circle cx="600" cy="360" r="6" fill="#ED247A" />
           </svg>
         </div>
 
