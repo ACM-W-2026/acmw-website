@@ -29,10 +29,7 @@ import {
 const useIsomorphicLayoutEffect = typeof window !== "undefined" ? useLayoutEffect : useEffect;
 
 export interface ObsidianExhibitHandle {
-  playEntrance: () => void;
-  playExit: () => void;
   setProgress: (progress: number) => void;
-  reset: () => void;
 }
 
 export interface ObsidianExhibitProps {
@@ -2799,12 +2796,10 @@ export const ObsidianExhibit = forwardRef<ObsidianExhibitHandle, ObsidianExhibit
     const centralCleavageSeamRef = useRef<HTMLDivElement>(null);
 
     const animTimeline = useRef<gsap.core.Timeline | null>(null);
-    const entranceDelayRef = useRef<gsap.core.Tween | null>(null);
     const interruptedPlaybackRef = useRef<{
       active: boolean;
       reversed: boolean;
       timeScale: number;
-      pendingEntrance: boolean;
     } | null>(null);
     const liveProgressRef = useRef<number>(prefersReducedMotion ? 1 : (controlledProgress ?? 0));
     const wakeFlameRef = useRef<(() => void) | null>(null);
@@ -3092,50 +3087,43 @@ export const ObsidianExhibit = forwardRef<ObsidianExhibitHandle, ObsidianExhibit
         gsap.set(content, { opacity: 0, y: 6 });
         gsap.set(monument, { rotateY: 3, rotateX: 3, rotateZ: 0, transformOrigin: "center center" });
 
-        // 0% -> 25%: Unlatch & Seam Ignition (visible movement already at 25%)
-        tl.to(hub, { rotation: 90, scale: 1.06, duration: 0.45, ease: "power2.out" }, 0.0);
+        // Unlatch, then separate the assemblies as the silk unfurls.
+        tl.to(hub, { rotation: 90, scale: 1.06, duration: 0.14, ease: "power2.out" }, 0);
         if (seamGlow) {
-          tl.fromTo(seamGlow, { opacity: 0.25, scaleY: 1 }, { opacity: 1, scaleY: 2.0, duration: 0.35 }, 0.08);
-          tl.to(seamGlow, { opacity: 0, duration: 0.35 }, 0.55);
+          tl.fromTo(seamGlow, { opacity: 0.25, scaleY: 1 }, { opacity: 1, scaleY: 2.0, duration: 0.14 }, 0.02);
+          tl.to(seamGlow, { opacity: 0, duration: 0.16 }, 0.16);
         }
 
-        // 10% -> 78%: Continuous 5-component physical morph + cylindrical rollers
-        tl.to(upperAssembly, { y: -assemblyShiftY, scale: 0.72, opacity: 0.94, duration: 1.45, ease: "power2.inOut" }, 0.2);
-        tl.to(lowerAssembly, { y: assemblyShiftY, scale: 0.72, opacity: 0.94, duration: 1.45, ease: "power2.inOut" }, 0.2);
-        tl.to(hub, { y: hubToUpperY, rotation: 360, scale: 0.56, opacity: 0.96, duration: 1.45, ease: "power2.inOut" }, 0.2);
+        // Move the assemblies and rollers together.
+        tl.to(upperAssembly, { y: -assemblyShiftY, scale: 0.72, opacity: 0.94, duration: 0.27, ease: "power2.inOut" }, 0.12);
+        tl.to(lowerAssembly, { y: assemblyShiftY, scale: 0.72, opacity: 0.94, duration: 0.27, ease: "power2.inOut" }, 0.12);
+        tl.to(hub, { y: hubToUpperY, rotation: 135, scale: 0.56, opacity: 0.96, duration: 0.27, ease: "power2.inOut" }, 0.12);
         tl.to(
           leftShell,
-          { x: -railShiftX, rotateY: -84, scaleX: 0.16, scaleY: 1.15, opacity: 0, duration: 1.45, ease: "power2.inOut" },
-          0.2
+          { x: -railShiftX, rotateY: -84, scaleX: 0.16, scaleY: 1.15, opacity: 0, duration: 0.27, ease: "power2.inOut" },
+          0.12
         );
         tl.to(
           rightShell,
-          { x: railShiftX, rotateY: 84, scaleX: 0.16, scaleY: 1.15, opacity: 0, duration: 1.45, ease: "power2.inOut" },
-          0.2
+          { x: railShiftX, rotateY: 84, scaleX: 0.16, scaleY: 1.15, opacity: 0, duration: 0.27, ease: "power2.inOut" },
+          0.12
         );
         // Dissolve mechanical bracketry cleanly behind roller crowns so tabs never overlap header typography
         tl.to(
           [upperAssembly, lowerAssembly, hub, finLeftRef.current, finRightRef.current, rocketRoot].filter(Boolean),
-          { opacity: 0, duration: 0.34, ease: "power2.out" },
-          1.44
+          { opacity: 0, duration: 0.16, ease: "power2.out" },
+          0.30
         );
 
         // Woven-silk sheet materializes while SVG clipPath & rollers evolve continuously
-        tl.to(sheet, { opacity: 1, duration: 0.45, ease: "power2.out" }, 0.22);
-        tl.to(monument, { rotateY: 0, rotateX: 0, duration: 1.2, ease: "power2.out" }, 0.45);
+        tl.to(sheet, { opacity: 1, duration: 0.32, ease: "power2.out" }, 0.17);
+        tl.to(monument, { rotateY: 0, rotateX: 0, duration: 0.34, ease: "power2.out" }, 0.24);
 
-        // 72% -> 100%: Content fades onto the stabilized central reading plane
-        tl.to(content, { opacity: 1, y: 0, duration: 0.65, ease: "power2.out" }, 1.72);
-        tl.set({}, {}, 2.45);
+        // Bring the text in as the reading plane settles.
+        tl.to(content, { opacity: 1, y: 0, duration: 0.23, ease: "power2.out" }, 0.51);
       } else if (hasArtifact) {
         // =====================================================================
-        // SIX-PIONEER BOUNDED BAYVERSE CHOREOGRAPHED TRANSFORMATION (2.55s)
-        // 0.00-0.78s: Closed artifact showcase hold + signature idle prime
-        // 0.78-1.05s: Detent unlatch & pioneer cleavage seam ignition
-        // 0.98-1.72s: Bounded pioneer-unique 3D disassembly aligned to card bounds
-        // 1.56-2.18s: Frame lock + pioneer-signature clipPath slab unfold
-        // 2.05-2.55s: Editorial typography bloom
-        // =====================================================================
+        // Open the frame and fabric together after a brief artifact release.
         gsap.set(rocketRoot, { opacity: 1, pointerEvents: "none" });
         gsap.set(upperAssembly, { x: 0, y: 0, rotateX: 0, rotateY: 0, rotateZ: 0, scale: 1, opacity: 1 });
         gsap.set(lowerAssembly, { x: 0, y: 0, rotateX: 0, rotateY: 0, rotateZ: 0, scale: 1, opacity: 1 });
@@ -3146,10 +3134,6 @@ export const ObsidianExhibit = forwardRef<ObsidianExhibitHandle, ObsidianExhibit
         if (finR) gsap.set(finR, { rotateZ: 0, x: 0 });
 
         interface PioneerChoreo {
-          primeHubRot: number;
-          primeHubScale: number;
-          primeEase: string;
-          primeTiltZ: number;
           hubRotation: number;
           hubScale: number;
           upperX: number;
@@ -3177,10 +3161,6 @@ export const ObsidianExhibit = forwardRef<ObsidianExhibitHandle, ObsidianExhibit
         const CHOREO_PROFILES: Record<string, PioneerChoreo> = {
           // 1. Ada Lovelace — Clockwork Jacquard Escapement & 105° Brass Folio Door Hinge
           "PION-01": {
-            primeHubRot: 48,
-            primeHubScale: 1.07,
-            primeEase: "steps(4)",
-            primeTiltZ: 0,
             hubRotation: 360,
             hubScale: 1.16,
             upperX: 0,
@@ -3206,10 +3186,6 @@ export const ObsidianExhibit = forwardRef<ObsidianExhibitHandle, ObsidianExhibit
           },
           // 2. Grace Hopper — Linear UNIVAC Magnetic Tape Cassette Shear & Ribbon Wipe
           "PION-02": {
-            primeHubRot: -45,
-            primeHubScale: 1.05,
-            primeEase: "power2.inOut",
-            primeTiltZ: 5,
             hubRotation: 180,
             hubScale: 1.10,
             upperX: 0,
@@ -3235,10 +3211,6 @@ export const ObsidianExhibit = forwardRef<ObsidianExhibitHandle, ObsidianExhibit
           },
           // 3. Katherine Johnson — Celestial Orbital Gimbal Inclination Sweep & Radar Iris
           "PION-03": {
-            primeHubRot: 60,
-            primeHubScale: 1.08,
-            primeEase: "sine.inOut",
-            primeTiltZ: -10,
             hubRotation: 270,
             hubScale: 1.18,
             upperX: 38,
@@ -3264,10 +3236,6 @@ export const ObsidianExhibit = forwardRef<ObsidianExhibitHandle, ObsidianExhibit
           },
           // 4. Margaret Hamilton — Saturn V Multi-Stage Igniter Blast & 95° Strut Fins
           "PION-04": {
-            primeHubRot: 15,
-            primeHubScale: 1.04,
-            primeEase: "power1.inOut",
-            primeTiltZ: 0,
             hubRotation: 45,
             hubScale: 1.12,
             upperX: 0,
@@ -3293,10 +3261,6 @@ export const ObsidianExhibit = forwardRef<ObsidianExhibitHandle, ObsidianExhibit
           },
           // 5. Radia Perlman — 90° Orthogonal Spanning-Tree Bridge Gate & Quad Snap
           "PION-05": {
-            primeHubRot: 90,
-            primeHubScale: 1.07,
-            primeEase: "steps(2)",
-            primeTiltZ: 0,
             hubRotation: 180,
             hubScale: 1.14,
             upperX: 0,
@@ -3322,10 +3286,6 @@ export const ObsidianExhibit = forwardRef<ObsidianExhibitHandle, ObsidianExhibit
           },
           // 6. Fei-Fei Li — Optical Aperture Iris & 45° Prism Diamond Petal Burst
           "PION-06": {
-            primeHubRot: 45,
-            primeHubScale: 1.12,
-            primeEase: "power2.out",
-            primeTiltZ: 8,
             hubRotation: 225,
             hubScale: 1.22,
             upperX: -34,
@@ -3388,83 +3348,42 @@ export const ObsidianExhibit = forwardRef<ObsidianExhibitHandle, ObsidianExhibit
           transformOrigin: "left center",
         });
 
-        // BEAT 0 (0.00s -> 0.95s): Closed Artifact Showcase Hold & Signature Prime
-        // Note: rocketRoot stays opacity: 1 at progress 0 so closed artifacts never vanish!
         if (conduit) {
-          tl.fromTo(
-            conduit,
-            { strokeDashoffset: 40, opacity: 0.45 },
-            { strokeDashoffset: 0, opacity: 1, duration: 0.30, ease: "power2.out" },
-            0.00
-          );
+          tl.fromTo(conduit, { strokeDashoffset: 40, opacity: 0.45 },
+            { strokeDashoffset: 0, opacity: 1, duration: 0.15, ease: "power2.out" }, 0);
         }
-        tl.to(
-          rocketRoot,
-          { opacity: 1, scale: 1.02, duration: 0.32, ease: "power2.out" },
-          0.00
-        );
-        tl.to(
-          hub,
-          {
-            rotation: profile.primeHubRot,
-            scale: profile.primeHubScale,
-            duration: 0.65,
-            ease: profile.primeEase,
-          },
-          0.22
-        );
-        tl.to(
-          upperAssembly,
-          {
-            rotateZ: profile.primeTiltZ,
-            y: -5,
-            duration: 0.62,
-            ease: "sine.inOut",
-          },
-          0.24
-        );
-        tl.to(
-          lowerAssembly,
-          {
-            rotateZ: -profile.primeTiltZ,
-            y: 5,
-            duration: 0.62,
-            ease: "sine.inOut",
-          },
-          0.24
-        );
 
-        // BEAT 1 (0.95s -> 1.38s): Cleavage & Mechanism Unlatch
+        // Release the artifact while the seam lights up.
         tl.to(
           hub,
           {
-            rotation: profile.hubRotation,
+            rotation: profile.hubRotation * 0.5,
             scale: profile.hubScale,
-            duration: 0.38,
+            duration: 0.19,
             ease: "power3.out",
           },
-          0.95
+          0
         );
         if (cleavageSeam) {
           tl.fromTo(
             cleavageSeam,
             { opacity: 0, scaleY: 0.15 },
-            { opacity: 1, scaleY: 1.08, duration: 0.22, ease: "power2.out" },
+            { opacity: 1, scaleY: 1.08, duration: 0.13, ease: "power2.out" },
             0.95
           );
-          tl.to(cleavageSeam, { opacity: 0, duration: 0.26, ease: "power2.out" }, 1.22);
+          tl.to(cleavageSeam, { opacity: 0, duration: 0.14, ease: "power2.out" }, 0.14);
         }
         if (seamGlow) {
           tl.fromTo(
             seamGlow,
             { opacity: 0.2, scaleY: 1 },
-            { opacity: 1, scaleY: 2.3, duration: 0.22, ease: "power2.out" },
+            { opacity: 1, scaleY: 2.3, duration: 0.13, ease: "power2.out" },
             0.95
           );
-          tl.to(seamGlow, { opacity: 0, duration: 0.26, ease: "power2.out" }, 1.22);
+          tl.to(seamGlow, { opacity: 0, duration: 0.14, ease: "power2.out" }, 0.14);
         }
 
-        // BEAT 2 (1.28s -> 2.30s): Bounded Pioneer-Signature Mechanical Disassembly
+        // Clear space for the scroll in parallel.
         tl.to(
           upperAssembly,
           {
@@ -3472,10 +3391,10 @@ export const ObsidianExhibit = forwardRef<ObsidianExhibitHandle, ObsidianExhibit
             y: profile.upperY,
             rotateX: profile.upperRotX,
             rotateZ: profile.upperRotZ,
-            duration: 0.92,
+            duration: 0.25,
             ease: profile.assemblyEase,
           },
-          1.28
+          0.08
         );
         tl.to(
           lowerAssembly,
@@ -3484,19 +3403,19 @@ export const ObsidianExhibit = forwardRef<ObsidianExhibitHandle, ObsidianExhibit
             y: profile.lowerY,
             rotateX: profile.lowerRotX,
             rotateZ: profile.lowerRotZ,
-            duration: 0.92,
+            duration: 0.25,
             ease: profile.assemblyEase,
           },
-          1.28
+          0.08
         );
         tl.to(
           hub,
           {
             x: -182,
-            duration: 0.88,
+            duration: 0.23,
             ease: profile.assemblyEase,
           },
-          1.32
+          0.08
         );
         tl.to(
           leftShell,
@@ -3507,10 +3426,10 @@ export const ObsidianExhibit = forwardRef<ObsidianExhibitHandle, ObsidianExhibit
             rotateZ: -profile.shellRotateZ,
             skewX: -profile.shellSkewX,
             scale: profile.shellScale,
-            duration: 0.92,
+            duration: 0.25,
             ease: profile.assemblyEase,
           },
-          1.32
+          0.08
         );
         tl.to(
           rightShell,
@@ -3521,16 +3440,16 @@ export const ObsidianExhibit = forwardRef<ObsidianExhibitHandle, ObsidianExhibit
             rotateZ: profile.shellRotateZ,
             skewX: profile.shellSkewX,
             scale: profile.shellScale,
-            duration: 0.92,
+            duration: 0.25,
             ease: profile.assemblyEase,
           },
-          1.32
+          0.08
         );
         if (finL) {
           tl.fromTo(
             finL,
             { rotateZ: 0, x: 0, transformOrigin: "left bottom" },
-            { rotateZ: -95, x: -58, duration: 0.84, ease: "power2.out" },
+            { rotateZ: -95, x: -58, duration: 0.21, ease: "power2.out" },
             1.35
           );
         }
@@ -3538,58 +3457,57 @@ export const ObsidianExhibit = forwardRef<ObsidianExhibitHandle, ObsidianExhibit
           tl.fromTo(
             finR,
             { rotateZ: 0, x: 0, transformOrigin: "right bottom" },
-            { rotateZ: 95, x: 58, duration: 0.84, ease: "power2.out" },
+            { rotateZ: 95, x: 58, duration: 0.21, ease: "power2.out" },
             1.35
           );
         }
 
-        // BEAT 3 (2.12s -> 3.00s): Architectural Frame Locks Around Disassembled Cavity & Slab Unfolds
+        // Unfurl the scroll while its frame seats around it.
         tl.to(
           upperMantle,
-          { y: 0, scaleX: 1.0, rotateX: 0, opacity: 1, duration: 0.80, ease: "power3.inOut" },
-          2.12
+          { y: 0, scaleX: 1.0, rotateX: 0, opacity: 1, duration: 0.48, ease: "power3.inOut" },
+          0.21
         );
         tl.to(
           lowerPlinth,
-          { y: 0, scaleX: 1.0, rotateX: 0, opacity: 1, duration: 0.80, ease: "power3.inOut" },
-          2.12
+          { y: 0, scaleX: 1.0, rotateX: 0, opacity: 1, duration: 0.48, ease: "power3.inOut" },
+          0.21
         );
-        tl.to(leftTopKnuckle, { y: 0, duration: 0.80, ease: "power3.inOut" }, 2.12);
-        tl.to(leftBottomKnuckle, { y: 0, duration: 0.80, ease: "power3.inOut" }, 2.12);
-        tl.to(leftUpperRod, { scaleY: 1.0, opacity: 0.8, duration: 0.76, ease: "power3.inOut" }, 2.16);
-        tl.to(leftLowerRod, { scaleY: 1.0, opacity: 0.8, duration: 0.76, ease: "power3.inOut" }, 2.16);
-        tl.to(leftSpineWrapperRef.current, { opacity: 1, duration: 0.65, ease: "power2.out" }, 2.18);
-        tl.to(dial, { opacity: 1, rotation: 45, duration: 0.72, ease: "power2.out" }, 2.18);
-        tl.to(rightPier, { x: 0, opacity: 1, duration: 0.80, ease: "power3.inOut" }, 2.12);
-        tl.to(rightTopShoe, { y: 0, duration: 0.80, ease: "power3.inOut" }, 2.12);
-        tl.to(rightBottomShoe, { y: 0, duration: 0.80, ease: "power3.inOut" }, 2.12);
-        tl.to(rightUpperRod, { scaleY: 1.0, opacity: 0.75, duration: 0.76, ease: "power3.inOut" }, 2.16);
-        tl.to(rightLowerRod, { scaleY: 1.0, opacity: 0.75, duration: 0.76, ease: "power3.inOut" }, 2.16);
+        tl.to(leftTopKnuckle, { y: 0, duration: 0.48, ease: "power3.inOut" }, 0.21);
+        tl.to(leftBottomKnuckle, { y: 0, duration: 0.48, ease: "power3.inOut" }, 0.21);
+        tl.to(leftUpperRod, { scaleY: 1.0, opacity: 0.8, duration: 0.44, ease: "power3.inOut" }, 0.23);
+        tl.to(leftLowerRod, { scaleY: 1.0, opacity: 0.8, duration: 0.44, ease: "power3.inOut" }, 0.23);
+        tl.to(leftSpineWrapperRef.current, { opacity: 1, duration: 0.35, ease: "power2.out" }, 0.25);
+        tl.to(dial, { opacity: 1, rotation: 45, duration: 0.40, ease: "power2.out" }, 0.25);
+        tl.to(rightPier, { x: 0, opacity: 1, duration: 0.48, ease: "power3.inOut" }, 0.21);
+        tl.to(rightTopShoe, { y: 0, duration: 0.48, ease: "power3.inOut" }, 0.21);
+        tl.to(rightBottomShoe, { y: 0, duration: 0.48, ease: "power3.inOut" }, 0.21);
+        tl.to(rightUpperRod, { scaleY: 1.0, opacity: 0.75, duration: 0.44, ease: "power3.inOut" }, 0.23);
+        tl.to(rightLowerRod, { scaleY: 1.0, opacity: 0.75, duration: 0.44, ease: "power3.inOut" }, 0.23);
 
         // Pioneer-Unique ClipPath Slab Emergence (overlapped with disassembly so card appears smoothly mid-transform)
         tl.fromTo(
           sheet,
           { clipPath: profile.clipFrom, opacity: 0 },
-          { clipPath: profile.clipTo, opacity: 1, duration: 0.68, ease: "power3.inOut" },
-          1.88
+          { clipPath: profile.clipTo, opacity: 1, duration: 0.48, ease: "power3.inOut" },
+          0.19
         );
-        tl.to(sideRails, { scaleY: 1.0, opacity: 1, duration: 0.58, ease: "power3.out" }, 1.94);
-        tl.to(monument, { rotateY: 0, rotateX: 0, rotateZ: 0, duration: 0.68, ease: "power3.out" }, 1.88);
+        tl.to(sideRails, { scaleY: 1.0, opacity: 1, duration: 0.40, ease: "power3.out" }, 0.22);
+        tl.to(monument, { rotateY: 0, rotateX: 0, rotateZ: 0, duration: 0.48, ease: "power3.out" }, 0.19);
 
         // Disassembled artifact shells dissolve smoothly into the frame once codex locks open
         tl.to(
           [upperAssembly, lowerAssembly, hub, leftShell, rightShell, rocketRoot],
-          { opacity: 0, duration: 0.42, ease: "power2.out" },
-          2.14
+          { opacity: 0, duration: 0.18, ease: "power2.out" },
+          0.26
         );
 
-        // BEAT 4 (2.18s -> 2.74s): Editorial Typography & Archival Bloom
+        // Fade in the text during the final part of the unfurl.
         tl.to(
           content,
-          { opacity: 1, y: 0, duration: 0.54, ease: "power2.out" },
-          2.18
+          { opacity: 1, y: 0, duration: 0.24, ease: "power2.out" },
+          0.49
         );
-        tl.set({}, {}, 2.85);
       } else {
         // =====================================================================
         // STANDARD FOLIO POD UNROLLING (Ada Lovelace, Grace Hopper, etc.)
@@ -3742,20 +3660,15 @@ export const ObsidianExhibit = forwardRef<ObsidianExhibitHandle, ObsidianExhibit
           tl.timeScale(interrupted.timeScale);
           if (interrupted.reversed) tl.reverse();
           else tl.play();
-        } else if (interrupted.pendingEntrance) {
-          tl.timeScale(2.9).play(0);
         }
       }
 
       return () => {
-        const pendingEntrance = entranceDelayRef.current !== null;
         const active = tl.isActive();
         interruptedPlaybackRef.current =
-          active || pendingEntrance
-            ? { active, reversed: tl.reversed(), timeScale: tl.timeScale(), pendingEntrance }
+          active
+            ? { active, reversed: tl.reversed(), timeScale: tl.timeScale() }
             : null;
-        entranceDelayRef.current?.kill();
-        entranceDelayRef.current = null;
         tl.kill();
       };
     }, [milestone, variant, prefersReducedMotion, onStateChange, Math.round(compactFactor * 20)]);
@@ -3777,46 +3690,9 @@ export const ObsidianExhibit = forwardRef<ObsidianExhibitHandle, ObsidianExhibit
 
     // Imperative API
     useImperativeHandle(ref, () => ({
-      playEntrance: () => {
-        entranceDelayRef.current?.kill();
-        entranceDelayRef.current = gsap.delayedCall(0.12, () => {
-          entranceDelayRef.current = null;
-          if (animTimeline.current) {
-            animTimeline.current.timeScale(2.9).play(0);
-          }
-        });
-      },
-      playExit: () => {
-        entranceDelayRef.current?.kill();
-        entranceDelayRef.current = null;
+      setProgress: (progress: number) => {
         const tl = animTimeline.current;
-        if (!tl) return;
-        if (tl.progress() > 0) {
-          tl.timeScale(2.2).reverse();
-        } else {
-          // Cancel same-frame pending play(0) cleanly so rapid exit cannot linger open
-          tl.pause(0);
-          liveProgressRef.current = 0;
-          syncMonumentStateAttributes(monumentWrapperRef.current, 0);
-          onProgressChangeRef.current?.(0);
-        }
-      },
-      setProgress: (p: number) => {
-        entranceDelayRef.current?.kill();
-        entranceDelayRef.current = null;
-        liveProgressRef.current = p;
-        syncMonumentStateAttributes(monumentWrapperRef.current, p);
-        onProgressChangeRef.current?.(p);
-        if (p > 0.05) wakeFlameRef.current?.();
-        if (animTimeline.current) animTimeline.current.pause().progress(p, true);
-      },
-      reset: () => {
-        entranceDelayRef.current?.kill();
-        entranceDelayRef.current = null;
-        liveProgressRef.current = 0;
-        syncMonumentStateAttributes(monumentWrapperRef.current, 0);
-        onProgressChangeRef.current?.(0);
-        if (animTimeline.current) animTimeline.current.pause(0);
+        if (tl && tl.progress() !== progress) tl.pause().progress(progress);
       },
     }));
 
@@ -3826,9 +3702,6 @@ export const ObsidianExhibit = forwardRef<ObsidianExhibitHandle, ObsidianExhibit
         const curP = animTimeline.current.progress();
         if (curP > 0.5) {
           animTimeline.current.timeScale(1.5).reverse();
-        } else if (curP < 0.28 && animTimeline.current.isActive()) {
-          // Skip remainder of showcase dwell immediately on deliberate user click
-          animTimeline.current.timeScale(1).play(0.95);
         } else {
           animTimeline.current.timeScale(1).play();
         }
@@ -4360,6 +4233,8 @@ export const ObsidianExhibit = forwardRef<ObsidianExhibitHandle, ObsidianExhibit
             {/* Editorial Content Container (Generous Breathing Room & Typographic Hierarchy) */}
             <div
               ref={contentRef}
+              // Leave room for the roller crowns and bowed fabric edges on short screens.
+              style={isObsidianScrollPoc && compactFactor > 0 ? { padding: "28px 34px" } : undefined}
               className={`${isObsidianScrollPoc ? "px-[62px] py-12" : "px-7 py-8"} relative z-10 flex flex-col justify-between obsidian-content`}
             >
               <div>

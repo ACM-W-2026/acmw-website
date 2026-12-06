@@ -10,19 +10,22 @@ async function enterStory(page: Page) {
 
 test.use({ viewport: { width: 1600, height: 1000 } });
 
-test("opening Fei-Fei Li starts the weaving and opens a separate homepage", async ({ page }) => {
+test("Fei-Fei Li stays readable until scrolling into formation", async ({ page }) => {
   await page.goto("/home");
   await page.evaluate(() => document.fonts.ready);
   const approved = await page.getByTestId("mosaic-svg").boundingBox();
   await enterStory(page);
 
   const end = Number(await journey(page).getAttribute("data-formation-start"));
-  for (const fraction of [.86, .875, .88]) {
-    await page.evaluate((top) => window.scrollTo({ top, behavior: "instant" }), end * fraction);
-    await expect.poll(async () => Number(await journey(page).getAttribute("data-rendered-scroll-y")))
-      .toBeGreaterThan(end * fraction - 450);
-  }
+  await expect(journey(page)).toHaveAttribute("data-station-focus-offsets", /PION-06/);
+  const stations = JSON.parse((await journey(page).getAttribute("data-station-focus-offsets"))!) as { id: string; y: number }[];
+  const focus = stations.find(({ id }) => id === "PION-06")!.y;
+  await page.evaluate((top) => window.scrollTo({ top, behavior: "instant" }), focus);
   await expect(page.locator('[data-exhibit-id="PION-06"]')).toHaveAttribute("data-exhibit-state", "open");
+  await page.waitForTimeout(2500); // The previous trigger played automatically after 2200ms.
+  await expect(page.locator('[data-exhibit-id="PION-06"]')).toHaveAttribute("data-exhibit-state", "open");
+  await expect(journey(page)).not.toHaveAttribute("data-formation-playing");
+  await page.evaluate((top) => window.scrollTo({ top, behavior: "instant" }), Math.ceil(end));
   await expect(journey(page)).toHaveAttribute("data-formation-playing", "");
   await expect(stage(page).locator(".formation-narrative")).toHaveCSS("opacity", "1", { timeout: 6000 });
   await expect(stage(page).locator(".formation-home")).toHaveAttribute("inert", "");
