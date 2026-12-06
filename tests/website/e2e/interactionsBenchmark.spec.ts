@@ -46,7 +46,11 @@ test.describe("Benchmark Readiness: Desktop & Mobile Interactions Across Site", 
     await page.waitForTimeout(500);
 
     // Scroll to Ada Lovelace (PION-01) open state
-    await page.evaluate(() => window.scrollTo({ top: 1360, behavior: "instant" }));
+    const journey = page.getByTestId("journey-page");
+    await expect(journey).toHaveAttribute("data-station-focus-offsets", /PION-01/);
+    const stations = JSON.parse((await journey.getAttribute("data-station-focus-offsets"))!) as { id: string; y: number }[];
+    const focus = stations.find(({ id }) => id === "PION-01")!.y;
+    await page.evaluate((top) => window.scrollTo({ top, behavior: "instant" }), focus);
     const adaExhibit = page.locator('[data-exhibit-id="PION-01"]');
     await expect.poll(async () => adaExhibit.getAttribute("data-exhibit-state"), { timeout: 6000 }).toBe("open");
 
@@ -90,6 +94,10 @@ test.describe("Benchmark Readiness: Desktop & Mobile Interactions Across Site", 
     await expect
       .poll(async () => Number(await overlay.getAttribute("data-emblem-count")), { timeout: 6000 })
       .toBeGreaterThan(2000);
+    await expect.poll(async () => Number(await journey.getAttribute("data-rendered-scroll-y")))
+      .toBeCloseTo(360, 0);
+    await expect.poll(async () => Number(await overlay.getAttribute("data-emblem-y")))
+      .toBeGreaterThan(50);
     const ex = Number(await overlay.getAttribute("data-emblem-x"));
     const ey = Number(await overlay.getAttribute("data-emblem-y"));
     await page.mouse.move(ex - 70, ey);

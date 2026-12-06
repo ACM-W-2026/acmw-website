@@ -1,4 +1,4 @@
-export type JourneyProgressSetter = (progress: number, worldOffsetPx?: number) => void;
+export type JourneyProgressSetter = (progress: number, worldOffsetPx?: number, nativeProgress?: number) => void;
 
 export interface JourneyProgressMapPoint {
   /** Normalized native scroll progress within the history stage. */
@@ -362,6 +362,35 @@ export interface JourneyChapterStop {
   worldCenterPx: number;
 }
 
+/** Desktop encounter boundaries in normalized native scroll, sampled at the rendered position. */
+export function getStationWindow(chapter: JourneyChapterStop) {
+  const { nativeStart, nativeFocusStart, nativeFocusCenter, nativeFocusEnd, nativeEnd } = chapter;
+  const dwell = nativeFocusEnd - nativeFocusStart;
+  const ready = nativeFocusStart + dwell * 0.35;
+  const closeEnd = Math.min(nativeEnd, nativeFocusEnd + dwell * 0.24);
+  return {
+    approach: Math.max(nativeStart, nativeFocusStart - dwell * 0.24),
+    attach: nativeFocusStart,
+    ready,
+    focus: nativeFocusCenter,
+    departure: nativeFocusEnd,
+    closeEnd,
+    release: Math.min(nativeEnd, closeEnd + dwell * 0.19),
+  };
+}
+
+export function sampleStationWindow(window: ReturnType<typeof getStationWindow>, progress: number) {
+  const ramp = (from: number, to: number) =>
+    Math.max(0, Math.min(1, (progress - from) / Math.max(Number.EPSILON, to - from)));
+  const smooth = (t: number) => t * t * (3 - 2 * t);
+  const attachment = smooth(ramp(window.approach, window.attach));
+  const release = smooth(ramp(window.closeEnd, window.release));
+  return {
+    attachment: attachment * (1 - release),
+    exhibit: ramp(window.attach, window.ready) * (1 - ramp(window.departure, window.closeEnd)),
+  };
+}
+
 export interface JourneyChapterPlan {
   points: JourneyProgressMapPoint[];
   chapters: JourneyChapterStop[];
@@ -373,8 +402,6 @@ export interface JourneyProgressRegistry {
   sync: (() => void) | null;
   historyMap: JourneyProgressMapPoint[] | null;
   chapters?: JourneyChapterStop[] | null;
-  onExhibitProgress?: ((id: string, progress: number) => void) | null;
-  alignStationToProgress?: ((id: string, progress: number, weight: number, endProgress?: number) => void) | null;
 }
 
 export interface JourneyStageLayout {

@@ -8,6 +8,11 @@ test.describe("Ada Lovelace (PION-01) Obsidian Exhibit Lifecycle & Ownership", (
     await page.goto("/", { waitUntil: "networkidle" });
     await page.waitForTimeout(600);
 
+    const journey = page.getByTestId("journey-page");
+    await expect(journey).toHaveAttribute("data-station-focus-offsets", /PION-01/);
+    const stations = JSON.parse((await journey.getAttribute("data-station-focus-offsets"))!) as { id: string; y: number }[];
+    const focus = stations.find(({ id }) => id === "PION-01")!.y;
+
     const adaContainer = page.locator("#milestone-PION-01");
     const adaExhibit = page.locator('[data-exhibit-id="PION-01"]');
     const adaInnerConnector = page.locator("#inner-connector-PION-01");
@@ -30,7 +35,7 @@ test.describe("Ada Lovelace (PION-01) Obsidian Exhibit Lifecycle & Ownership", (
       .toBe(0);
 
     // 2. Scroll into Ada's focus glide window and verify complete opening (no stuck partial state)
-    await page.evaluate(() => window.scrollTo({ top: 1360, behavior: "instant" }));
+    await page.evaluate((top) => window.scrollTo({ top, behavior: "instant" }), focus);
 
     await expect
       .poll(async () => adaExhibit.getAttribute("data-exhibit-state"), {
@@ -83,7 +88,7 @@ test.describe("Ada Lovelace (PION-01) Obsidian Exhibit Lifecycle & Ownership", (
     const deepTimelineY = Number.isFinite(forkStart) && forkStart > 2000
       ? Math.round(forkStart * 0.82)
       : 5400;
-    for (const y of [1360, 3600, deepTimelineY]) {
+    for (const y of [focus, 3600, deepTimelineY]) {
       await page.evaluate((pos) => window.scrollTo({ top: pos, behavior: "instant" }), y);
       await page.waitForTimeout(25);
     }
@@ -96,7 +101,7 @@ test.describe("Ada Lovelace (PION-01) Obsidian Exhibit Lifecycle & Ownership", (
     await expect(adaExhibit).toHaveAttribute("data-exhibit-progress", "0.000");
 
     // 5. Re-entry back to Ada restores a complete open exhibit with no stuck intermediate state
-    await page.evaluate(() => window.scrollTo({ top: 1360, behavior: "instant" }));
+    await page.evaluate((top) => window.scrollTo({ top, behavior: "instant" }), focus);
 
     await expect
       .poll(async () => adaExhibit.getAttribute("data-exhibit-state"), {

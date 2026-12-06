@@ -17,6 +17,7 @@ const FILM_GRAIN_SRC =
 import {
   calculateJourneyScrollRanges,
   clampJourneyProgress,
+  getStationWindow,
   mapJourneyProgress,
   mapCameraWorldOffset,
   resolveChapterIndexAtProgress,
@@ -159,10 +160,8 @@ export function TimelinePage({ mosaic }: { mosaic: React.ReactNode }) {
     let activeFormation = media.matches;
     let atmosphereActive = true;
     let playback: gsap.core.Timeline | null = null;
-    let leadTimer: number | undefined;
     let releaseScrollInputs: (() => void) | undefined;
     const restoredCheckpoint = typeof window.history.state?.mosaicReturnY === "number";
-    let awaitingReplay = restoredCheckpoint;
     let lastHistorySetter: JourneyProgressRegistry["history"] = null;
     let lastHistoricalProgress = -1;
     let lastHistoricalCamera = -1;
@@ -173,14 +172,6 @@ export function TimelinePage({ mosaic }: { mosaic: React.ReactNode }) {
     // During the history it tracks native scroll. The formation supplies its
     // own position once playback starts.
     const renderedScrollPosition = { value: initialScrollY };
-    const CHECKPOINT_LINEAR_RUNWAY = 600;
-    const CHECKPOINT_SOFT_CUSHION = 160;
-    const completedCheckpoints = new Set<string>();
-    let activeCheckpointId: string | null = null;
-    let checkpointHoldY = 0;
-    let checkpointSafetyTimer: number | null = null;
-    let scrollLagOffset = 0;
-    let lastRawTargetForLag = initialScrollY;
     page.dataset.scrollResponseMs = String(JOURNEY_SCROLL_RESPONSE_SECONDS * 1000);
     const initialHistoryRect = historyStage.getBoundingClientRect();
     const initialForkRect = forkStage.getBoundingClientRect();
@@ -213,10 +204,16 @@ export function TimelinePage({ mosaic }: { mosaic: React.ReactNode }) {
       page.dataset.formationEnd = String(ranges.forkEnd);
       if (registry.chapters?.length) {
         page.dataset.stationFocusOffsets = JSON.stringify(
-          registry.chapters.filter((ch) => ch.id.startsWith("PION-")).map((ch) => ({
-            id: ch.id,
-            y: ranges.historyStart + ch.nativeFocusCenter * (ranges.historyEnd - ranges.historyStart),
-          }))
+          registry.chapters.filter((chapter) => chapter.id.startsWith("PION-")).map((chapter) => {
+            const toScrollY = (progress: number) =>
+              ranges.historyStart + progress * (ranges.historyEnd - ranges.historyStart);
+            const { approach, attach, ready, focus, departure, closeEnd, release } = getStationWindow(chapter);
+            return {
+              id: chapter.id, y: toScrollY(focus), approach: toScrollY(approach),
+              attach: toScrollY(attach), ready: toScrollY(ready), departure: toScrollY(departure),
+              closeEnd: toScrollY(closeEnd), release: toScrollY(release),
+            };
+          })
         );
       }
       if (activeFormation) formation.measure();
@@ -244,47 +241,6 @@ export function TimelinePage({ mosaic }: { mosaic: React.ReactNode }) {
         Math.max(0, ranges.historyEnd - ranges.historyStart)
       );
       const historyProgress = rawHistoryProgress;
-      const historySpan = Math.max(1, ranges.historyEnd - ranges.historyStart);
-      // Derive the station pose from rendered scroll, including during reverse,
-      // direct jumps and after exhibit completion. Never retain an old drop.
-      // Within the reading band the portrait, connectors and exhibit travel
-      // together with the actual thread tip; between stations the old scene
-      // stays behind and the next takes over.
-      if (registry.chapters && registry.alignStationToProgress) {
-        const stations = registry.chapters.filter((ch) => ch.id.startsWith("PION-"));
-        for (let i = 0; i < stations.length; i += 1) {
-          const ch = stations[i];
-          const centerY = ranges.historyStart + ch.nativeFocusCenter * historySpan;
-          const next = stations[i + 1];
-          const nextY = next
-            ? ranges.historyStart + next.nativeFocusCenter * historySpan
-            : ranges.historyEnd;
-          const gap = Math.max(1, nextY - centerY);
-          // Follow the thread through the reading window, then freeze the
-          // station at its last connected point. This prevents a visible
-          // upward snap when the checkpoint releases or the next one begins.
-          const followEndY = centerY + Math.min(760, gap * 0.72);
-          const followNative = clampJourneyProgress(
-            Math.min(scrollY, followEndY),
-            ranges.historyStart,
-            ranges.historyEnd
-          );
-          const followProgress = mapJourneyProgress(followNative, registry.historyMap);
-          const endProgress = mapJourneyProgress(
-            clampJourneyProgress(followEndY, ranges.historyStart, ranges.historyEnd),
-            registry.historyMap
-          );
-          // Ease into attachment on approach; once the exhibit begins opening
-          // the anchor and tip are exactly coincident, even before centerY.
-          const enterProgress = (ch.timelineFocusStart ?? followProgress) - 0.012;
-          const approach = Math.max(0, Math.min(1, (historyProgress - enterProgress + 0.012) / 0.012));
-          const weight = approach * approach * (3 - 2 * approach);
-          registry.alignStationToProgress(
-            ch.id, followProgress, isTouchOrMobile ? 0 : weight,
-            isTouchOrMobile ? undefined : endProgress
-          );
-        }
-      }
       const forkProgress = clampJourneyProgress(
         activeFormation && !playback ? ranges.forkStart : scrollY,
         ranges.forkStart,
@@ -293,7 +249,7 @@ export function TimelinePage({ mosaic }: { mosaic: React.ReactNode }) {
 
       const historicalCamera = cameraOffsetPx + (activeFormation ? terminalCameraLift(forkProgress, window.innerHeight) : 0);
       if (registry.history !== lastHistorySetter || historyProgress !== lastHistoricalProgress || historicalCamera !== lastHistoricalCamera) {
-        registry.history?.(historyProgress, historicalCamera);
+        registry.history?.(historyProgress, historicalCamera, nativeHistoryProgress);
         lastHistorySetter = registry.history;
         lastHistoricalProgress = historyProgress;
         lastHistoricalCamera = historicalCamera;
@@ -351,122 +307,24 @@ export function TimelinePage({ mosaic }: { mosaic: React.ReactNode }) {
       {
         duration: scrollResponseDuration,
         ease: isTouchOrMobile ? JOURNEY_SCROLL_RESPONSE_EASE : "power2.out",
-        onUpdate: () => applyProgress(renderedScrollPosition.value),
+        onUpdate: () => {
+          applyProgress(renderedScrollPosition.value);
+          if (activeFormation && window.scrollY >= ranges.forkStart - 0.5 &&
+              renderedScrollPosition.value >= ranges.forkStart - 0.5) {
+            playFormation(false);
+          }
+        },
       }
     );
 
-    const clearCheckpointLock = (preservePosition = false) => {
-      if (checkpointSafetyTimer !== null) {
-        window.clearTimeout(checkpointSafetyTimer);
-        checkpointSafetyTimer = null;
-      }
-      if (activeCheckpointId) {
-        completedCheckpoints.add(activeCheckpointId);
-        activeCheckpointId = null;
-      }
-      if (preservePosition) {
-        scrollLagOffset = Math.max(0, window.scrollY - renderedScrollPosition.value);
-        lastRawTargetForLag = window.scrollY;
-      } else {
-        scrollLagOffset = 0;
-      }
-    };
-
-    const resolveCheckpointTarget = (rawTargetY: number): number => {
-      const chapters = registry.chapters;
-      const historySpan = Math.max(1, ranges.historyEnd - ranges.historyStart);
-      const stepDelta = rawTargetY - lastRawTargetForLag;
-      lastRawTargetForLag = rawTargetY;
-
-      if (Math.abs(stepDelta) > 650) {
-        clearCheckpointLock(false);
-      } else if (scrollLagOffset > 0 && activeCheckpointId === null) {
-        if (stepDelta > 0) {
-          scrollLagOffset = Math.max(0, scrollLagOffset - stepDelta * 0.45);
-        } else if (stepDelta < 0) {
-          scrollLagOffset = Math.max(0, scrollLagOffset + stepDelta * 0.65);
-        }
-        // Zero out any remaining lag by ranges.historyEnd so Terminal Fork activates immediately with zero delay
-        scrollLagOffset = Math.min(scrollLagOffset, Math.max(0, ranges.historyEnd - rawTargetY));
-      }
-
-      const effectiveTargetY = Math.max(0, rawTargetY - scrollLagOffset);
-
-      if (chapters) {
-        for (const ch of chapters) {
-          if (!ch.id.startsWith("PION-")) continue;
-          const chY = ranges.historyStart + ch.nativeFocusCenter * historySpan;
-          if (effectiveTargetY < chY - 10 && activeCheckpointId !== ch.id) {
-            completedCheckpoints.delete(ch.id);
-          }
-        }
-      }
-
-      if (isTouchOrMobile || !chapters?.length) return effectiveTargetY;
-
-      const softCushionedTarget = (targetY: number, startY: number) => {
-        const passthrough = Math.max(0, targetY - startY);
-        if (passthrough <= CHECKPOINT_LINEAR_RUNWAY) {
-          return startY + passthrough;
-        }
-        const excess = passthrough - CHECKPOINT_LINEAR_RUNWAY;
-        return startY + CHECKPOINT_LINEAR_RUNWAY + CHECKPOINT_SOFT_CUSHION * (1 - Math.exp(-excess / 260));
-      };
-
-      if (activeCheckpointId !== null) {
-        // Yield on reverse scroll upward or huge single-action programmatic jump (>3200px)
-        if (effectiveTargetY < checkpointHoldY - 96 || effectiveTargetY > checkpointHoldY + 3200) {
-          if (checkpointSafetyTimer !== null) {
-            window.clearTimeout(checkpointSafetyTimer);
-            checkpointSafetyTimer = null;
-          }
-          if (effectiveTargetY > checkpointHoldY + 3200) {
-            clearCheckpointLock(false);
-          } else {
-            // Station pose is derived from rendered scroll, so reversing needs no offset reset.
-            activeCheckpointId = null;
-          }
-          return effectiveTargetY;
-        }
-        return softCushionedTarget(effectiveTargetY, checkpointHoldY);
-      }
-
-      for (const ch of chapters) {
-        if (!ch.id.startsWith("PION-") || completedCheckpoints.has(ch.id)) continue;
-        const checkpointY = ranges.historyStart + ch.nativeFocusCenter * historySpan;
-        // Skip checkpoint if caller jumped far past it (scaled to compressed thread spacing)
-        if (effectiveTargetY - checkpointY > 980) {
-          completedCheckpoints.add(ch.id);
-          continue;
-        }
-        if (stepDelta > 0 && renderedScrollPosition.value <= checkpointY + 260 && effectiveTargetY >= checkpointY) {
-          activeCheckpointId = ch.id;
-          checkpointHoldY = checkpointY;
-          checkpointSafetyTimer = window.setTimeout(() => {
-            if (activeCheckpointId === ch.id) {
-              clearCheckpointLock(true);
-              applyProgress(renderedScrollPosition.value);
-            }
-          }, 2200);
-          return softCushionedTarget(effectiveTargetY, checkpointHoldY);
-        }
-      }
-
-      return effectiveTargetY;
-    };
-
-    const clearLeadTimer = () => {
-      window.clearTimeout(leadTimer);
-      leadTimer = undefined;
-    };
-
-    const playFormation = (skipLead: boolean) => {
+    const playFormation = (skipped: boolean) => {
       if (!activeFormation || playback) return;
-      clearLeadTimer();
-      clearCheckpointLock(true);
       easeStoryProgressToScroll.tween.pause();
       router.prefetch("/home");
-      const returnY = Math.min(window.scrollY, ranges.forkStart - 1);
+      const lastPioneer = registry.chapters?.at(-2);
+      const returnY = !skipped && lastPioneer
+        ? ranges.historyStart + lastPioneer.nativeFocusCenter * (ranges.historyEnd - ranges.historyStart)
+        : Math.min(window.scrollY, ranges.forkStart - 1);
       window.history.replaceState({ ...window.history.state, mosaicReturnY: returnY }, "");
       page.setAttribute("data-formation-playing", "");
 
@@ -495,9 +353,7 @@ export function TimelinePage({ mosaic }: { mosaic: React.ReactNode }) {
         renderedScrollPosition.value = y;
         applyProgress(y);
       };
-      const lead = { progress: 0 };
       const weave = { progress: 0 };
-      const origin = Math.min(renderedScrollPosition.value, ranges.forkStart);
       playback = gsap.timeline({
         paused: true,
         onComplete: () => {
@@ -507,14 +363,7 @@ export function TimelinePage({ mosaic }: { mosaic: React.ReactNode }) {
           router.push("/home", { scroll: false });
         },
       });
-      if (!skipLead && origin < ranges.forkStart - 1) {
-        playback.to(lead, {
-          progress: 1, duration: 2.15, ease: "power1.inOut",
-          onUpdate: () => show(origin + (ranges.forkStart - origin) * lead.progress),
-        });
-      } else {
-        show(ranges.forkStart);
-      }
+      show(ranges.forkStart);
       playback.to(weave, {
         progress: 1, duration: 6.75, ease: "none",
         onUpdate: () => show(ranges.forkStart + (ranges.forkEnd - ranges.forkStart) * weave.progress),
@@ -523,18 +372,9 @@ export function TimelinePage({ mosaic }: { mosaic: React.ReactNode }) {
     };
     startFormationRef.current = () => playFormation(true);
 
-    const targetRenderedScroll = (rawTargetY: number, fromCheckpointRelease = false) => {
+    const targetRenderedScroll = (rawTargetY: number) => {
       if (playback) return;
-      if (activeFormation && rawTargetY >= ranges.forkStart) {
-        playFormation(true);
-        return;
-      }
-      const checkpoint = registry.chapters?.find(({ id }) => id === "PION-06");
-      if (checkpoint && rawTargetY < ranges.historyStart + checkpoint.nativeStart * (ranges.historyEnd - ranges.historyStart)) {
-        clearLeadTimer();
-        awaitingReplay = false;
-      }
-      const targetY = fromCheckpointRelease ? rawTargetY : resolveCheckpointTarget(rawTargetY);
+      const targetY = activeFormation ? Math.min(rawTargetY, ranges.forkStart) : rawTargetY;
       if (!isTouchOrMobile && easeStoryProgressToScroll.tween) {
         const delta = Math.abs(targetY - renderedScrollPosition.value);
         const nextDuration =
@@ -544,23 +384,6 @@ export function TimelinePage({ mosaic }: { mosaic: React.ReactNode }) {
         easeStoryProgressToScroll.tween.duration(nextDuration);
       }
       easeStoryProgressToScroll(targetY);
-    };
-
-    registry.onExhibitProgress = (id: string, progress: number) => {
-      if (id === "PION-06" && activeFormation && !playback && !awaitingReplay) {
-        if (progress >= .99 && leadTimer === undefined) {
-          leadTimer = window.setTimeout(() => playFormation(false), 2200);
-        } else if (progress < .75) {
-          clearLeadTimer();
-        }
-      }
-      if (activeCheckpointId === id && progress >= 0.99) {
-        // Preserve exact visual position at completion (zero jump); resume smoothly on next scroll
-        clearCheckpointLock(true);
-      } else if (activeCheckpointId !== id && progress < 0.75 && window.scrollY < ranges.historyStart + ((registry.chapters?.find((c) => c.id === id)?.nativeFocusCenter ?? 0) * Math.max(1, ranges.historyEnd - ranges.historyStart)) + 200) {
-        // If exhibit closed while reversing near it (still in view), re-arm for next forward pass
-        completedCheckpoints.delete(id);
-      }
     };
 
     const syncCurrentPosition = () => {
@@ -618,7 +441,6 @@ export function TimelinePage({ mosaic }: { mosaic: React.ReactNode }) {
     const updateMotionMode = () => {
       activeFormation = media.matches;
       if (!activeFormation) {
-        clearLeadTimer();
         if (playback) {
           playback.kill();
           releaseScrollInputs?.();
@@ -654,14 +476,8 @@ export function TimelinePage({ mosaic }: { mosaic: React.ReactNode }) {
     resizeObserver.observe(document.body);
 
     return () => {
-      if (checkpointSafetyTimer !== null) {
-        window.clearTimeout(checkpointSafetyTimer);
-        checkpointSafetyTimer = null;
-      }
-      registry.onExhibitProgress = null;
       resizeObserver.disconnect();
       media.removeEventListener("change", updateMotionMode);
-      clearLeadTimer();
       playback?.kill();
       releaseScrollInputs?.();
       startFormationRef.current = null;

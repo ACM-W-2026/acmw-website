@@ -306,33 +306,11 @@ test.describe("Governance, Safety & Quarantine Invariants", () => {
       expect(closed.overflowX).toBe(false);
       expect(closed.awHeight).toBeLessThan(vp.height);
 
-      // Scroll PION-01 to its first dwell arrival window and confirm open state fits cleanly
-      const targetAnchorY = Math.round((72 + (vp.height - 16)) / 2);
-      await page.evaluate((y) => window.scrollTo({ top: y, behavior: "instant" }), 2200);
-      await page.waitForTimeout(300);
-
-      const historyEnd = await page.getByTestId("journey-page").evaluate(
-        (journey) => Number(journey.dataset.formationStart)
-      );
-      let lo = 0;
-      let hi = historyEnd;
-      for (let i = 0; i < 12; i++) {
-        const mid = Math.round((lo + hi) / 2);
-        await page.evaluate((top) => window.scrollTo({ top, behavior: "instant" }), mid);
-        await page.waitForTimeout(580);
-        const station = await page.evaluate(() => {
-          const circle = document.querySelector('[data-testid="station-anchor-PION-01"] circle');
-          if (!circle) return null;
-          const r = circle.getBoundingClientRect();
-          const exhibit = document.querySelector('[data-exhibit-id="PION-01"]');
-          return { y: r.top + r.height / 2, open: exhibit?.getAttribute("data-exhibit-state") === "open" };
-        });
-        if (station === null) break;
-        const atDwellCenter = Math.abs(station.y - targetAnchorY) <= 12;
-        if (atDwellCenter && station.open) break;
-        if (station.y > targetAnchorY || atDwellCenter) lo = mid;
-        else hi = mid;
-      }
+      const journey = page.getByTestId("journey-page");
+      await expect(journey).toHaveAttribute("data-station-focus-offsets", /PION-01/);
+      const stations = JSON.parse((await journey.getAttribute("data-station-focus-offsets"))!) as { id: string; y: number }[];
+      const focus = stations.find(({ id }) => id === "PION-01")!.y;
+      await page.evaluate((top) => window.scrollTo({ top, behavior: "instant" }), focus);
 
       await expect
         .poll(

@@ -9,6 +9,8 @@ import {
   type DotMatrixPointer,
 } from "../emblem/dotMatrixPhysics";
 
+export const TRUNK_START_PROGRESS = 0.048;
+
 export interface CenterlineSample {
   progress: number;
   x: number;
@@ -543,19 +545,12 @@ export const LivingHelixOverlay: React.FC<LivingHelixOverlayProps> = ({
       // 2. Rotating Dual-Strand Helical Thread (Viewport Slice Only)
       // Spawns ONLY after progress > 0.048 (after stars converge & birth logo)
       // -------------------------------------------------------------------
-      const threadStartProgress = 0.048;
       const threadProgress = prefersReducedMotion
         ? 1
-        : Math.max(0, (progress - threadStartProgress) / (1 - threadStartProgress));
+        : Math.max(0, (progress - TRUNK_START_PROGRESS) / (1 - TRUNK_START_PROGRESS));
       if (threadProgress > 0.002) {
         const sparkSvg = sampleCenterlineAtProgress(centerlineSamples, threadProgress);
         const sparkScreenY = sparkSvg.y * scaleY - scrollOffsetInStage;
-        // Local CSS pixels, not device pixels: browser regression tests compare
-        // the actual canvas endpoint with the station's SVG screen position.
-        const tipX = (sparkSvg.x * scaleX).toFixed(2);
-        const tipY = sparkScreenY.toFixed(2);
-        if (canvas.dataset.threadTipX !== tipX) canvas.dataset.threadTipX = tipX;
-        if (canvas.dataset.threadTipY !== tipY) canvas.dataset.threadTipY = tipY;
         const visibleTopScreenY = Math.max(originScreenY, -36);
         const visibleBottomScreenY = Math.min(sparkScreenY, h + 36);
 

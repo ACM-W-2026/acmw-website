@@ -3,11 +3,12 @@
 import React, { useRef, useState, useEffect, useLayoutEffect, useMemo } from "react";
 import Image from "next/image";
 import gsap from "gsap";
-import { MotionPathPlugin } from "gsap/MotionPathPlugin";
 import { useGSAP } from "@gsap/react";
 import { APPROVED_HISTORICAL_MILESTONES } from "../../data/historicalMilestones";
 import {
   buildJourneyChapterPlan,
+  getStationWindow,
+  sampleStationWindow,
   type JourneyChapterStop,
   type JourneyProgressMapPoint,
   type JourneyProgressRegistry,
@@ -21,12 +22,11 @@ import {
 } from "../exhibit/ObsidianExhibit";
 import {
   LivingHelixOverlay,
+  TRUNK_START_PROGRESS,
   sampleCenterlineAtProgress,
   type CenterlineSample,
   type MilestoneColorStop,
 } from "./LivingHelixOverlay";
-
-gsap.registerPlugin(MotionPathPlugin);
 
 const useIsomorphicLayoutEffect =
   typeof window !== "undefined" ? useLayoutEffect : useEffect;
@@ -66,12 +66,11 @@ const EXHIBITION_COMPACT_MAX_HEIGHT = 860;
 const EXHIBITION_COMPACT_MIN_HEIGHT = 480;
 // Generous native-scroll runway includes temporary focus dwell windows at the
 // opening emblem birth and at each of the 4 pioneer stations before unpinning.
-const TRUNK_START_PROGRESS = 0.048;
 const TRUNK_PROGRESS_SPAN = 1 - TRUNK_START_PROGRESS;
 const MILESTONE_GAP_SCALE = 0.7;
 const compressTimelineY = (y: number, firstAnchorY: number) =>
   Math.round(firstAnchorY + (y - firstAnchorY) * MILESTONE_GAP_SCALE);
-const DESKTOP_MILESTONE_ANCHORS = [1160, 2690, 4220, 5760].map((y) =>
+const DESKTOP_MILESTONE_ANCHORS = [1160, 2690, 4220, 5750].map((y) =>
   compressTimelineY(y, 1160)
 );
 const RESPONSIVE_MILESTONE_ANCHORS = [1250, 2850, 4450, 6050].map((y) =>
@@ -233,32 +232,6 @@ function sampleCenterline(
   return samples;
 }
 
-function interpolateCenterlineAtY(
-  samples: CenterlineSample[],
-  targetY: number
-): { progress: number; x: number; y: number } | null {
-  if (samples.length === 0) return null;
-  if (targetY <= samples[0].y) return samples[0];
-  const last = samples[samples.length - 1];
-  if (targetY >= last.y) return last;
-  let lo = 0;
-  let hi = samples.length - 1;
-  while (hi - lo > 1) {
-    const mid = (lo + hi) >> 1;
-    if (samples[mid].y < targetY) lo = mid;
-    else hi = mid;
-  }
-  const a = samples[lo];
-  const b = samples[hi];
-  const dy = b.y - a.y;
-  const t = dy <= 0 ? 0 : (targetY - a.y) / dy;
-  return {
-    progress: a.progress + (b.progress - a.progress) * t,
-    x: a.x + (b.x - a.x) * t,
-    y: a.y + (b.y - a.y) * t,
-  };
-}
-
 const PARTICLE_COLORS = [
   "#F5F8FA",
   "#1595D0",
@@ -396,8 +369,6 @@ export const ThreadTimeline: React.FC<ThreadTimelineProps> = ({
   const exhibitProgressRef = useRef<Record<string, number>>({});
   const milestoneRefs = useRef<Record<string, HTMLElement | null>>({});
   const stationGroupRefs = useRef<Record<string, SVGGElement | null>>({});
-  const stationDisplacementRef = useRef<Record<string, number>>({});
-  const stationFollowEndRef = useRef<Record<string, number | undefined>>({});
   const mobileMilestoneRefs = useRef<Record<string, HTMLElement | null>>({});
   const frameTraceRefs = useRef<Record<string, SVGPathElement | null>>({});
   const responsiveFrameTraceRefs = useRef<Record<string, SVGPathElement | null>>({});
@@ -406,12 +377,10 @@ export const ThreadTimeline: React.FC<ThreadTimelineProps> = ({
   const contentRefs = useRef<Record<string, HTMLDivElement | null>>({});
   const identityRefs = useRef<Record<string, HTMLDivElement | null>>({});
   const scrollRefs = useRef<Record<string, ObsidianExhibitHandle | null>>({});
-  const stationActivatedRef = useRef<Record<string, boolean>>({});
   const revealedStationsRef = useRef<Record<string, boolean>>({});
 
   const handleExhibitProgress = (mId: string, prog: number) => {
     exhibitProgressRef.current[mId] = prog;
-    journeyProgressRef.current.onExhibitProgress?.(mId, prog);
     const inner = innerConnectorRefs.current[mId];
     if (!inner || !revealedStationsRef.current[mId] || prefersReducedMotion) return;
     // Erase the inner stub from artifact tip back to the card dock (prog: 0.04 -> 0.24)
@@ -679,8 +648,8 @@ export const ThreadTimeline: React.FC<ThreadTimelineProps> = ({
       targetCenterPx: targetCenter,
       trunkStartProgress: TRUNK_START_PROGRESS,
       openingDwellFraction: 0.028,
-      stationDwellFraction: 0.002,
-      stationDriftPx: 0,
+      stationDwellFraction: 0.095,
+      stationDriftPx: 20,
       stations: APPROVED_HISTORICAL_MILESTONES.map((milestone) => {
         const base = MILESTONE_GEOMETRIES[milestone.id];
         return {
@@ -1076,15 +1045,6 @@ export const ThreadTimeline: React.FC<ThreadTimelineProps> = ({
         );
       }
       if (sourceAmbient) {
-        tl.to(
-          sourceAmbient,
-          {
-            motionPath: { path, align: path, alignOrigin: [0.5, 0.5] },
-            duration: TRUNK_PROGRESS_SPAN,
-            ease: "none",
-          },
-          TRUNK_START_PROGRESS
-        );
         tl.to(sourceAmbient, { opacity: 0.66, duration: 0.06, ease: "none" }, TRUNK_START_PROGRESS + 0.01);
       }
       particles.forEach((particle) => {
@@ -1096,55 +1056,6 @@ export const ThreadTimeline: React.FC<ThreadTimelineProps> = ({
           TRUNK_START_PROGRESS + particle.progress * TRUNK_PROGRESS_SPAN
         );
       });
-
-      // 4. Animate travelling bead & halo along exact SVG MotionPath
-      if (bead) {
-        tl.to(
-          bead,
-          {
-            motionPath: {
-              path: path,
-              align: path,
-              alignOrigin: [0.5, 0.5],
-            },
-            duration: TRUNK_PROGRESS_SPAN,
-            ease: "none",
-          },
-          TRUNK_START_PROGRESS
-        );
-      }
-
-      if (beadGlow) {
-        tl.to(
-          beadGlow,
-          {
-            motionPath: {
-              path: path,
-              align: path,
-              alignOrigin: [0.5, 0.5],
-            },
-            duration: TRUNK_PROGRESS_SPAN,
-            ease: "none",
-          },
-          TRUNK_START_PROGRESS
-        );
-      }
-
-      if (beadParticleCluster) {
-        tl.to(
-          beadParticleCluster,
-          {
-            motionPath: {
-              path: path,
-              align: path,
-              alignOrigin: [0.5, 0.5],
-            },
-            duration: TRUNK_PROGRESS_SPAN,
-            ease: "none",
-          },
-          TRUNK_START_PROGRESS
-        );
-      }
 
       // Dynamic chromatic sync matching the thread path's canonical color journey anchored to exact station arrivals:
       const ap = pathMetrics?.anchorProgresses ?? {};
@@ -1366,61 +1277,36 @@ export const ThreadTimeline: React.FC<ThreadTimelineProps> = ({
       if (content) gsap.to(content, { autoAlpha: 1, y: 0, duration: 0.26, delay: 0.10 });
     };
 
-    const syncMilestoneExhibit = (mId: string, progress: number) => {
-      const geo = milestoneGeometries[mId];
+    const windows = new Map(historyChapters?.map((chapter) => [chapter.id, getStationWindow(chapter)]));
+    const samples = pathMetrics?.centerlineSamples;
+    const syncStation = (id: string, trunkProgress: number, nativeProgress: number, tip: { x: number; y: number } | null) => {
+      const geo = milestoneGeometries[id];
       if (!geo) return;
-      const totalLen = pathMetrics?.pathLength || 10500;
-      const anchorP = pathMetrics?.anchorProgresses?.[mId] ?? geo.anchorY / WORLD_STAGE_HEIGHT;
-      const effectiveAnchorP = interpolateCenterlineAtY(pathMetrics?.centerlineSamples ?? [], geo.anchorY + (stationDisplacementRef.current[mId] ?? 0))?.progress ?? anchorP;
-      const leadP = (isExhibitionViewport ? exhibitionFormationLeadUnits : responsiveFormationLeadUnits) / totalLen;
-      const approachP = Math.max(0, anchorP - leadP);
-      const trunkProgress = Math.max(0, (progress - TRUNK_START_PROGRESS) / TRUNK_PROGRESS_SPAN);
-
-      const revealThreshold = isExhibitionViewport
-        ? approachP
-        : approachP + leadP * 0.42;
-
-      if (trunkProgress >= revealThreshold) {
-        if (!revealedStationsRef.current[mId]) {
-          const passedWellPast = trunkProgress > effectiveAnchorP + leadP * 1.15;
-          setStationRevealed(mId, true, passedWellPast);
-        }
-      } else {
-        if (revealedStationsRef.current[mId]) {
-          const jumpedFarBack = trunkProgress < Math.max(0, revealThreshold - 0.12);
-          setStationRevealed(mId, false, jumpedFarBack);
-        }
-        if (stationActivatedRef.current[mId]) {
-          stationActivatedRef.current[mId] = false;
-          scrollRefs.current[mId]?.playExit();
-        }
+      if (isResponsiveComposition) {
+        const anchor = pathMetrics?.anchorProgresses[id] ?? geo.anchorY / WORLD_STAGE_HEIGHT;
+        const lead = responsiveFormationLeadUnits / (pathMetrics?.pathLength || 10500);
+        const reveal = Math.max(0, anchor - lead) + lead * 0.42;
+        setStationRevealed(id, trunkProgress >= reveal, Math.abs(trunkProgress - anchor) > 0.12);
         return;
       }
 
-      const chapterStop = historyChapters?.find((ch) => ch.id === mId);
-      const focusStart = chapterStop?.timelineFocusStart ?? (TRUNK_START_PROGRESS + anchorP * TRUNK_PROGRESS_SPAN - 0.004);
-      const exhibitionExit = stationFollowEndRef.current[mId] ?? (TRUNK_START_PROGRESS + Math.min(1, effectiveAnchorP + leadP * 1.65) * TRUNK_PROGRESS_SPAN);
-
-      if (isExhibitionViewport) {
-        const isInsidePin = progress >= focusStart - 0.012 && progress <= exhibitionExit;
-        if (isInsidePin && !stationActivatedRef.current[mId]) {
-          stationActivatedRef.current[mId] = true;
-          scrollRefs.current[mId]?.playEntrance();
-        } else if (!isInsidePin && stationActivatedRef.current[mId]) {
-          stationActivatedRef.current[mId] = false;
-          scrollRefs.current[mId]?.playExit();
-        }
-        return;
-      }
-
-      const enterThreshold = approachP + leadP * 0.40;
-      const exitThreshold = Math.min(1, anchorP + leadP * 0.95);
-      const isInside = trunkProgress >= enterThreshold && trunkProgress <= exitThreshold;
-
-      stationActivatedRef.current[mId] = isInside;
+      const window = windows.get(id);
+      const group = stationGroupRefs.current[id];
+      if (!window || !group || !tip) return;
+      const { attachment, exhibit } = sampleStationWindow(window, nativeProgress);
+      const revealed = attachment > 0;
+      setStationRevealed(id, revealed, true);
+      group.style.opacity = attachment === 1 ? "" : String(attachment);
+      const dx = (tip.x - threadX) * attachment;
+      const dy = (tip.y - geo.anchorY) * attachment;
+      if (revealed) group.setAttribute("transform", `translate(${dx} ${dy})`);
+      else group.removeAttribute("transform");
+      scrollRefs.current[id]?.setProgress(exhibit);
     };
 
-    const setHistoryProgress = (progress: number, worldOffsetPx?: number) => {
+    const sparkCircles = [sourceAmbientRef.current, beadGlowRef.current, beadRef.current].filter(Boolean);
+    const cluster = beadParticleClusterRef.current;
+    const setHistoryProgress = (progress: number, worldOffsetPx?: number, nativeProgress = progress) => {
       const clamped = Math.max(0, Math.min(1, progress));
       effectiveHistoryProgressRef.current = clamped;
       if (typeof worldOffsetPx === "number") {
@@ -1433,50 +1319,29 @@ export const ThreadTimeline: React.FC<ThreadTimelineProps> = ({
       timeline.progress(clamped, false);
       if (clamped >= 0.98 && onForkReached) onForkReached();
 
-      APPROVED_HISTORICAL_MILESTONES.forEach((m) => {
-        syncMilestoneExhibit(m.id, clamped);
-      });
+      const trunkProgress = Math.max(0, (clamped - TRUNK_START_PROGRESS) / TRUNK_PROGRESS_SPAN);
+      const tip = samples?.length ? sampleCenterlineAtProgress(samples, trunkProgress) : null;
+      if (tip) {
+        gsap.set(sparkCircles, { x: tip.x - threadX, y: tip.y - (samples?.[0].y ?? 350) });
+        cluster?.setAttribute("transform", `translate(${tip.x} ${tip.y})`);
+      }
+      for (const milestone of APPROVED_HISTORICAL_MILESTONES) {
+        syncStation(milestone.id, trunkProgress, nativeProgress, tip);
+      }
     };
 
     const registry = journeyProgressRef.current;
     registry.historyMap = historyProgressMap;
     registry.chapters = historyChapters;
+    revealedStationsRef.current = {};
     registry.history = setHistoryProgress;
-    // Keep the station's SVG anchor on the exact same sampled centerline as
-    // the Canvas helix. Displacement is derived from rendered progress on
-    // every frame, not accumulated from a previous checkpoint or scroll direction.
-    registry.alignStationToProgress = (id: string, progress: number, weight: number, endProgress?: number) => {
-      const geo = milestoneGeometries[id];
-      const group = stationGroupRefs.current[id];
-      const samples = pathMetrics?.centerlineSamples;
-      if (!geo || !group || !samples?.length) return;
-      const trunkProgress = Math.max(0, Math.min(1, (progress - TRUNK_START_PROGRESS) / TRUNK_PROGRESS_SPAN));
-      const tip = sampleCenterlineAtProgress(samples, trunkProgress);
-      const blend = Math.max(0, Math.min(1, weight));
-      const dy = (tip.y - geo.anchorY) * blend;
-      const dx = (tip.x - threadX) * blend;
-      stationDisplacementRef.current[id] = dy;
-      stationFollowEndRef.current[id] = endProgress;
-      // SVG user units, not CSS pixels. This also applies to foreignObject
-      // content and connectors in the group, regardless of viewport scale.
-      if (Math.abs(dy) > 0.001 || Math.abs(dx) > 0.001) group.setAttribute("transform", `translate(${dx} ${dy})`);
-      else group.removeAttribute("transform");
-    };
-    if (effectiveHistoryProgressRef.current > 0) {
-      timeline.progress(Math.max(0, Math.min(1, effectiveHistoryProgressRef.current)), false);
-    }
     registry.sync?.();
-
-    APPROVED_HISTORICAL_MILESTONES.forEach((m) => {
-      syncMilestoneExhibit(m.id, timeline.progress());
-    });
 
     return () => {
       if (registry.history === setHistoryProgress) {
         registry.history = null;
         registry.historyMap = null;
         registry.chapters = null;
-        registry.alignStationToProgress = null;
       }
     };
   }, [
