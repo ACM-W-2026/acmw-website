@@ -63,7 +63,7 @@ describe("Phase 1 — Data & Route Architecture (Timeline-to-Facet Revamp)", () 
   });
 
   it("keeps historical milestones chronological and derives reveal timing from path geometry", () => {
-    expect(HISTORICAL_MILESTONES).toHaveLength(7);
+    expect(HISTORICAL_MILESTONES).toHaveLength(5);
 
     // Content order remains chronological; animation timing is no longer stored
     // as manually guessed percentages that can drift from the SVG anchor points.
@@ -83,7 +83,7 @@ describe("Phase 1 — Data & Route Architecture (Timeline-to-Facet Revamp)", () 
     expect(finalMilestone.verifiedSourceIds).toContain("D-05-PROVISIONAL");
 
     // APPROVED_HISTORICAL_MILESTONES must exclude draft PION-07
-    expect(APPROVED_HISTORICAL_MILESTONES).toHaveLength(6);
+    expect(APPROVED_HISTORICAL_MILESTONES).toHaveLength(4);
     expect(APPROVED_HISTORICAL_MILESTONES.some((m) => m.id === "PION-07")).toBe(false);
   });
 

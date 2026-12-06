@@ -27,6 +27,9 @@ import {
 
 gsap.registerPlugin(MotionPathPlugin);
 
+const useIsomorphicLayoutEffect =
+  typeof window !== "undefined" ? useLayoutEffect : useEffect;
+
 interface ThreadTimelineProps {
   onForkReached?: () => void;
   journeyProgressRef: React.MutableRefObject<JourneyProgressRegistry>;
@@ -56,21 +59,32 @@ const CARD_FORMATION_LEAD_VIEWBOX_UNITS = 72;
 const EXHIBITION_FORMATION_LEAD_VIEWBOX_UNITS = 420;
 const RESPONSIVE_FORMATION_LEAD_VIEWBOX_UNITS = 420;
 export const EXHIBITION_MIN_VIEWPORT_WIDTH = 1024;
-const EXHIBITION_SAFE_TOP_PX = 72;
+const EXHIBITION_SAFE_TOP_PX = 76;
 const EXHIBITION_SAFE_BOTTOM_PX = 16;
 const EXHIBITION_COMPACT_MAX_HEIGHT = 860;
 const EXHIBITION_COMPACT_MIN_HEIGHT = 480;
 // Generous native-scroll runway includes temporary focus dwell windows at the
-// opening emblem birth and at each of the 6 pioneer stations before unpinning.
+// opening emblem birth and at each of the 4 pioneer stations before unpinning.
 const TRUNK_START_PROGRESS = 0.048;
 const TRUNK_PROGRESS_SPAN = 1 - TRUNK_START_PROGRESS;
-const WORLD_STAGE_HEIGHT = 11200;
-const RESPONSIVE_WORLD_STAGE_HEIGHT = 10400;
-const TIMELINE_STAGE_HEIGHT = 16000;
-const RESPONSIVE_TIMELINE_STAGE_HEIGHT = 14800;
-const DESKTOP_VIEWBOX_HEIGHT = 10980.3922;
-const RESPONSIVE_VIEWBOX_HEIGHT = 11269.6;
-const RESPONSIVE_MILESTONE_ANCHORS = [1250, 2900, 4550, 6200, 7850, 9500];
+const MILESTONE_GAP_SCALE = 0.7;
+const compressTimelineY = (y: number, firstAnchorY: number) =>
+  Math.round(firstAnchorY + (y - firstAnchorY) * MILESTONE_GAP_SCALE);
+const DESKTOP_MILESTONE_ANCHORS = [1160, 2690, 4220, 5760].map((y) =>
+  compressTimelineY(y, 1160)
+);
+const RESPONSIVE_MILESTONE_ANCHORS = [1250, 2850, 4450, 6050].map((y) =>
+  compressTimelineY(y, 1250)
+);
+// Keep a proportional tail after PION-06 so the final exhibit opens before the Mosaic runway.
+const DESKTOP_VIEWBOX_HEIGHT = 5740;
+const RESPONSIVE_VIEWBOX_HEIGHT = compressTimelineY(7600, 1250);
+const WORLD_STAGE_HEIGHT = Math.round(DESKTOP_VIEWBOX_HEIGHT * (7344 / 7200));
+const RESPONSIVE_WORLD_STAGE_HEIGHT = Math.round(RESPONSIVE_VIEWBOX_HEIGHT * (7200 / 7600));
+// Keep the native scroll runway proportional to the shorter world stage so the
+// compressed milestone layout reaches the Mosaic sooner without a long empty tail.
+const TIMELINE_STAGE_HEIGHT = 7530;
+const RESPONSIVE_TIMELINE_STAGE_HEIGHT = 7110;
 const TIMELINE_SVG_SCALE = 1.02;
 
 function getPathProgressAtY(
@@ -160,79 +174,39 @@ function getAdaptiveFormationLeadUnits(
   );
 }
 
+const createMilestoneGeometry = (
+  anchorY: number,
+  cardX: number,
+  isLeft: boolean
+): MilestoneGeometry => {
+  const cardWidth = 400;
+  const cardHeight = 360;
+  const cardY = anchorY - cardHeight / 2;
+  const entryX = isLeft ? cardX + cardWidth : cardX;
+  const connectorStartX = isLeft ? 480 : 520;
+  const connectorControlX = isLeft ? entryX + 20 : entryX - 20;
+
+  return {
+    anchorY,
+    cardX,
+    cardY,
+    cardWidth,
+    cardHeight,
+    entryX,
+    entryY: anchorY,
+    connectorD: `M 500 ${anchorY} C ${connectorStartX} ${anchorY}, ${connectorControlX} ${anchorY}, ${entryX} ${anchorY}`,
+    frameTraceD: isLeft
+      ? getLeftCardPerimeterPath(cardX, cardY, cardWidth, cardHeight, anchorY)
+      : getRightCardPerimeterPath(cardX, cardY, cardWidth, cardHeight, anchorY),
+    isLeft,
+  };
+};
+
 const MILESTONE_GEOMETRIES: Record<string, MilestoneGeometry> = {
-  "PION-01": {
-    anchorY: 1160,
-    cardX: 40,
-    cardY: 980,
-    cardWidth: 400,
-    cardHeight: 360,
-    entryX: 440,
-    entryY: 1160,
-    connectorD: "M 500 1160 C 480 1160, 460 1160, 440 1160",
-    frameTraceD: getLeftCardPerimeterPath(40, 980, 400, 360, 1160),
-    isLeft: true,
-  },
-  "PION-02": {
-    anchorY: 2640,
-    cardX: 560,
-    cardY: 2460,
-    cardWidth: 400,
-    cardHeight: 360,
-    entryX: 560,
-    entryY: 2640,
-    connectorD: "M 500 2640 C 520 2640, 540 2640, 560 2640",
-    frameTraceD: getRightCardPerimeterPath(560, 2460, 400, 360, 2640),
-    isLeft: false,
-  },
-  "PION-03": {
-    anchorY: 4200,
-    cardX: 40,
-    cardY: 4020,
-    cardWidth: 400,
-    cardHeight: 360,
-    entryX: 440,
-    entryY: 4200,
-    connectorD: "M 500 4200 C 480 4200, 460 4200, 440 4200",
-    frameTraceD: getLeftCardPerimeterPath(40, 4020, 400, 360, 4200),
-    isLeft: true,
-  },
-  "PION-04": {
-    anchorY: 5760,
-    cardX: 560,
-    cardY: 5580,
-    cardWidth: 400,
-    cardHeight: 360,
-    entryX: 560,
-    entryY: 5760,
-    connectorD: "M 500 5760 C 520 5760, 540 5760, 560 5760",
-    frameTraceD: getRightCardPerimeterPath(560, 5580, 400, 360, 5760),
-    isLeft: false,
-  },
-  "PION-05": {
-    anchorY: 7320,
-    cardX: 40,
-    cardY: 7140,
-    cardWidth: 400,
-    cardHeight: 360,
-    entryX: 440,
-    entryY: 7320,
-    connectorD: "M 500 7320 C 480 7320, 460 7320, 440 7320",
-    frameTraceD: getLeftCardPerimeterPath(40, 7140, 400, 360, 7320),
-    isLeft: true,
-  },
-  "PION-06": {
-    anchorY: 8880,
-    cardX: 560,
-    cardY: 8700,
-    cardWidth: 400,
-    cardHeight: 360,
-    entryX: 560,
-    entryY: 8880,
-    connectorD: "M 500 8880 C 520 8880, 540 8880, 560 8880",
-    frameTraceD: getRightCardPerimeterPath(560, 8700, 400, 360, 8880),
-    isLeft: false,
-  },
+  "PION-01": createMilestoneGeometry(DESKTOP_MILESTONE_ANCHORS[0], 40, true),
+  "PION-04": createMilestoneGeometry(DESKTOP_MILESTONE_ANCHORS[1], 560, false),
+  "PION-05": createMilestoneGeometry(DESKTOP_MILESTONE_ANCHORS[2], 40, true),
+  "PION-06": createMilestoneGeometry(DESKTOP_MILESTONE_ANCHORS[3], 560, false),
 };
 
 interface TimelinePathMetrics {
@@ -456,31 +430,37 @@ export const ThreadTimeline: React.FC<ThreadTimelineProps> = ({
   const [pathMetrics, setPathMetrics] = useState<TimelinePathMetrics | null>(null);
   const [measuredStationHalfPx, setMeasuredStationHalfPx] = useState(0);
 
-  useEffect(() => {
-    // 0. Disable automatic browser scroll restoration to prevent FOUC on reload
+  useIsomorphicLayoutEffect(() => {
     if (typeof window !== "undefined" && "scrollRestoration" in window.history) {
       window.history.scrollRestoration = "manual";
     }
-
-    // 1. Immediately sync actual client viewport dimensions after hydration
-    setViewportSize({ width: window.innerWidth, height: window.innerHeight });
-
-    // 2. Synchronize user motion preference and Stage 5 side-by-side strobe mode toggle (Canvas default in browser; ?strobe=svg legacy fallback)
+    const w = window.innerWidth;
+    const h = window.innerHeight;
+    setViewportSize((prev) =>
+      prev.width === w && prev.height === h ? prev : { width: w, height: h }
+    );
     setUseCanvasStrobe(
       new URLSearchParams(window.location.search).get("strobe") !== "svg"
     );
+    setPrefersReducedMotion(window.matchMedia("(prefers-reduced-motion: reduce)").matches);
+  }, []);
+
+  useEffect(() => {
     const motionQuery = window.matchMedia("(prefers-reduced-motion: reduce)");
-    setPrefersReducedMotion(motionQuery.matches);
     const motionHandler = (e: MediaQueryListEvent) => setPrefersReducedMotion(e.matches);
     motionQuery.addEventListener("change", motionHandler);
 
-    // 3. Dynamic resize handler with requestAnimationFrame debounce
+    // Dynamic resize handler with requestAnimationFrame debounce
     let resizeFrame = 0;
     const updateViewport = () => {
       if (resizeFrame) window.cancelAnimationFrame(resizeFrame);
       resizeFrame = window.requestAnimationFrame(() => {
         resizeFrame = 0;
-        setViewportSize({ width: window.innerWidth, height: window.innerHeight });
+        const w = window.innerWidth;
+        const h = window.innerHeight;
+        setViewportSize((prev) =>
+          prev.width === w && prev.height === h ? prev : { width: w, height: h }
+        );
       });
     };
     window.addEventListener("resize", updateViewport);
@@ -502,24 +482,20 @@ export const ThreadTimeline: React.FC<ThreadTimelineProps> = ({
   // on alternating sides with balanced, readable archival plaques.
   const responsiveParentPathD = `
     M ${centerRailX} 350
-    C ${centerRailX - 24} 580, ${centerRailX + 26} 900, ${centerRailX} 1250
-    C ${centerRailX + 28} 1680, ${centerRailX - 28} 2400, ${centerRailX} 2900
-    C ${centerRailX + 28} 3360, ${centerRailX - 28} 4050, ${centerRailX} 4550
-    C ${centerRailX + 28} 5010, ${centerRailX - 28} 5700, ${centerRailX} 6200
-    C ${centerRailX + 28} 6660, ${centerRailX - 28} 7350, ${centerRailX} 7850
-    C ${centerRailX + 28} 8310, ${centerRailX - 26} 9000, ${centerRailX} 9500
-    C ${centerRailX + 22} 10050, ${centerRailX} 10750, ${centerRailX} ${RESPONSIVE_VIEWBOX_HEIGHT}
+    C ${centerRailX - 24} 580, ${centerRailX + 26} 900, ${centerRailX} ${RESPONSIVE_MILESTONE_ANCHORS[0]}
+    C ${centerRailX + 28} ${compressTimelineY(1680, 1250)}, ${centerRailX - 28} ${compressTimelineY(2360, 1250)}, ${centerRailX} ${RESPONSIVE_MILESTONE_ANCHORS[1]}
+    C ${centerRailX + 28} ${compressTimelineY(3280, 1250)}, ${centerRailX - 28} ${compressTimelineY(3960, 1250)}, ${centerRailX} ${RESPONSIVE_MILESTONE_ANCHORS[2]}
+    C ${centerRailX + 28} ${compressTimelineY(4880, 1250)}, ${centerRailX - 26} ${compressTimelineY(5560, 1250)}, ${centerRailX} ${RESPONSIVE_MILESTONE_ANCHORS[3]}
+    C ${centerRailX + 22} ${compressTimelineY(6550, 1250)}, ${centerRailX} ${compressTimelineY(7100, 1250)}, ${centerRailX} ${RESPONSIVE_VIEWBOX_HEIGHT}
   `.replace(/\s+/g, " ").trim();
 
   const desktopParentPathD = `
     M 500 350
-    C 500 600, 434 860, 500 1160
-    C 566 1540, 434 2240, 500 2640
-    C 566 3020, 434 3800, 500 4200
-    C 566 4580, 434 5360, 500 5760
-    C 566 6140, 434 6920, 500 7320
-    C 566 7700, 440 8480, 500 8880
-    C 550 9500, 478 10300, 500 ${DESKTOP_VIEWBOX_HEIGHT}
+    C 500 600, 434 860, 500 ${DESKTOP_MILESTONE_ANCHORS[0]}
+    C 566 ${compressTimelineY(1540, 1160)}, 434 ${compressTimelineY(2290, 1160)}, 500 ${DESKTOP_MILESTONE_ANCHORS[1]}
+    C 566 ${compressTimelineY(3070, 1160)}, 434 ${compressTimelineY(3820, 1160)}, 500 ${DESKTOP_MILESTONE_ANCHORS[2]}
+    C 566 ${compressTimelineY(4600, 1160)}, 440 ${compressTimelineY(5360, 1160)}, 500 ${DESKTOP_MILESTONE_ANCHORS[3]}
+    C 550 ${compressTimelineY(6260, 1160)}, 478 ${compressTimelineY(6760, 1160)}, 500 ${DESKTOP_VIEWBOX_HEIGHT}
   `.replace(/\s+/g, " ").trim();
   const parentPathD = isResponsiveComposition ? responsiveParentPathD : desktopParentPathD;
 
@@ -557,14 +533,14 @@ export const ThreadTimeline: React.FC<ThreadTimelineProps> = ({
     exhibitionCompactFactor === 0
       ? 1
       : Math.max(
-          0.56,
-          Math.min(1, (exhibitionSafeHeightPx - 24) / (520 * exhibitWidthScale))
+          0.54,
+          Math.min(1, (exhibitionSafeHeightPx - 24) / (560 * exhibitWidthScale))
         );
-  const maxPortraitCapPx = viewportSize.width >= 1280 ? 520 : 480;
+  const maxPortraitCapPx = viewportSize.width >= 1280 ? 440 : 400;
   const portraitMaxHeightPx =
     exhibitionCompactFactor > 0
-      ? Math.min(maxPortraitCapPx, Math.max(200, viewportSize.height - 144))
-      : undefined;
+      ? Math.min(maxPortraitCapPx, Math.max(190, viewportSize.height - 160))
+      : maxPortraitCapPx;
 
   useEffect(() => {
     const container = containerRef.current;
@@ -580,7 +556,7 @@ export const ThreadTimeline: React.FC<ThreadTimelineProps> = ({
         const sheet = ex.querySelector<HTMLElement>(".obsidian-sheet");
         const mantle = ex.querySelector<HTMLElement>(".obsidian-upper-mantle");
         const plinth = ex.querySelector<HTMLElement>(".obsidian-lower-plinth");
-        const sheetH = sheet ? sheet.offsetHeight : ex.offsetHeight;
+        const sheetH = Math.max(ex.offsetHeight, sheet ? sheet.offsetHeight : 0);
         const chromeH =
           (mantle ? mantle.offsetHeight : 0) + (plinth ? plinth.offsetHeight : 0);
         const totalRenderedH = (sheetH + chromeH) * exhibitWidthScale * TIMELINE_SVG_SCALE;
@@ -1396,11 +1372,11 @@ export const ThreadTimeline: React.FC<ThreadTimelineProps> = ({
       const dropFrac = (stationDisplacementRef.current[mId] ?? 0) / totalLen;
       const effectiveAnchorP = Math.min(1, anchorP + dropFrac);
       const leadP = (isExhibitionViewport ? exhibitionFormationLeadUnits : responsiveFormationLeadUnits) / totalLen;
-      const approachP = Math.max(0, effectiveAnchorP - leadP);
+      const approachP = Math.max(0, anchorP - leadP);
       const trunkProgress = Math.max(0, (progress - TRUNK_START_PROGRESS) / TRUNK_PROGRESS_SPAN);
 
       const revealThreshold = isExhibitionViewport
-        ? Math.max(0, effectiveAnchorP - leadP * 0.55)
+        ? Math.max(0, anchorP - leadP * 0.55)
         : approachP + leadP * 0.42;
 
       if (trunkProgress >= revealThreshold) {
@@ -1421,8 +1397,7 @@ export const ThreadTimeline: React.FC<ThreadTimelineProps> = ({
       }
 
       const chapterStop = historyChapters?.find((ch) => ch.id === mId);
-      const baseFocusStart = chapterStop?.timelineFocusStart ?? (TRUNK_START_PROGRESS + anchorP * TRUNK_PROGRESS_SPAN - 0.004);
-      const focusStart = Math.min(1, baseFocusStart + dropFrac * TRUNK_PROGRESS_SPAN);
+      const focusStart = chapterStop?.timelineFocusStart ?? (TRUNK_START_PROGRESS + anchorP * TRUNK_PROGRESS_SPAN - 0.004);
       const exhibitionExit = TRUNK_START_PROGRESS + Math.min(1, effectiveAnchorP + leadP * 1.65) * TRUNK_PROGRESS_SPAN;
 
       if (isExhibitionViewport) {
@@ -1508,6 +1483,9 @@ export const ThreadTimeline: React.FC<ThreadTimelineProps> = ({
       }
       return Math.min(1, TRUNK_START_PROGRESS + tipProgress * TRUNK_PROGRESS_SPAN);
     };
+    if (effectiveHistoryProgressRef.current > 0) {
+      timeline.progress(Math.max(0, Math.min(1, effectiveHistoryProgressRef.current)), false);
+    }
     registry.sync?.();
 
     APPROVED_HISTORICAL_MILESTONES.forEach((m) => {
@@ -1635,26 +1613,22 @@ export const ThreadTimeline: React.FC<ThreadTimelineProps> = ({
           suppressHydrationWarning
         >
           <defs>
-            {/* Canonical Luminous Thread Gradient Synchronized to Exact Pioneer Anchors */}
+            {/* Canonical Luminous Thread Gradient Synchronized to 4 Pioneer Anchors */}
             <linearGradient id="parentThreadGradient" x1="0" y1="0" x2="0" y2="1">
               <stop offset="0%" stopColor="#1595D0" />
-              <stop offset="11%" stopColor="#1595D0" />
-              <stop offset="25%" stopColor="#278F9B" />
-              <stop offset="39%" stopColor="#C96C8E" />
-              <stop offset="52%" stopColor="#1595D0" />
-              <stop offset="66%" stopColor="#278F9B" />
-              <stop offset="80%" stopColor="#ED247A" />
+              <stop offset="18%" stopColor="#1595D0" />
+              <stop offset="39%" stopColor="#1595D0" />
+              <stop offset="61%" stopColor="#278F9B" />
+              <stop offset="82%" stopColor="#ED247A" />
               <stop offset="100%" stopColor="#ED247A" />
             </linearGradient>
 
             <linearGradient id="parentBeamEnvelopeGradient" x1="0" y1="0" x2="0" y2="1">
               <stop offset="0%" stopColor="#1595D0" stopOpacity="0.16" />
-              <stop offset="11%" stopColor="#1595D0" stopOpacity="0.20" />
-              <stop offset="25%" stopColor="#278F9B" stopOpacity="0.18" />
-              <stop offset="39%" stopColor="#C96C8E" stopOpacity="0.18" />
-              <stop offset="52%" stopColor="#1595D0" stopOpacity="0.20" />
-              <stop offset="66%" stopColor="#278F9B" stopOpacity="0.18" />
-              <stop offset="80%" stopColor="#ED247A" stopOpacity="0.22" />
+              <stop offset="18%" stopColor="#1595D0" stopOpacity="0.20" />
+              <stop offset="39%" stopColor="#1595D0" stopOpacity="0.18" />
+              <stop offset="61%" stopColor="#278F9B" stopOpacity="0.18" />
+              <stop offset="82%" stopColor="#ED247A" stopOpacity="0.22" />
               <stop offset="100%" stopColor="#ED247A" stopOpacity="0.18" />
             </linearGradient>
 
@@ -2007,7 +1981,7 @@ export const ThreadTimeline: React.FC<ThreadTimelineProps> = ({
                         className="pointer-events-none absolute inset-0 opacity-100 border-0"
                       />
 
-                      {/* Left Wing (38%): Heroic Pioneer Cutout floating in space with interactive hover aura */}
+                      {/* Left Wing (38%): Ethereal Illuminated Archival Portrait Cutout */}
                       <div
                         ref={(el) => {
                           portraitRefs.current[m.id] = el;
@@ -2056,15 +2030,15 @@ export const ThreadTimeline: React.FC<ThreadTimelineProps> = ({
                             </div>
                           )}
                         </div>
-                        <div
-                          className="mt-2 inline-flex items-center gap-2 px-3 py-1 rounded-full border bg-[#080C12]/70 backdrop-blur-sm text-[10px] font-mono uppercase tracking-[0.2em] font-semibold"
+                        <p
+                          className="mt-2.5 pt-1.5 border-t text-[11px] font-mono uppercase tracking-[0.2em] font-semibold"
                           style={{
                             color: m.accentColor || "#1595D0",
-                            borderColor: `${m.accentColor || "#1595D0"}45`,
+                            borderColor: `${m.accentColor || "#1595D0"}40`,
                           }}
                         >
-                          <span>✦ {m.yearLabel} · {m.person} ✦</span>
-                        </div>
+                          {m.yearLabel} · {m.person}
+                        </p>
                       </div>
 
                       {/* Center Corridor (21%): Distinct clear gap isolating double helix thread (50%) from right card (59%) */}
@@ -2571,7 +2545,7 @@ export const ThreadTimeline: React.FC<ThreadTimelineProps> = ({
           desktop/mobile cards above are aria-hidden to avoid duplicate reading. */}
       <ol
         data-testid="timeline-accessible-list"
-        aria-label="Six approved historical computing milestones"
+        aria-label="Four approved historical computing milestones"
         className="sr-only"
       >
         {APPROVED_HISTORICAL_MILESTONES.map((m) => (

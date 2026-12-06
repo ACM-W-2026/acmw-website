@@ -457,7 +457,8 @@ export function CardDeal({
 
       if (layoutDirty) {
         for (let i = 0; i < n; i += 1) {
-          const run = (P - START - i * STEP) / FLIGHT;
+          const rawRun = (P - START - i * STEP) / FLIGHT;
+          const run = i < completeCount ? Math.max(1, rawRun) : rawRun;
           const progress = renderCard(i, run, pan, curl);
           if (run < 1) landed += progress / n;
         }
@@ -471,7 +472,7 @@ export function CardDeal({
           }
         } else {
           for (let i = completedThrough; i < completeCount; i += 1) {
-            renderCard(i, (P - START - i * STEP) / FLIGHT, pan, curl);
+            renderCard(i, Math.max(1, (P - START - i * STEP) / FLIGHT), pan, curl);
           }
         }
 
@@ -490,7 +491,9 @@ export function CardDeal({
         completedThrough = completeCount;
       }
       previousLastStarted = lastStarted;
-      animatedLayers.style.setProperty("--form", landed.toFixed(3));
+      // Keep --form strictly below 1 until every card has entered its settled grid slot.
+      const form = settled.every(Boolean) ? 1 : Math.min(0.999, landed);
+      animatedLayers.style.setProperty("--form", form.toFixed(3));
 
       // The light behind the grid: it follows the pointer once the cards are down, and rests in the middle when
       // the pointer is away.

@@ -243,8 +243,9 @@ export function TimelinePage({ mosaic }: { mosaic: React.ReactNode }) {
         lockedDropsCss[activeCheckpointId] = dropCssPx;
         const tipCap = registry.setStationDisplacement?.(activeCheckpointId, dropCssPx);
         if (typeof tipCap === "number") {
-          lastCheckpointTipDelta = tipCap - rawHistoryProgress;
-          historyProgress = tipCap;
+          const cappedProgress = Math.min(rawHistoryProgress, tipCap);
+          lastCheckpointTipDelta = cappedProgress - rawHistoryProgress;
+          historyProgress = cappedProgress;
         }
       } else {
         if (Math.abs(tipBlendDelta) > 0.0001) {
@@ -370,9 +371,8 @@ export function TimelinePage({ mosaic }: { mosaic: React.ReactNode }) {
       const stepDelta = rawTargetY - lastRawTargetForLag;
       lastRawTargetForLag = rawTargetY;
 
-      if (Math.abs(stepDelta) > 1400) {
-        scrollLagOffset = 0;
-        tipBlendDelta = 0;
+      if (Math.abs(stepDelta) > 650) {
+        clearCheckpointLock(false);
       } else if (scrollLagOffset > 0 && activeCheckpointId === null) {
         if (stepDelta > 0) {
           scrollLagOffset = Math.max(0, scrollLagOffset - stepDelta * 0.45);
@@ -428,8 +428,8 @@ export function TimelinePage({ mosaic }: { mosaic: React.ReactNode }) {
       for (const ch of chapters) {
         if (!ch.id.startsWith("PION-") || completedCheckpoints.has(ch.id)) continue;
         const checkpointY = ranges.historyStart + ch.nativeFocusCenter * historySpan;
-        // Skip checkpoint if caller jumped far past it (e.g., scrollbar drag or programmatic scrollTo bottom)
-        if (effectiveTargetY - checkpointY > 1400) {
+        // Skip checkpoint if caller jumped far past it (scaled to compressed thread spacing)
+        if (effectiveTargetY - checkpointY > 980) {
           completedCheckpoints.add(ch.id);
           continue;
         }
@@ -444,6 +444,7 @@ export function TimelinePage({ mosaic }: { mosaic: React.ReactNode }) {
           checkpointSafetyTimer = window.setTimeout(() => {
             if (activeCheckpointId === ch.id) {
               clearCheckpointLock(true);
+              applyProgress(renderedScrollPosition.value);
             }
           }, 2200);
           return softCushionedTarget(effectiveTargetY, checkpointHoldY);
@@ -461,7 +462,7 @@ export function TimelinePage({ mosaic }: { mosaic: React.ReactNode }) {
     const playFormation = (skipLead: boolean) => {
       if (!activeFormation || playback) return;
       clearLeadTimer();
-      clearCheckpointLock();
+      clearCheckpointLock(true);
       easeStoryProgressToScroll.tween.pause();
       router.prefetch("/home");
       const returnY = Math.min(window.scrollY, ranges.forkStart - 1);
