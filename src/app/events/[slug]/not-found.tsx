@@ -4,7 +4,7 @@ import { EventsShell, SectionBar } from "@/sections/events";
 export default function EventNotFound() {
   return (
     <EventsShell>
-      <SectionBar back={{ href: "/events", label: "Back to Events" }} crumbs={[{ label: "Events", href: "/events" }, { label: "Not found" }]} />
+      <SectionBar crumbs={[{ label: "Events", href: "/events" }, { label: "Not found" }]} />
       <main id="main-content" className="mx-auto flex max-w-3xl flex-col items-start gap-6 px-5 py-32 sm:px-8">
         <p className="text-[0.95rem] text-(--ev-pink-soft)">Error 404</p>
         <h1 className="ev-display text-5xl leading-tight sm:text-6xl">This thread doesn’t lead to an event.</h1>

@@ -19,7 +19,7 @@ export function EventDetail({ event }: { event: EventRecord }) {
 
   return (
     <EventsShell>
-      <SectionBar back={{ href: "/events", label: "Back to Events" }} crumbs={[{ label: "Events", href: "/events" }, { label: event.title }]} />
+      <SectionBar crumbs={[{ label: "Events", href: "/events" }, { label: event.title }]} />
 
       <main id="main-content" className="ev-wrap pt-10 pb-24 sm:pt-14">
         <article className="grid gap-10 md:grid-cols-[minmax(0,20rem)_1fr] md:gap-14">

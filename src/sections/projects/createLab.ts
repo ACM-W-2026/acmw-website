@@ -62,7 +62,24 @@ export function createLab(host: HTMLElement, source: HTMLElement, onStation: (in
     paint.lineWidth = 2;
     paint.strokeStyle = (x + y) % 256 === 0 ? "#24476a" : "#49304f";
     paint.beginPath(); paint.moveTo(x, y + 64); paint.lineTo(x + 64, y); paint.lineTo(x + 128, y + 64); paint.lineTo(x + 64, y + 128); paint.closePath(); paint.stroke();
-    paint.fillStyle = "#52607c"; paint.fillRect(x + 63, y + 63, 2, 2);
+  }
+  // Paint the stars into the wall texture so the room and its furniture occlude them.
+  const starColors = ["#e7eefc", "#e7eefc", "#e7eefc", "#3aa9dd", "#ed247a"];
+  for (let i = 0; i < 23; i++) {
+    const x = 11 + ((i * 181 + i * i * 17) % 490);
+    const y = 11 + ((i * 97 + i * i * 41) % 490);
+    const color = starColors[i % starColors.length];
+    const radius = i % 4 === 0 ? 2.6 : 1.2 + (i % 3) * 0.25;
+    const halo = paint.createRadialGradient(x, y, 0, x, y, radius * 3.5);
+    halo.addColorStop(0, `${color}b3`);
+    halo.addColorStop(0.3, `${color}60`);
+    halo.addColorStop(1, `${color}00`);
+    paint.fillStyle = halo;
+    paint.fillRect(x - radius * 3.5, y - radius * 3.5, radius * 7, radius * 7);
+    paint.fillStyle = `${color}cc`;
+    paint.beginPath();
+    paint.arc(x, y, radius, 0, Math.PI * 2);
+    paint.fill();
   }
   const wallpaper = new THREE.CanvasTexture(wallpaperCanvas);
   wallpaper.colorSpace = THREE.SRGBColorSpace;

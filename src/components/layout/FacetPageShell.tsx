@@ -1,31 +1,29 @@
 "use client";
 
+import { mosaicSectionStyle } from "@/data/mosaicPalette";
+import { SectionWordmark } from "@/components/layout/SectionWordmark";
+import { MosaicBackLink } from "@/components/layout/MosaicBackLink";
 import React from "react";
-import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { ArrowLeft, Compass, Home, Sparkles } from "lucide-react";
-import { FacetDefinition, FACET_LIST } from "../../data/facets";
+import { Compass, Sparkles } from "lucide-react";
+import { FacetDefinition, FACET_LIST, getPublicFacetRoute } from "../../data/facets";
 import { CHAPTER_INFO } from "../../data/acmwData";
 
 /** The fields the shell needs. Chapter facets and the Editorial section both provide these. */
 export type ShellFacet = Pick<FacetDefinition, "label" | "badge" | "color"> & { id: string };
 
-/**
- * Header/footer navigation: the six chapter facets plus Editorial & Gazette,
- * which has its own route (/editorial) rather than a FacetPage.
- */
-const SITE_NAV: Array<{ id: string; label: string }> = (() => {
-  const items: Array<{ id: string; label: string }> = FACET_LIST.map((f) => ({ id: f.id, label: f.label }));
-  const afterProjects = items.findIndex((item) => item.id === "projects") + 1;
-  items.splice(afterProjects, 0, { id: "editorial", label: "Editorial & Gazette" });
-  return items;
-})();
+const SITE_NAV = FACET_LIST.flatMap<{ id: string; label: string; route: string }>((facet) => {
+  const route = getPublicFacetRoute(facet);
+  return route ? [{ id: facet.id, label: facet.label, route }] : [];
+});
+const afterProjects = SITE_NAV.findIndex(({ id }) => id === "projects") + 1;
+SITE_NAV.splice(afterProjects, 0, { id: "editorial", label: "Editorial & Gazette", route: "/editorial" });
 
 interface FacetPageShellProps {
   facet: ShellFacet;
   onNavigateHome?: () => void;
   onNavigateTimeline?: () => void;
-  onNavigateFacet?: (facetId: string) => void;
+  onNavigateFacet?: (facetId: string, route: string) => void;
   /** Show the badge + large title block. Article detail pages hide it to avoid a second h1. */
   showPageHeader?: boolean;
   mosaicOnly?: boolean;
@@ -53,9 +51,9 @@ export const FacetPageShell: React.FC<FacetPageShellProps> = ({
     else router.push("/");
   };
 
-  const handleFacet = (id: string) => {
-    if (onNavigateFacet) onNavigateFacet(id);
-    else router.push(`/${id}`);
+  const handleFacet = (id: string, route: string) => {
+    if (onNavigateFacet) onNavigateFacet(id, route);
+    else router.push(route);
   };
 
   return (
@@ -79,73 +77,26 @@ export const FacetPageShell: React.FC<FacetPageShellProps> = ({
         />
       </div>
 
-      {mosaicOnly ? (
-        <header className="relative z-40 mx-auto w-full max-w-[110rem] px-4 sm:px-8 2xl:px-12">
-          <Link
-            href="/home"
-            className="inline-flex min-h-11 items-center gap-2 rounded px-1 font-mono text-xs text-[#F5F8FA]/75 transition-colors hover:text-white focus-visible:outline-2 focus-visible:outline-[#1595D0]"
-          >
-            <ArrowLeft className="size-3.5" aria-hidden="true" />
-            Mosaic Home
-          </Link>
-        </header>
-      ) : (
-        <>
-        {/* Top Breadcrumb & Site Return Navigation Header */}
-        <header className="sticky top-0 z-40 bg-[#0D131C]/90 backdrop-blur-md border-b border-[#F5F8FA]/10 px-4 sm:px-8 py-3.5">
-          <div className="max-w-7xl mx-auto flex items-center justify-between">
-            {/* Breadcrumb Navigation */}
-            <div className="flex items-center gap-2 text-xs font-mono text-[#F5F8FA]/60">
-              <button
-                onClick={handleTimeline}
-                className="hover:text-[#1595D0] transition-colors flex items-center gap-1 min-h-[44px] px-1.5 py-2 rounded focus:outline-none focus-visible:ring-2 focus-visible:ring-[#1595D0]"
-                aria-label="Return to History Timeline"
-              >
-                <ArrowLeft className="w-3.5 h-3.5" />
-                <span>Timeline</span>
-              </button>
-              <span>/</span>
-              <button
-                onClick={handleHome}
-                className="hover:text-[#1595D0] transition-colors flex items-center gap-1 min-h-[44px] px-1.5 py-2 rounded focus:outline-none focus-visible:ring-2 focus-visible:ring-[#1595D0]"
-                aria-label="Return to Mosaic Homepage"
-              >
-                <Home className="w-3.5 h-3.5" />
-                <span>Mosaic Home</span>
-              </button>
-              <span>/</span>
-              <span className="text-[#1595D0] font-semibold">{facet.label}</span>
-            </div>
+      {facet.id === "editorial" && (
+        <div aria-hidden="true" className="chapter-stars pointer-events-none fixed inset-0" />
+      )}
 
-            {/* Quick Facet Switcher */}
-            {/* Seven sections need ~1400px on one line; below that the scrollable strip is used. */}
-            <nav aria-label="Other Facets" className="hidden min-[1400px]:flex items-center gap-1">
-              {SITE_NAV.map((f) => (
-                <button
-                  key={f.id}
-                  onClick={() => handleFacet(f.id)}
-                  className={`text-xs whitespace-nowrap px-3 py-2 min-h-[44px] rounded-md transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-[#1595D0] ${
-                    f.id === facet.id
-                      ? "bg-[#1595D0]/20 text-[#1595D0] font-semibold border border-[#1595D0]/30"
-                      : "text-[#F5F8FA]/60 hover:text-white hover:bg-white/5"
-                  }`}
-                >
-                  {f.label}
-                </button>
-              ))}
-            </nav>
-          </div>
-        </header>
+      <header className="sticky top-0 z-40 border-b border-[#F5F8FA]/10 bg-[#0D131C]/90 backdrop-blur-md">
+        <div className="mosaic-return-row" style={mosaicSectionStyle(facet.id)}>
+          <MosaicBackLink />
+          <SectionWordmark pageName={facet.label} />
+        </div>
+      </header>
 
-        {/* Mobile/Tablet Swipeable Facet Navigation Strip */}
+      {!mosaicOnly && facet.id !== "about" && (
         <div
-          className="min-[1400px]:hidden border-b border-[#F5F8FA]/10 bg-[#0D131C]/80 backdrop-blur-md px-4 py-2 overflow-x-auto scrollbar-none flex items-center gap-2 z-30"
-          aria-label="Mobile Facet Selection"
+          className="border-b border-[#F5F8FA]/10 bg-[#0D131C]/80 backdrop-blur-md px-4 py-2 overflow-x-auto scrollbar-none flex items-center gap-2 z-30 lg:justify-center"
+          aria-label="Other Facets"
         >
           {SITE_NAV.map((f) => (
             <button
               key={f.id}
-              onClick={() => handleFacet(f.id)}
+              onClick={() => handleFacet(f.id, f.route)}
               className={`text-xs whitespace-nowrap px-3.5 py-1.5 min-h-[40px] rounded-full transition-colors flex items-center gap-1.5 focus:outline-none focus-visible:ring-2 focus-visible:ring-[#1595D0] ${
                 f.id === facet.id
                   ? "bg-[#1595D0]/20 text-[#1595D0] font-semibold border border-[#1595D0]/40"
@@ -157,7 +108,6 @@ export const FacetPageShell: React.FC<FacetPageShellProps> = ({
           ))}
         </div>
 
-        </>
       )}
 
       {/* Main Page Header */}

@@ -1,12 +1,14 @@
 "use client";
 
+import { mosaicSectionStyle } from "@/data/mosaicPalette";
+import { SectionWordmark } from "@/components/layout/SectionWordmark";
+import { MosaicBackLink } from "@/components/layout/MosaicBackLink";
 import { useRouter } from "next/navigation";
-import { ArrowDown, ArrowLeft, Compass, Home, Sparkles } from "lucide-react";
+import { Compass, Sparkles } from "lucide-react";
 import { CHAPTER_INFO } from "../../data/acmwData";
-import { FACET_DEFINITIONS, FACET_LIST } from "../../data/facets";
+import { FACET_DEFINITIONS } from "../../data/facets";
 import { CHAPTER_TENURES, DEFAULT_CHAPTER_TENURE_ID } from "../../data/chapterTeam";
 import CouncilSection from "./CouncilSection";
-import ChapterGazette from "./ChapterGazette";
 import FacultySpotlight from "./FacultySpotlight";
 
 export default function TeamPage() {
@@ -35,70 +37,14 @@ export default function TeamPage() {
         />
       </div>
 
-      <header className="sticky top-0 z-40 border-b border-[#F5F8FA]/10 bg-[#0D131C]/90 px-4 py-3.5 backdrop-blur-md sm:px-8">
-        <div className="mx-auto flex max-w-7xl items-center justify-between">
-          <div className="flex items-center gap-2 font-mono text-xs text-[#F5F8FA]/60">
-            <button
-              type="button"
-              onClick={() => router.push("/")}
-              className="flex min-h-[44px] items-center gap-1 rounded px-1.5 py-2 transition-colors hover:text-[#1595D0] focus:outline-none focus-visible:ring-2 focus-visible:ring-[#1595D0]"
-              aria-label="Return to History Timeline"
-            >
-              <ArrowLeft className="h-3.5 w-3.5" />
-              <span>Timeline</span>
-            </button>
-            <span>/</span>
-            <button
-              type="button"
-              onClick={() => router.push("/home")}
-              className="flex min-h-[44px] items-center gap-1 rounded px-1.5 py-2 transition-colors hover:text-[#1595D0] focus:outline-none focus-visible:ring-2 focus-visible:ring-[#1595D0]"
-              aria-label="Return to Mosaic Homepage"
-            >
-              <Home className="h-3.5 w-3.5" />
-              <span>Mosaic Home</span>
-            </button>
-            <span>/</span>
-            <span className="font-semibold text-[#1595D0]">{facet.label}</span>
-          </div>
+      <div aria-hidden="true" className="chapter-stars pointer-events-none fixed inset-0" />
 
-          <nav aria-label="Other Facets" className="hidden items-center gap-1 lg:flex">
-            {FACET_LIST.map((f) => (
-              <button
-                key={f.id}
-                type="button"
-                onClick={() => router.push(`/${f.id}`)}
-                className={`min-h-[44px] rounded-md px-3 py-2 text-xs transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-[#1595D0] ${
-                  f.id === facet.id
-                    ? "border border-[#1595D0]/30 bg-[#1595D0]/20 font-semibold text-[#1595D0]"
-                    : "text-[#F5F8FA]/60 hover:bg-white/5 hover:text-white"
-                }`}
-              >
-                {f.label}
-              </button>
-            ))}
-          </nav>
+      <header className="sticky top-0 z-40 border-b border-[#F5F8FA]/10 bg-[#0D131C]/90 backdrop-blur-md">
+        <div className="mosaic-return-row" style={mosaicSectionStyle("team")}>
+          <MosaicBackLink />
+          <SectionWordmark pageName={facet.label} />
         </div>
       </header>
-
-      <div
-        className="scrollbar-none z-30 flex items-center gap-2 overflow-x-auto border-b border-[#F5F8FA]/10 bg-[#0D131C]/80 px-4 py-2 backdrop-blur-md lg:hidden"
-        aria-label="Mobile Facet Selection"
-      >
-        {FACET_LIST.map((f) => (
-          <button
-            key={f.id}
-            type="button"
-            onClick={() => router.push(`/${f.id}`)}
-            className={`flex min-h-[40px] items-center gap-1.5 whitespace-nowrap rounded-full px-3.5 py-1.5 text-xs transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-[#1595D0] ${
-              f.id === facet.id
-                ? "border border-[#1595D0]/40 bg-[#1595D0]/20 font-semibold text-[#1595D0]"
-                : "border border-white/10 text-[#F5F8FA]/60 hover:bg-white/5 hover:text-white"
-            }`}
-          >
-            <span>{f.label}</span>
-          </button>
-        ))}
-      </div>
 
       <section className="relative mx-auto w-full max-w-7xl px-4 pt-12 pb-8 sm:px-8">
         <div className="max-w-3xl">
@@ -125,25 +71,11 @@ export default function TeamPage() {
           <FacultySpotlight />
         </div>
 
-        <div className="mx-auto mt-8 flex w-full max-w-7xl justify-end px-4 sm:px-8">
-          <a
-            href="#chapter-gazette"
-            className="inline-flex min-h-11 items-center gap-2 rounded-lg border border-[#C96C8E]/35 bg-[#C96C8E]/[0.06] px-4 py-2 font-mono text-xs font-semibold tracking-wide text-[#C96C8E] transition-colors hover:bg-[#C96C8E]/10 focus:outline-none focus-visible:ring-2 focus-visible:ring-[#C96C8E]"
-          >
-            View Archive
-            <ArrowDown aria-hidden="true" className="h-3.5 w-3.5" />
-          </a>
-        </div>
-
-        <div className="mt-12">
+        <div className="mt-5">
           <CouncilSection
             tenures={CHAPTER_TENURES}
             defaultTenureId={DEFAULT_CHAPTER_TENURE_ID}
           />
-        </div>
-
-        <div className="mx-auto mt-14 w-full max-w-7xl px-4 sm:px-8">
-          <ChapterGazette />
         </div>
       </main>
 

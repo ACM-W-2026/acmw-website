@@ -1,10 +1,10 @@
 import { describe, it, expect } from "vitest";
-import { FACET_LIST, CENTRE_ROUTE, assertIndependentTerminals } from "@/data/facets";
+import { FACET_LIST, CENTRE_ROUTE, assertIndependentTerminals, getPublicFacetRoute } from "@/data/facets";
 import { BRANCH_TOPOLOGY, CENTRE_STRAND, assertNoConvergenceTopology } from "@/data/branchTopology";
 import { HISTORICAL_MILESTONES, APPROVED_HISTORICAL_MILESTONES } from "@/data/historicalMilestones";
 
 describe("Phase 1 — Data & Route Architecture (Timeline-to-Facet Revamp)", () => {
-  it("defines exactly six official website facets in FACET_LIST", () => {
+  it("preserves the six chapter content groups in FACET_LIST", () => {
     expect(FACET_LIST).toHaveLength(6);
     const facetIds = FACET_LIST.map((f) => f.id);
     expect(facetIds).toEqual([
@@ -28,7 +28,7 @@ describe("Phase 1 — Data & Route Architecture (Timeline-to-Facet Revamp)", () 
 
     // Verify all routes begin with '/'
     FACET_LIST.forEach((f) => {
-      expect(f.route).toMatch(/^\/[a-z-]+$/);
+      expect(f.route).toMatch(/^\/[a-z-]+(?:#[a-z-]+)?$/);
       expect(f.terminalId).toMatch(/^terminal-[a-z-]+$/);
     });
 
@@ -40,6 +40,9 @@ describe("Phase 1 — Data & Route Architecture (Timeline-to-Facet Revamp)", () 
     expect(() => assertNoConvergenceTopology(BRANCH_TOPOLOGY)).not.toThrow();
 
     expect(BRANCH_TOPOLOGY).toHaveLength(6);
+    expect(BRANCH_TOPOLOGY.find(({ id }) => id === "outreach")?.route).toBeNull();
+    expect(BRANCH_TOPOLOGY.find(({ id }) => id === "join-us")?.route).toBe("/home#join-us");
+    expect(getPublicFacetRoute(FACET_LIST.find((facet) => facet.id === "outreach")!)).toBeNull();
 
     // Verify each branch has unique desktop and mobile terminal coordinates
     const desktopCoords = BRANCH_TOPOLOGY.map((b) => `${b.terminalCoord.x},${b.terminalCoord.y}`);

@@ -1,8 +1,10 @@
 "use client";
 
+import { mosaicSectionStyle } from "@/data/mosaicPalette";
+import { SectionWordmark } from "@/components/layout/SectionWordmark";
+import { MosaicBackLink } from "@/components/layout/MosaicBackLink";
 import { useEffect, useRef, useState } from "react";
-import Link from "next/link";
-import { ArrowDown, ArrowLeft, ArrowUpRight, X } from "lucide-react";
+import { ArrowDown, ArrowUpRight, X } from "lucide-react";
 import { ProjectVisual, BoardSketch } from "./ProjectVisual";
 import ProjectDossier from "./ProjectDossier";
 import { LAB_PROJECTS } from "./labData";
@@ -67,8 +69,10 @@ export default function ProjectsLab() {
   return (
     <main id="main-content" className={`projects-lab ${flat ? "lab-reading" : ""}`} data-testid="projects-lab" data-station={active}>
       <header className="lab-toolbar">
-        <Link className="lab-wordmark" href="/home"><svg className="lab-header-logo" viewBox="20 75 410 410" aria-hidden="true"><image href="/assets/ssn-acmw-logo.png" width="447" height="559" /></svg>SSN ACM-W <span>/ Projects & Research</span></Link>
-        <Link className="lab-control" href="/home"><ArrowLeft size={15} /> Back to Loom</Link>
+        <div className="mosaic-return-row" style={mosaicSectionStyle("projects")}>
+          <MosaicBackLink />
+          <SectionWordmark pageName="Projects &amp; Research" />
+        </div>
       </header>
 
       {!flat && <>
@@ -91,7 +95,7 @@ export default function ProjectsLab() {
           <div className="board-foot"><span>{LAB_PROJECTS.length} projects on the workbench</span><span>↓ Explore the room</span></div>
         </section>
         {LAB_PROJECTS.map((p, i) => <article key={p.id} id={flat ? undefined : p.slug} className="lab-project-screen" data-lab-screen={p.slug} style={{ "--station-color": p.color } as React.CSSProperties}>
-          <div className="screen-titlebar"><span className="screen-window-dots" aria-hidden="true"><i /><i /><i /></span><span>acmw / {p.slug}</span><span className="screen-connection">STATION 0{i + 1}<button className="screen-close" aria-label={`Return from ${p.title} to projects board`} title="Back to projects board" onClick={() => goTo(0)}><X size={20} /></button></span></div>
+          <div className="screen-titlebar"><span>acmw / {p.slug}</span><span className="screen-connection">STATION 0{i + 1}<button className="screen-close" aria-label={`Return from ${p.title} to projects board`} title="Back to projects board" onClick={() => goTo(0)}><X size={20} /></button></span></div>
           <div className="screen-body">
             <div className="screen-project-heading"><span>{p.category}</span><span>0{i + 1} / 0{LAB_PROJECTS.length}</span></div>
             <h2>{p.title}</h2><p className="screen-subtitle">{p.lead}</p>

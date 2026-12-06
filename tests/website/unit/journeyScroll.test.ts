@@ -125,6 +125,20 @@ describe("single master journey scroll ranges", () => {
     expect(ranges.forkEnd).toBe(8000);
   });
 
+  it("ends the controlled formation before the extra scroll into Join Us", () => {
+    const range = calculateJourneyScrollRanges(
+      { top: 0, height: 9000 },
+      { top: 7280, height: 4800 },
+      900,
+      0,
+      11180,
+      3400,
+    );
+    expect(range.historyEnd).toBe(7280);
+    expect(range.forkStart).toBe(7280);
+    expect(range.forkEnd).toBe(10680);
+  });
+
   it("clamps local progress without allowing history/fork overlap or gaps", () => {
     const ranges = calculateJourneyScrollRanges(
       { top: 0, height: 8000 },

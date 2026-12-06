@@ -1,7 +1,6 @@
 import { describe, it, expect } from "vitest";
 import { renderToStaticMarkup } from "react-dom/server";
 import React from "react";
-import { TerminalFork } from "@/components/fork/TerminalFork";
 import { ThreadTimeline, EXHIBITION_MIN_VIEWPORT_WIDTH } from "@/components/timeline/ThreadTimeline";
 import { MilestoneThematicSymbol } from "@/components/timeline/MilestoneThematicSymbols";
 import { LivingMosaic } from "@/components/mosaic/LivingMosaic";
@@ -63,131 +62,45 @@ describe("Component Rendering & Visual Hierarchy Suite", () => {
     expect(html).toContain('data-testid="travelling-golden-bead"');
   });
 
-  it("renders Terminal Fork with seven independent continuations and zero convergence", () => {
-    const html = renderToStaticMarkup(
-      <TerminalFork
-        onSelectFacet={() => {}}
-        onSelectCentre={() => {}}
-        journeyProgressRef={{ current: { history: null, fork: null, sync: null, historyMap: null } }}
-      />
-    );
-    expect(html).toContain("When the thread reaches the present, you choose the path.");
-    expect(html).toContain("Chapter Living Mosaic");
-    expect(html).not.toContain("Anita Borg");
+  it("uses the six approved region clips in the forming and standalone Mosaic", () => {
+    const forming = renderToStaticMarkup(<LivingMosaic forming />);
+    const staticMosaic = renderToStaticMarkup(<LivingMosaic />);
+    const clips = /<clipPath id="mosaic-clip-[^"]+"><path d="[^"]+"><\/path><\/clipPath>/g;
+    expect(forming.match(clips)).toHaveLength(6);
+    expect(forming.match(clips)).toEqual(staticMosaic.match(clips));
+    expect(forming.match(/data-weave-start=/g)).toHaveLength(12);
+    expect(staticMosaic).not.toContain("data-weave-start=");
+  });
 
-    // Monumental dimensions
-    expect(html).toContain('width="320"');
-    expect(html).toContain('height="106"');
-
-    // Ceremonial Chapter Nexus Crown Jewel
-    expect(html).toContain("✦ CHAPTER NEXUS ✦");
-
-    // All 7 facet branch test IDs present
-    const branchIds = ["about", "projects", "editorial", "team", "events", "outreach", "join-us"];
-    for (const id of branchIds) {
-      expect(html).toContain(`data-testid="fork-branch-${id}"`);
-      expect(html).toContain(`data-testid="mobile-fork-branch-${id}"`);
+  it("renders six clipped organic regions with only five public destination links", () => {
+    const html = renderToStaticMarkup(<LivingMosaic />);
+    expect(html).toContain('viewBox="0 0 1280 650"');
+    const regions = ["about", "editorial", "events", "projects", "cspathshala", "team"];
+    expect(html.match(/data-testid="mosaic-region-/g)).toHaveLength(regions.length);
+    for (const region of regions) {
+      expect(html).toContain(`id="mosaic-clip-${region}"`);
     }
-    expect(html).toContain('data-testid="fork-branch-centre"');
-    expect(html).toContain('data-testid="mobile-fork-branch-centre"');
+    expect(html).toContain('aria-label="CSpathshala, in development" aria-disabled="true"');
+    expect(html).toContain('id="mosaic-weave"');
+    expect(html).not.toMatch(/href="\/(?:outreach|join-us)"/);
   });
 
-  it("keeps all seven outgoing fibre paths and their portals hidden in the initial server render", () => {
-    const html = renderToStaticMarkup(
-      <TerminalFork
-        onSelectFacet={() => {}}
-        onSelectCentre={() => {}}
-        journeyProgressRef={{ current: { history: null, fork: null, sync: null, historyMap: null } }}
-      />
-    );
-    const pathTags = html.match(/<path\b[^>]*>/g) ?? [];
-    const branchIds = ["about", "projects", "editorial", "team", "events", "outreach", "join-us", "home"];
-
-    for (const branchId of branchIds) {
-      for (const fibre of ["core", "f2", "f3"]) {
-        const tag = pathTags.find((candidate) =>
-          candidate.includes(`data-testid="branch-${fibre}-${branchId}"`)
-        );
-        expect(tag, `Missing ${fibre} fibre for ${branchId}`).toBeDefined();
-        expect(tag).toContain('opacity="0"');
-      }
-
-      const handleTag = (html.match(/<g\b[^>]*>/g) ?? []).find((candidate) =>
-        candidate.includes(`data-testid="handle-${branchId}"`)
-      );
-      const plaqueTag = (html.match(/<g\b[^>]*>/g) ?? []).find((candidate) =>
-        candidate.includes(`data-testid="endpoint-group-${branchId}"`)
-      );
-      expect(handleTag).toContain('opacity="0"');
-      expect(handleTag).toContain('visibility="hidden"');
-      expect(plaqueTag).toContain('opacity="0"');
-      expect(plaqueTag).toContain('visibility="hidden"');
-    }
-
-    const mobileRoot = (html.match(/<div[^>]*data-testid="mobile-fork-root"[^>]*>/) ?? [])[0];
-    const mobileChoices = (html.match(/<div[^>]*data-testid="mobile-fork-choice-list"[^>]*>/) ?? [])[0];
-    expect(mobileRoot).toBeDefined();
-    expect(mobileChoices).toBeDefined();
-    expect(mobileRoot).toContain("opacity:0");
-    expect(mobileRoot).toContain("visibility:hidden");
-    expect(mobileChoices).toContain("opacity:0");
-    expect(mobileChoices).toContain("visibility:hidden");
-  });
-
-  it("renders LivingMosaic with all 7 organic regions and vector lattice texture", () => {
-    const html = renderToStaticMarkup(
-      <LivingMosaic focusedRegion={null} setFocusedRegion={() => {}} />
-    );
-    expect(html).toContain('viewBox="0 0 1200 700"');
-    expect(html).toContain("About ACM-W");
-    expect(html).toContain("Editorial &amp; Gazette");
-    expect(html).toContain("Events &amp; Flagships");
-    expect(html).toContain("Projects &amp; Tech");
-    expect(html).toContain("Outreach &amp; CSpathshala");
-    expect(html).toContain("Team &amp; Leadership");
-    expect(html).toContain("Join Us · The Future");
-
-    // Events diamond vector pattern instead of yugo1.jpeg raster
-    expect(html).toContain('id="eventsPattern"');
-    expect(html).not.toContain("yugo1.jpeg");
-  });
-
-  it("verifies accessible keyboard focus and touch target attributes across Mosaic and Fork controls", () => {
-    const mosaicHtml = renderToStaticMarkup(
-      <LivingMosaic focusedRegion={null} setFocusedRegion={() => {}} />
-    );
-    expect(mosaicHtml).toContain('aria-label="Open About ACM-W facet (CHAPTER IDENTITY)"');
-    expect(mosaicHtml).toContain("focus-visible:ring-2");
-    expect(mosaicHtml).toContain("touch-manipulation");
-
-    const forkHtml = renderToStaticMarkup(
-      <TerminalFork
-        onSelectFacet={() => {}}
-        onSelectCentre={() => {}}
-        journeyProgressRef={{ current: { history: null, fork: null, sync: null, historyMap: null } }}
-      />
-    );
-    expect(forkHtml).toContain("focus-visible:ring-2");
-    expect(forkHtml).toContain("min-h-[48px]");
+  it("provides native Mosaic links and visible focus geometry", () => {
+    const mosaicHtml = renderToStaticMarkup(<LivingMosaic />);
+    expect(mosaicHtml).toMatch(/<a[^>]*aria-label="About ACM-W"[^>]*href="\/about"/);
+    expect(mosaicHtml.match(/living-mosaic-focus-ring/g)).toHaveLength(5);
   });
 
   it("verifies strict brand palette compliance across rendered output", () => {
-    const forkHtml = renderToStaticMarkup(
-      <TerminalFork
-        onSelectFacet={() => {}}
-        onSelectCentre={() => {}}
-        journeyProgressRef={{ current: { history: null, fork: null, sync: null, historyMap: null } }}
-      />
-    );
     const mosaicHtml = renderToStaticMarkup(
-      <LivingMosaic focusedRegion={null} setFocusedRegion={() => {}} />
+      <LivingMosaic forming />
     );
     const timelineHtml = renderToStaticMarkup(
       <ThreadTimeline
         journeyProgressRef={{ current: { history: null, fork: null, sync: null, historyMap: null } }}
       />
     );
-    const allHtml = [forkHtml, mosaicHtml, timelineHtml].join(" ").toLowerCase();
+    const allHtml = [mosaicHtml, timelineHtml].join(" ").toLowerCase();
 
     const prohibitedHexes = [
       "#a855f7", "#c084fc", "#9333ea", "#7c3aed", "#6b21a8", "#581c87",

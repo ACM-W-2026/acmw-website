@@ -2,14 +2,14 @@ import { test, expect } from "@playwright/test";
 
 const CANONICAL_ROUTES = [
   { path: "/", title: "SSN ACM-W Student Chapter", testId: "journey-page" },
-  { path: "/home", title: "SSN ACM-W Student Chapter", heading: "The Living World of SSN ACM-W" },
+  { path: "/home", title: "SSN ACM-W Student Chapter", heading: "The Living Mosaic" },
   { path: "/about", title: "SSN ACM-W Student Chapter", heading: "About ACM-W" },
   // Events & Experiences section (src/sections/events), owned by Aarthi.
   { path: "/events", title: "SSN ACM-W Student Chapter", heading: "Events & Experiences" },
   { path: "/projects", title: "SSN ACM-W Student Chapter", heading: "Projects & Research" },
   { path: "/outreach", title: "SSN ACM-W Student Chapter", heading: "Outreach & CSpathshala" },
   { path: "/team", title: "SSN ACM-W Student Chapter", heading: "Team & Leadership" },
-  { path: "/join-us", title: "SSN ACM-W Student Chapter", heading: "Join Us · The Future" },
+  { path: "/editorial", title: "SSN ACM-W Student Chapter", heading: "The Gazette" },
 ];
 
 test.describe("Canonical Eight-Route Topology & Accessibility Smoke Suite", () => {
@@ -38,7 +38,7 @@ test.describe("Canonical Eight-Route Topology & Accessibility Smoke Suite", () =
   }
 });
 
-test.describe("The Thread We Carry & Terminal Fork Journey", () => {
+test.describe("The Thread We Carry & Mosaic formation", () => {
   test("native scroll journey advances forward and reverses cleanly", async ({ page }) => {
     await page.goto("/");
     const journeyPage = page.locator('[data-testid="journey-page"]');
@@ -61,13 +61,6 @@ test.describe("The Thread We Carry & Terminal Fork Journey", () => {
     // Progress should have updated
     const midProgress = await journeyPage.getAttribute("data-history-progress");
     expect(Number(midProgress)).toBeGreaterThan(0);
-
-    // Scroll down to Terminal Fork
-    await page.evaluate(() => window.scrollTo({ top: document.body.scrollHeight, behavior: "instant" }));
-    await page.waitForTimeout(500);
-
-    const forkProgress = await journeyPage.getAttribute("data-fork-progress");
-    expect(Number(forkProgress)).toBeGreaterThan(0);
 
     // Scroll backwards to verify reverse uncurling and stability
     await page.evaluate(() => window.scrollTo({ top: 0, behavior: "instant" }));
@@ -101,49 +94,88 @@ test.describe("The Thread We Carry & Terminal Fork Journey", () => {
     }
   });
 
-  test("terminal fork enables selecting a facet strand and navigating", async ({ page }) => {
-    await page.goto("/");
-    const journeyPage = page.locator('[data-testid="journey-page"]');
-    await expect(journeyPage).toBeVisible();
-    await page.waitForTimeout(600);
 
-    // Scroll to bottom and ensure fork progress is fully active
-    await page.evaluate(() => window.scrollTo({ top: document.body.scrollHeight, behavior: "instant" }));
-    await page.waitForTimeout(800);
-
-    const aboutBranch = page.locator('[data-testid="fork-branch-about"]').or(
-      page.locator('[data-testid="mobile-fork-branch-about"]')
-    );
-    await expect(aboutBranch.first()).toBeAttached();
-    await aboutBranch.first().click({ force: true });
-
-    // Verifies navigation to /about
-    await expect(page).toHaveURL(/\/about$/, { timeout: 10000 });
-    await expect(page.getByRole("heading", { name: "About ACM-W" })).toBeVisible();
-  });
 });
 
 test.describe("Living Mosaic Homepage & Interactive Exploration", () => {
-  test("renders 7 organic regions and allows navigation to facet pages", async ({ page }) => {
+  test("renders six regions and supports all five round trips, focus and browser history", async ({ page }) => {
+    await page.setViewportSize({ width: 1600, height: 1000 });
     await page.goto("/home");
-    await expect(page.locator("h1")).toContainText("The Living World of SSN ACM-W");
+    await expect(page.getByRole("heading", { name: "The Living Mosaic" })).toBeVisible();
 
-    // Verify SVG Mosaic container
-    const mosaicSvg = page.locator('[data-testid="mosaic-svg"]');
-    await expect(mosaicSvg).toBeVisible();
+    const mosaic = page.getByTestId("mosaic-svg");
+    await expect(mosaic).toBeVisible();
+    await expect(mosaic.getByTestId(/^mosaic-region-/)).toHaveCount(6);
 
-    // Verify regions
-    const regions = ["about", "editorial", "events", "projects", "outreach", "team", "join-us"];
-    for (const r of regions) {
-      await expect(page.locator(`[data-testid="mosaic-region-${r}"]`)).toBeAttached();
+    const unavailable = mosaic.getByTestId("mosaic-region-cspathshala");
+    await expect(unavailable).toHaveAttribute("aria-disabled", "true");
+    await expect(unavailable.getByText("In development")).toBeVisible();
+    await unavailable.click({ force: true });
+    await expect(page).toHaveURL(/\/home$/);
+
+    await page.getByRole("link", { name: "Back to Timeline Story" }).focus();
+    await page.keyboard.press("Tab");
+    const events = mosaic.getByRole("link", { name: "Events & Experiences" });
+    await expect(events).toBeFocused();
+    await expect(events.locator("path").last()).toHaveCSS("opacity", "1");
+    await page.keyboard.press("Enter");
+    await expect(page).toHaveURL(/\/events$/);
+    await page.goBack();
+    await expect(page).toHaveURL(/\/home$/);
+    await page.goForward();
+    await expect(page).toHaveURL(/\/events$/);
+    await page.getByRole("link", { name: "Back to Living Mosaic" }).click();
+    await expect(page).toHaveURL(/\/home$/);
+
+    for (const id of ["projects", "editorial", "about", "team"]) {
+      await mosaic.getByTestId(`mosaic-region-${id}`).click();
+      await expect(page).toHaveURL(new RegExp(`/${id}$`));
+      if (id === "about" || id === "team") {
+        await expect(page.getByText("Outreach & CSpathshala", { exact: true })).toHaveCount(0);
+      }
+      await page.getByRole("link", { name: "Back to Living Mosaic", exact: true }).click();
+      await expect(page).toHaveURL(/\/home$/);
     }
 
-    // Return to timeline link works
-    const timelineLink = page.getByRole("button", { name: /Back to Timeline Story/i });
-    await expect(timelineLink).toBeVisible();
-    await timelineLink.click();
-    await expect(page).toHaveURL(/\/$/, { timeout: 10000 });
+    await page.getByRole("link", { name: "Back to Timeline Story" }).click();
+    await expect(page).toHaveURL(/\/$/);
   });
+
+  test("fits the full composition at all desktop reference sizes", async ({ page }) => {
+    for (const [width, height] of [[1600, 1000], [1440, 900], [1280, 800]]) {
+      await page.setViewportSize({ width, height });
+      await page.goto("/home");
+      const mosaic = page.getByTestId("mosaic-svg");
+      await expect(mosaic).toBeInViewport({ ratio: 1 });
+      const box = await mosaic.boundingBox();
+      expect(box?.width).toBeGreaterThanOrEqual(width * .75);
+      expect(box?.width).toBeLessThanOrEqual(width * .85);
+      const join = await page.locator("#join-us").boundingBox();
+      expect(join?.y).toBeGreaterThanOrEqual((box?.y ?? 0) + (box?.height ?? 0) - 1);
+    }
+  });
+
+  test("redirects existing Join Us URLs and scrolls the membership anchor into view", async ({ page }) => {
+    await page.setViewportSize({ width: 1600, height: 1000 });
+    for (const path of ["/home#join-us", "/join-us"]) {
+      await page.goto(path);
+      await expect(page).toHaveURL(/\/home#join-us$/);
+      const heading = page.getByRole("heading", { name: "Become part of the thread." });
+      await expect(heading).toBeInViewport();
+    }
+    const section = page.locator("#join-us");
+    await expect(section.getByRole("link", { name: "acm-w@ssn.edu.in", exact: true })).toHaveAttribute("href", /^mailto:acm-w@ssn\.edu\.in\?/);
+    await expect(section.getByRole("link", { name: /Visit ACM membership/ })).toHaveAttribute("href", "https://www.acm.org/membership");
+    await expect(section.getByRole("link", { name: /Learn about ACM-W/ })).toHaveAttribute("href", "https://women.acm.org/");
+
+    for (const path of ["/about", "/team"]) {
+      await page.goto(path);
+      await expect(page.getByLabel("Other Facets", { exact: true })).toHaveCount(0);
+      await expect(page.getByRole("link", { name: "Back to Living Mosaic", exact: true })).toHaveAttribute("href", "/home");
+    }
+  });
+
+
 });
 
 test.describe("Responsive Viewport & Reduced Motion Adaptability", () => {
@@ -173,7 +205,7 @@ test.describe("Responsive Viewport & Reduced Motion Adaptability", () => {
     await expect(journeyPage).toBeVisible();
 
     await page.goto("/home");
-    await expect(page.locator("h1")).toContainText("The Living World of SSN ACM-W");
+    await expect(page.locator("h1")).toContainText("The Living Mosaic");
   });
 });
 
@@ -279,24 +311,26 @@ test.describe("Governance, Safety & Quarantine Invariants", () => {
       await page.evaluate((y) => window.scrollTo({ top: y, behavior: "instant" }), 2200);
       await page.waitForTimeout(300);
 
-      const maxScroll = await page.evaluate(
-        () => document.documentElement.scrollHeight - window.innerHeight
+      const historyEnd = await page.getByTestId("journey-page").evaluate(
+        (journey) => Number(journey.dataset.formationStart)
       );
       let lo = 0;
-      let hi = maxScroll;
+      let hi = historyEnd;
       for (let i = 0; i < 12; i++) {
         const mid = Math.round((lo + hi) / 2);
         await page.evaluate((top) => window.scrollTo({ top, behavior: "instant" }), mid);
-        await page.waitForTimeout(250);
-        const anchorY = await page.evaluate(() => {
+        await page.waitForTimeout(580);
+        const station = await page.evaluate(() => {
           const circle = document.querySelector('[data-testid="station-anchor-PION-01"] circle');
           if (!circle) return null;
           const r = circle.getBoundingClientRect();
-          return r.top + r.height / 2;
+          const exhibit = document.querySelector('[data-exhibit-id="PION-01"]');
+          return { y: r.top + r.height / 2, open: exhibit?.getAttribute("data-exhibit-state") === "open" };
         });
-        if (anchorY === null) break;
-        if (Math.abs(anchorY - targetAnchorY) <= 12) break;
-        if (anchorY > targetAnchorY) lo = mid;
+        if (station === null) break;
+        const atDwellCenter = Math.abs(station.y - targetAnchorY) <= 12;
+        if (atDwellCenter && station.open) break;
+        if (station.y > targetAnchorY || atDwellCenter) lo = mid;
         else hi = mid;
       }
 
@@ -335,7 +369,7 @@ test.describe("Governance, Safety & Quarantine Invariants", () => {
     }
   });
 
-  test("supports direct Skip to Fork, Living Mosaic navigation, and interactive atmosphere without errors", async ({
+  test("supports direct Skip to Formation, Living Mosaic navigation, and interactive atmosphere without errors", async ({
     page,
   }) => {
     const errors: string[] = [];
@@ -350,13 +384,13 @@ test.describe("Governance, Safety & Quarantine Invariants", () => {
     await page.mouse.click(240, 420);
     await page.waitForTimeout(150);
 
-    // Direct Skip to Fork jumps straight to Terminal Fork without snapping back
-    const skipForkBtn = page.getByTestId("skip-to-fork-button");
-    await expect(skipForkBtn).toBeVisible();
-    await skipForkBtn.click();
+    // Skip to Formation jumps to the historical endpoint without snapping back
+    const skipFormationBtn = page.getByTestId("skip-to-formation-button");
+    await expect(skipFormationBtn).toBeVisible();
+    await skipFormationBtn.click();
     await expect
       .poll(
-        () => page.locator('[data-testid="journey-page"]').getAttribute("data-fork-progress"),
+        () => page.locator('[data-testid="journey-page"]').getAttribute("data-formation-progress"),
         { timeout: 6000 }
       )
       .not.toBe("0.0000");

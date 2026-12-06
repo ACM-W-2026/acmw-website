@@ -1,18 +1,19 @@
 "use client";
 
 import React, { useEffect, useRef, useState } from "react";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import gsap from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
 import { ThreadTimeline, EXHIBITION_MIN_VIEWPORT_WIDTH } from "../timeline/ThreadTimeline";
-import { TerminalFork } from "../fork/TerminalFork";
+import { bindMosaicFormation, terminalCameraLift, terminalMotion } from "../mosaic/formation";
+import { prepareMosaicArrival } from "../mosaic/MosaicArrival";
 import { LivingFluidAtmosphere } from "../atmosphere/LivingFluidAtmosphere";
 import { AmbientOrbCanvas } from "../atmosphere/AmbientOrbCanvas";
 import filmGrainTile from "../../assets/film-grain.webp";
 
 const FILM_GRAIN_SRC =
   typeof filmGrainTile === "string" ? filmGrainTile : filmGrainTile.src;
-import type { ForkDestinationId } from "../fork/TerminalFork";
 import {
   calculateJourneyScrollRanges,
   clampJourneyProgress,
@@ -25,11 +26,6 @@ import {
 import type { JourneyProgressRegistry } from "../../state/journeyScroll";
 
 gsap.registerPlugin(ScrollTrigger);
-
-export interface TimelinePageProps {
-  onNavigateFacet?: (facetId: ForkDestinationId, route: string) => void;
-  onNavigateHome?: () => void;
-}
 
 /**
  * Story-Driven Ambient Hue Pacing (Handbook Edition 01, Page 6)
@@ -83,24 +79,10 @@ export function computeAmbientHueWeights(
  *
  * Child components own their local GSAP animation details, but expose paused
  * timelines through JourneyProgressRegistry. This page maps document scroll to
- * a sequential history range followed by a viewport-aware seven-way fork range.
+ * a sequential history range followed by the pinned Mosaic formation.
  * There is intentionally no second ScrollTrigger and no numeric scrub catch-up.
  */
-const FACET_TRANSITION_COLORS: Record<string, string> = {
-  about: "#1595D0",
-  events: "#278F9B",
-  projects: "#C96C8E",
-  outreach: "#1595D0",
-  team: "#278F9B",
-  "join-us": "#ED247A",
-  editorial: "#C96C8E",
-  home: "#D4A35A",
-};
-
-export const TimelinePage: React.FC<TimelinePageProps> = ({
-  onNavigateFacet,
-  onNavigateHome,
-}) => {
+export function TimelinePage({ mosaic }: { mosaic: React.ReactNode }) {
   const router = useRouter();
   const pageRef = useRef<HTMLElement>(null);
   const ambientLayerRef = useRef<HTMLCanvasElement>(null);
@@ -114,54 +96,18 @@ export const TimelinePage: React.FC<TimelinePageProps> = ({
   });
   const historyProgressRef = useRef<number>(0);
   const activeChapterIndexRef = useRef<number>(0);
-  const skipCheckpointBypassRef = useRef(false);
-  const releaseActiveCheckpointRef = useRef<(() => void) | null>(null);
-  const [isInsideFork, setIsInsideFork] = useState(false);
   const [prefersReducedMotion, setPrefersReducedMotion] = useState(false);
-  const [routeTransitionColor, setRouteTransitionColor] = useState<string | null>(null);
-
-  const navigateWithThreadTransition = (color: string, navigateFn: () => void) => {
-    if (prefersReducedMotion || typeof document === "undefined") {
-      navigateFn();
-      return;
-    }
-    setRouteTransitionColor(color);
-    const docWithVT = document as Document & {
-      startViewTransition?: (cb: () => void) => { finished: Promise<void> };
-    };
-    if (typeof docWithVT.startViewTransition === "function") {
-      docWithVT.startViewTransition(() => navigateFn());
-      return;
-    }
-    window.setTimeout(navigateFn, 160);
-  };
-
-  const handleNavigateFacet = (facetId: ForkDestinationId, route: string) => {
-    if (onNavigateFacet) {
-      onNavigateFacet(facetId, route);
-      return;
-    }
-    navigateWithThreadTransition(FACET_TRANSITION_COLORS[facetId] || "#1595D0", () => {
-      router.push(route);
-    });
-  };
-
-  const handleNavigateHome = () => {
-    if (onNavigateHome) {
-      onNavigateHome();
-      return;
-    }
-    navigateWithThreadTransition(FACET_TRANSITION_COLORS.home, () => {
-      router.push("/home");
-    });
-  };
+  const [showAtmosphere, setShowAtmosphere] = useState(true);
+  const formationStageRef = useRef<HTMLElement>(null);
+  const formationRunwayRef = useRef<HTMLDivElement>(null);
+  const startFormationRef = useRef<(() => void) | null>(null);
 
   useEffect(() => {
     if (typeof window !== "undefined") {
       if ("scrollRestoration" in window.history) {
         window.history.scrollRestoration = "manual";
       }
-      window.scrollTo(0, 0);
+      window.scrollTo({ top: window.history.state?.mosaicReturnY ?? 0, behavior: "instant" });
     }
     const mediaQuery = window.matchMedia("(prefers-reduced-motion: reduce)");
     setPrefersReducedMotion(mediaQuery.matches);
@@ -197,20 +143,35 @@ export const TimelinePage: React.FC<TimelinePageProps> = ({
     window.addEventListener("pointermove", handlePointerMove, { passive: true });
     return () => {
       window.removeEventListener("pointermove", handlePointerMove);
+      xTo.tween.kill();
+      yTo.tween.kill();
     };
   }, [prefersReducedMotion]);
 
   useEffect(() => {
     const page = pageRef.current;
     const historyStage = document.getElementById("thread-timeline");
-    const forkStage = document.getElementById("terminal-fork");
-    if (!page || !historyStage || !forkStage || prefersReducedMotion) return;
+    const forkStage = formationStageRef.current;
+    const runway = formationRunwayRef.current;
+    if (!page || !historyStage || !forkStage || !runway || prefersReducedMotion) return;
+    const formation = bindMosaicFormation(forkStage);
+    const media = window.matchMedia(terminalMotion);
+    let activeFormation = media.matches;
+    let atmosphereActive = true;
+    let playback: gsap.core.Timeline | null = null;
+    let leadTimer: number | undefined;
+    let releaseScrollInputs: (() => void) | undefined;
+    const restoredCheckpoint = typeof window.history.state?.mosaicReturnY === "number";
+    let awaitingReplay = restoredCheckpoint;
+    let lastHistorySetter: JourneyProgressRegistry["history"] = null;
+    let lastHistoricalProgress = -1;
+    let lastHistoricalCamera = -1;
 
     const registry = progressRegistryRef.current;
     const initialScrollY = window.scrollY;
     // This proxy follows native document scroll with a short visual response.
-    // It never writes to window.scrollY and is the single rendered position
-    // used to derive both sequential story stages.
+    // During the history it tracks native scroll. The formation supplies its
+    // own position once playback starts.
     const renderedScrollPosition = { value: initialScrollY };
     const MAX_CHECKPOINT_DROP_PX = 520;
     const CHECKPOINT_LINEAR_RUNWAY = 600;
@@ -234,7 +195,8 @@ export const TimelinePage: React.FC<TimelinePageProps> = ({
       { top: initialForkRect.top, height: initialForkRect.height },
       window.innerHeight,
       initialScrollY,
-      Math.max(0, document.documentElement.scrollHeight - window.innerHeight)
+      Math.max(0, document.documentElement.scrollHeight - window.innerHeight),
+      activeFormation ? runway.offsetHeight : undefined,
     );
     let refreshFrame = 0;
 
@@ -250,8 +212,12 @@ export const TimelinePage: React.FC<TimelinePageProps> = ({
         { top: forkRect.top, height: forkRect.height },
         window.innerHeight,
         scrollY,
-        maxScroll
+        maxScroll,
+        activeFormation ? runway.offsetHeight : undefined,
       );
+      page.dataset.formationStart = String(ranges.forkStart);
+      page.dataset.formationEnd = String(ranges.forkEnd);
+      if (activeFormation) formation.measure();
     };
 
     const applyProgress = (scrollY: number) => {
@@ -302,23 +268,35 @@ export const TimelinePage: React.FC<TimelinePageProps> = ({
         }
       }
       const forkProgress = clampJourneyProgress(
-        scrollY,
+        activeFormation && !playback ? ranges.forkStart : scrollY,
         ranges.forkStart,
         ranges.forkEnd
       );
 
-      registry.history?.(historyProgress, cameraOffsetPx);
-      registry.fork?.(forkProgress);
+      const historicalCamera = cameraOffsetPx + (activeFormation ? terminalCameraLift(forkProgress, window.innerHeight) : 0);
+      if (registry.history !== lastHistorySetter || historyProgress !== lastHistoricalProgress || historicalCamera !== lastHistoricalCamera) {
+        registry.history?.(historyProgress, historicalCamera);
+        lastHistorySetter = registry.history;
+        lastHistoricalProgress = historyProgress;
+        lastHistoricalCamera = historicalCamera;
+      }
       historyProgressRef.current = historyProgress;
 
       const chapters = registry.chapters;
-      const inForkNow = forkProgress > 0.02;
-      if (inForkNow !== (page.dataset.activeChapter === "fork")) {
-        setIsInsideFork(inForkNow);
+      const inForkNow = forkProgress > 0;
+      if (activeFormation) {
+        formation.render(forkProgress);
+        forkStage.setAttribute("data-ready", "");
+        page.toggleAttribute("data-formation-active", inForkNow);
+        page.toggleAttribute("data-formation-settled", forkProgress >= .94);
+        if ((forkProgress < .34) !== atmosphereActive) {
+          atmosphereActive = !atmosphereActive;
+          setShowAtmosphere(atmosphereActive);
+        }
       }
       if (inForkNow) {
         activeChapterIndexRef.current = chapters ? chapters.length - 1 : 7;
-        page.dataset.activeChapter = "fork";
+        page.dataset.activeChapter = "formation";
       } else {
         const chIdx = resolveChapterIndexAtProgress(nativeHistoryProgress, chapters);
         activeChapterIndexRef.current = chIdx;
@@ -335,10 +313,11 @@ export const TimelinePage: React.FC<TimelinePageProps> = ({
 
       // Exposed only as lightweight telemetry for the browser acceptance suite.
       page.dataset.historyProgress = historyProgress.toFixed(4);
-      page.dataset.forkProgress = forkProgress.toFixed(4);
+      page.dataset.formationProgress = (activeFormation ? forkProgress : 1).toFixed(4);
       page.dataset.renderedScrollY = scrollY.toFixed(2);
     };
 
+    measureRanges(initialScrollY);
     applyProgress(initialScrollY);
 
     // On touch devices, direct tracking prevents sticky/draggy scroll latency,
@@ -416,14 +395,6 @@ export const TimelinePage: React.FC<TimelinePageProps> = ({
         }
       }
 
-      if (skipCheckpointBypassRef.current) {
-        if (rawTargetY >= ranges.forkStart) {
-          skipCheckpointBypassRef.current = false;
-        }
-        clearCheckpointLock(false);
-        return rawTargetY;
-      }
-
       if (isTouchOrMobile || !chapters?.length) return effectiveTargetY;
 
       const softCushionedTarget = (targetY: number, startY: number) => {
@@ -482,7 +453,85 @@ export const TimelinePage: React.FC<TimelinePageProps> = ({
       return effectiveTargetY;
     };
 
+    const clearLeadTimer = () => {
+      window.clearTimeout(leadTimer);
+      leadTimer = undefined;
+    };
+
+    const playFormation = (skipLead: boolean) => {
+      if (!activeFormation || playback) return;
+      clearLeadTimer();
+      clearCheckpointLock();
+      easeStoryProgressToScroll.tween.pause();
+      router.prefetch("/home");
+      const returnY = Math.min(window.scrollY, ranges.forkStart - 1);
+      window.history.replaceState({ ...window.history.state, mosaicReturnY: returnY }, "");
+      page.setAttribute("data-formation-playing", "");
+
+      // The existing camera and sticky composition still use document
+      // coordinates. GSAP supplies those coordinates once playback takes over.
+      const preventScroll = (event: Event) => event.preventDefault();
+      const preventScrollKeys = (event: KeyboardEvent) => {
+        if (event.altKey || event.ctrlKey || event.metaKey) return;
+        if (["ArrowUp", "ArrowDown", "PageUp", "PageDown", "Home", "End"].includes(event.key) ||
+          (event.key === " " && !(event.target instanceof Element && event.target.closest("a, button")))) {
+          event.preventDefault();
+        }
+      };
+      window.addEventListener("wheel", preventScroll, { passive: false });
+      window.addEventListener("touchmove", preventScroll, { passive: false });
+      window.addEventListener("keydown", preventScrollKeys);
+      releaseScrollInputs = () => {
+        window.removeEventListener("wheel", preventScroll);
+        window.removeEventListener("touchmove", preventScroll);
+        window.removeEventListener("keydown", preventScrollKeys);
+        page.removeAttribute("data-formation-playing");
+      };
+
+      const show = (y: number) => {
+        window.scrollTo({ top: Math.round(y), behavior: "instant" });
+        renderedScrollPosition.value = y;
+        applyProgress(y);
+      };
+      const lead = { progress: 0 };
+      const weave = { progress: 0 };
+      const origin = Math.min(renderedScrollPosition.value, ranges.forkStart);
+      playback = gsap.timeline({
+        paused: true,
+        onComplete: () => {
+          // Keep the final frame mounted while Next commits the prefetched page.
+          releaseScrollInputs?.();
+          prepareMosaicArrival();
+          router.push("/home", { scroll: false });
+        },
+      });
+      if (!skipLead && origin < ranges.forkStart - 1) {
+        playback.to(lead, {
+          progress: 1, duration: 2.15, ease: "power1.inOut",
+          onUpdate: () => show(origin + (ranges.forkStart - origin) * lead.progress),
+        });
+      } else {
+        show(ranges.forkStart);
+      }
+      playback.to(weave, {
+        progress: 1, duration: 6.75, ease: "none",
+        onUpdate: () => show(ranges.forkStart + (ranges.forkEnd - ranges.forkStart) * weave.progress),
+      });
+      playback.play();
+    };
+    startFormationRef.current = () => playFormation(true);
+
     const targetRenderedScroll = (rawTargetY: number, fromCheckpointRelease = false) => {
+      if (playback) return;
+      if (activeFormation && rawTargetY >= ranges.forkStart) {
+        playFormation(true);
+        return;
+      }
+      const checkpoint = registry.chapters?.find(({ id }) => id === "PION-06");
+      if (checkpoint && rawTargetY < ranges.historyStart + checkpoint.nativeStart * (ranges.historyEnd - ranges.historyStart)) {
+        clearLeadTimer();
+        awaitingReplay = false;
+      }
       const targetY = fromCheckpointRelease ? rawTargetY : resolveCheckpointTarget(rawTargetY);
       if (!isTouchOrMobile && easeStoryProgressToScroll.tween) {
         const delta = Math.abs(targetY - renderedScrollPosition.value);
@@ -496,6 +545,13 @@ export const TimelinePage: React.FC<TimelinePageProps> = ({
     };
 
     registry.onExhibitProgress = (id: string, progress: number) => {
+      if (id === "PION-06" && activeFormation && !playback && !awaitingReplay) {
+        if (progress >= .99 && leadTimer === undefined) {
+          leadTimer = window.setTimeout(() => playFormation(false), 2200);
+        } else if (progress < .75) {
+          clearLeadTimer();
+        }
+      }
       if (activeCheckpointId === id && progress >= 0.99) {
         // Preserve exact visual position at completion (zero jump); resume smoothly on next scroll
         clearCheckpointLock(true);
@@ -503,9 +559,6 @@ export const TimelinePage: React.FC<TimelinePageProps> = ({
         // If exhibit closed while reversing near it (still in view), re-arm for next forward pass
         completedCheckpoints.delete(id);
       }
-    };
-    releaseActiveCheckpointRef.current = () => {
-      clearCheckpointLock();
     };
 
     const syncCurrentPosition = () => {
@@ -550,6 +603,34 @@ export const TimelinePage: React.FC<TimelinePageProps> = ({
       Math.max(0, document.documentElement.scrollHeight - window.innerHeight)
     );
 
+    let restoreFrame = 0;
+    if (restoredCheckpoint) {
+      const returnY = window.history.state.mosaicReturnY;
+      restoreFrame = window.requestAnimationFrame(() => {
+        if (window.location.pathname === "/" && !playback) {
+          window.scrollTo({ top: returnY, behavior: "instant" });
+          syncCurrentPosition();
+        }
+      });
+    }
+    const updateMotionMode = () => {
+      activeFormation = media.matches;
+      if (!activeFormation) {
+        clearLeadTimer();
+        if (playback) {
+          playback.kill();
+          releaseScrollInputs?.();
+          router.push("/home");
+        }
+        formation.finish();
+        page.removeAttribute("data-formation-active");
+        page.removeAttribute("data-formation-settled");
+        atmosphereActive = true;
+        setShowAtmosphere(true);
+      }
+      syncCurrentPosition();
+    };
+    media.addEventListener("change", updateMotionMode);
     registry.sync = syncCurrentPosition;
     syncCurrentPosition();
 
@@ -575,47 +656,25 @@ export const TimelinePage: React.FC<TimelinePageProps> = ({
         window.clearTimeout(checkpointSafetyTimer);
         checkpointSafetyTimer = null;
       }
-      releaseActiveCheckpointRef.current = null;
       registry.onExhibitProgress = null;
       resizeObserver.disconnect();
+      media.removeEventListener("change", updateMotionMode);
+      clearLeadTimer();
+      playback?.kill();
+      releaseScrollInputs?.();
+      startFormationRef.current = null;
+      formation.finish();
       if (refreshFrame) window.cancelAnimationFrame(refreshFrame);
+      window.cancelAnimationFrame(restoreFrame);
       if (registry.sync === syncCurrentPosition) {
         registry.sync = null;
       }
       easeStoryProgressToScroll.tween.kill();
       masterTrigger.kill();
     };
-  }, [prefersReducedMotion]);
+  }, [prefersReducedMotion, router]);
 
-  const handleSkipToFork = () => {
-    skipCheckpointBypassRef.current = true;
-    releaseActiveCheckpointRef.current?.();
-    const historyStage = document.getElementById("thread-timeline");
-    const forkStage = document.getElementById("terminal-fork");
-    if (!historyStage || !forkStage) return;
-
-    const scrollY = window.scrollY;
-    const historyRect = historyStage.getBoundingClientRect();
-    const forkRect = forkStage.getBoundingClientRect();
-    const ranges = calculateJourneyScrollRanges(
-      { top: historyRect.top, height: historyRect.height },
-      { top: forkRect.top, height: forkRect.height },
-      window.innerHeight,
-      scrollY,
-      Math.max(0, document.documentElement.scrollHeight - window.innerHeight)
-    );
-
-    const maxScroll = Math.max(0, document.documentElement.scrollHeight - window.innerHeight);
-    const forkTargetY = Math.min(
-      maxScroll,
-      Math.round(ranges.forkStart + Math.max(120, (ranges.forkEnd - ranges.forkStart) * 0.25))
-    );
-
-    window.scrollTo({
-      top: forkTargetY,
-      behavior: prefersReducedMotion ? "auto" : "smooth",
-    });
-  };
+  const handleSkipToFormation = () => startFormationRef.current?.();
 
   return (
     <main
@@ -623,8 +682,8 @@ export const TimelinePage: React.FC<TimelinePageProps> = ({
       ref={pageRef}
       data-testid="journey-page"
       data-history-progress="0"
-      data-fork-progress="0"
-      className="relative w-full text-[#F5F8FA] min-h-screen"
+      data-formation-progress="0"
+      className="mosaic-journey relative w-full text-[#F5F8FA] min-h-screen"
       style={{
         background:
           "linear-gradient(in oklab, #04070C 0%, #060B12 20%, #080E18 50%, #0B131D 80%, #060A10 100%)",
@@ -642,7 +701,7 @@ export const TimelinePage: React.FC<TimelinePageProps> = ({
       />
 
       {/* Unified Full-Page Living Atmosphere (C-01, C-03, C-07, C-08) */}
-      <div
+      {showAtmosphere && <div
         data-testid="timeline-living-atmosphere"
         aria-hidden="true"
         className="fixed inset-0 pointer-events-none z-0 overflow-hidden"
@@ -660,31 +719,30 @@ export const TimelinePage: React.FC<TimelinePageProps> = ({
           layerOpacityRef={ambientOpacityRef}
           canvasRef={ambientLayerRef}
         />
-      </div>
+      </div>}
 
       {/* Top-Level Direct Skip Navigation Controls */}
       <nav
         aria-label="Quick journey navigation"
-        className="fixed top-4 right-4 z-40 pointer-events-auto flex items-center gap-2"
+        className="journey-quick-nav fixed top-4 right-4 z-40 pointer-events-auto flex items-center gap-2"
       >
-        {!isInsideFork && (
+        {!prefersReducedMotion && (
           <button
             type="button"
-            data-testid="skip-to-fork-button"
-            onClick={handleSkipToFork}
-            className="text-xs font-mono px-3.5 py-2.5 min-h-[44px] rounded-lg bg-[#0D131C]/85 backdrop-blur-sm border border-[#1595D0]/35 text-[#1595D0] hover:bg-[#1595D0]/15 transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-[#1595D0] focus-visible:ring-offset-2 focus-visible:ring-offset-[#0D131C]"
+            data-testid="skip-to-formation-button"
+            onClick={handleSkipToFormation}
+            className="journey-shortcut journey-formation-skip"
           >
-            Skip to Fork →
+            Skip to Formation →
           </button>
         )}
-        <button
-          type="button"
+        <Link
+          href="/home"
           data-testid="skip-to-mosaic-button"
-          onClick={handleNavigateHome}
-          className="text-xs font-mono px-3.5 py-2.5 min-h-[44px] rounded-lg bg-[#0D131C]/85 backdrop-blur-sm border border-[#ED247A]/35 text-[#ED247A] hover:bg-[#ED247A]/15 transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-[#ED247A] focus-visible:ring-offset-2 focus-visible:ring-offset-[#0D131C]"
+          className="journey-shortcut journey-shortcut-mosaic"
         >
           Living Mosaic →
-        </button>
+        </Link>
       </nav>
 
       {/* Both visual stages share one page-level native-scroll progress controller. */}
@@ -693,23 +751,11 @@ export const TimelinePage: React.FC<TimelinePageProps> = ({
         historyProgressRef={historyProgressRef}
       />
 
-      <TerminalFork
-        journeyProgressRef={progressRegistryRef}
-        onSelectFacet={handleNavigateFacet}
-        onSelectCentre={handleNavigateHome}
-      />
-
-      {/* Chromatic Thread Portal Veil during Terminal Fork -> Facet route transitions */}
-      {routeTransitionColor && (
-        <div
-          aria-hidden="true"
-          data-testid="thread-portal-transition-veil"
-          className="acmw-thread-portal-veil fixed inset-0 z-50 pointer-events-none"
-          style={{
-            background: `radial-gradient(circle at 50% 60%, ${routeTransitionColor}38 0%, #04070C 72%)`,
-          }}
-        />
-      )}
+      <section ref={formationStageRef} className="mosaic-formation" aria-label="The Weaving of the Living Mosaic"
+        data-testid="mosaic-formation">
+        <div className="formation-home">{mosaic}</div>
+        <div ref={formationRunwayRef} className="formation-runway" aria-hidden="true" />
+      </section>
     </main>
   );
 };

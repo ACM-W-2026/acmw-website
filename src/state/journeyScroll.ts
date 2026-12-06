@@ -393,8 +393,8 @@ export interface JourneyScrollRanges {
 
 /**
  * Maps the complete native document scroll range into two strictly contiguous
- * story stages. The historical thread completes exactly where the fork begins;
- * the fork completes exactly at the browser's real maximum scroll position.
+ * story stages. The historical thread completes exactly where formation begins;
+ * the formation completes as the pinned homepage releases into normal scrolling.
  *
  * There are deliberately no "dead" scroll intervals between stages or after
  * the final strand finishes. Native document scroll is the only position/input
@@ -402,22 +402,26 @@ export interface JourneyScrollRanges {
  */
 export function calculateJourneyScrollRanges(
   history: JourneyStageLayout,
-  _fork: JourneyStageLayout,
+  formation: JourneyStageLayout,
   viewportHeight: number,
   scrollY: number,
-  maxScroll: number
+  maxScroll: number,
+  formationDuration?: number,
 ): JourneyScrollRanges {
   const safeViewportHeight = Math.max(1, viewportHeight);
   const historyStart = history.top + scrollY;
   const historyEnd = Math.max(
     historyStart + 1,
-    historyStart + history.height - safeViewportHeight
+    formationDuration === undefined
+      ? historyStart + history.height - safeViewportHeight
+      : formation.top + scrollY
   );
 
-  // The first scroll pixel after the history ends belongs to the fork.
-  // The last available document scroll position completes the fork.
+  // The formation starts at the history endpoint. Its runway leaves the normal
+  // scrolling space below the completed homepage available for Join Us.
   const forkStart = historyEnd;
-  const safeMaxScroll = Math.max(forkStart + 1, maxScroll);
+  const formationEnd = formationDuration === undefined ? maxScroll : forkStart + formationDuration;
+  const safeMaxScroll = Math.max(forkStart + 1, Math.min(maxScroll, formationEnd));
   const forkEnd = safeMaxScroll;
 
   return { historyStart, historyEnd, forkStart, forkEnd };

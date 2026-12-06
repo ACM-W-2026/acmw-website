@@ -3,14 +3,13 @@ import React, { useRef, useState, useEffect, useCallback, useMemo } from "react"
 import gsap from "gsap";
 import { useGSAP } from "@gsap/react";
 import { Compass, Calendar, Code, Heart, Shield, Sparkles, ArrowRight, Users, BookOpen, Newspaper } from "lucide-react";
-import { FACET_DEFINITIONS } from "../../data/facets";
+import { FACET_DEFINITIONS, getPublicFacetRoute } from "../../data/facets";
 import type { FacetId } from "../../data/facets";
 import type { JourneyProgressRegistry } from "../../state/journeyScroll";
 import { measureTextFast } from "../../utils/pretextText";
 
 /**
- * Every side branch of the fork: the six chapter facets plus the Editorial &
- * Gazette section, which has its own route (/editorial) rather than a FacetPage.
+ * The chapter branch identifiers used by the timeline and terminal fork.
  */
 export type ForkDestinationId = FacetId | "editorial";
 
@@ -33,7 +32,7 @@ interface BranchConfig {
   id: ForkDestinationId | "home";
   name: string;
   category: string;
-  route: string;
+  route: string | null;
   badge: string;
   teaser: string;
   accent: string;
@@ -60,7 +59,7 @@ const BRANCH_ICONS: Record<string, React.ComponentType<{ className?: string; sty
 const BRANCH_CONFIGS: Record<string, BranchConfig> = {
   projects: {
     id: "projects",
-    name: "Projects & Tech",
+    name: FACET_DEFINITIONS.projects.label,
     category: "SYSTEMS",
     route: "/projects",
     badge: FACET_DEFINITIONS.projects.badge,
@@ -165,11 +164,11 @@ const BRANCH_CONFIGS: Record<string, BranchConfig> = {
   },
   "join-us": {
     id: "join-us",
-    name: "Join Us · The Future",
+    name: FACET_DEFINITIONS["join-us"].label,
     category: "HORIZON",
-    route: "/join-us",
+    route: FACET_DEFINITIONS["join-us"].route,
     badge: FACET_DEFINITIONS["join-us"].badge,
-    teaser: "Student recruitment & active committee tracks",
+    teaser: "Chapter inquiries and ACM membership pathways",
     accent: "#ED247A",
     glowColor: "rgba(237, 36, 122, 0.5)",
     phase: 0.8,
@@ -185,7 +184,7 @@ const BRANCH_CONFIGS: Record<string, BranchConfig> = {
   },
   events: {
     id: "events",
-    name: "Events & Flagships",
+    name: FACET_DEFINITIONS.events.label,
     category: "FLAGSHIPS",
     route: "/events",
     badge: FACET_DEFINITIONS.events.badge,
@@ -205,11 +204,11 @@ const BRANCH_CONFIGS: Record<string, BranchConfig> = {
   },
   outreach: {
     id: "outreach",
-    name: "Outreach & CSpathshala",
-    category: "COMMUNITY",
-    route: "/outreach",
-    badge: FACET_DEFINITIONS.outreach.badge,
-    teaser: "School mentoring, digital literacy & workshops",
+    name: "CSpathshala",
+    category: "Coming Soon",
+    route: getPublicFacetRoute(FACET_DEFINITIONS.outreach),
+    badge: "COMING SOON",
+    teaser: "The chapter’s computational thinking outreach programme",
     accent: "#278F9B",
     glowColor: "rgba(39, 143, 155, 0.5)",
     phase: 2.4,
@@ -1190,10 +1189,11 @@ export const TerminalFork: React.FC<TerminalForkProps> = ({
       return;
     }
     const config = BRANCH_CONFIGS[key];
-    if (!config) return;
+    if (!config?.route) return;
+    const route = config.route;
 
     isTransitioningRef.current = true;
-    setSelectedRoute(config.route);
+    setSelectedRoute(route);
     wakeRenderLoopRef.current?.();
 
     if (transitionTimeoutRef.current !== null) {
@@ -1206,7 +1206,7 @@ export const TerminalFork: React.FC<TerminalForkProps> = ({
       if (config.isCentre) {
         onSelectCentre();
       } else {
-        onSelectFacet(config.id as ForkDestinationId, config.route);
+        onSelectFacet(config.id as ForkDestinationId, route);
       }
     }, duration);
   };
@@ -1278,7 +1278,7 @@ export const TerminalFork: React.FC<TerminalForkProps> = ({
 
           {/* Seven Organic Branch Strands (Yggdrasil Fibre) */}
           {Object.entries(BRANCH_CONFIGS).map(([key, config]) => {
-            const isSelected = selectedRoute === config.route;
+            const isSelected = config.route !== null && selectedRoute === config.route;
             const isDissolved = selectedRoute !== null && !isSelected;
             const isHovered = hoveredBranch === key;
             const isDragged = draggedBranchKey === key;
@@ -1357,7 +1357,7 @@ export const TerminalFork: React.FC<TerminalForkProps> = ({
                   strokeWidth="28"
                   strokeLinecap="round"
                   className="pointer-events-auto cursor-grab active:cursor-grabbing touch-none"
-                  onPointerDown={(e) => handleStrandPointerDown(key, e)}
+                  onPointerDown={config.route ? (e) => handleStrandPointerDown(key, e) : undefined}
                   onPointerEnter={() => setHoveredBranch(key)}
                   onPointerLeave={() => setHoveredBranch(null)}
                 />
@@ -1373,10 +1373,10 @@ export const TerminalFork: React.FC<TerminalForkProps> = ({
                   opacity={prefersReducedMotion ? 1 : 0}
                   visibility={prefersReducedMotion ? "visible" : "hidden"}
                   transform={`translate(${terminalPt[0].toFixed(2)}, ${terminalPt[1].toFixed(2)})`}
-                  onPointerDown={(e) => handleHandlePointerDown(key, e)}
+                  onPointerDown={config.route ? (e) => handleHandlePointerDown(key, e) : undefined}
                   onPointerEnter={() => setHoveredBranch(key)}
                   onPointerLeave={() => setHoveredBranch(null)}
-                  aria-label={`Drag handle for ${config.name}`}
+                  aria-label={config.route ? `Drag handle for ${config.name}` : undefined}
                 >
                   <circle r="22" fill="transparent" className="cursor-grab active:cursor-grabbing touch-none" />
                   <circle
@@ -1422,8 +1422,8 @@ export const TerminalFork: React.FC<TerminalForkProps> = ({
                             onClick={() => handleSelectBranch(key)}
                             onPointerEnter={() => setHoveredBranch(key)}
                             onPointerLeave={() => setHoveredBranch(null)}
-                            disabled={isDissolved || (isTransitioningRef.current && !isSelected)}
-                            className={`group relative w-full h-full p-3.5 rounded-2xl flex items-center gap-3.5 backdrop-blur-md transition-[transform,background-color,border-color,box-shadow,opacity] duration-300 touch-none select-none cursor-pointer text-left focus:outline-none focus-visible:ring-2 focus-visible:ring-[#1595D0] focus-visible:ring-offset-2 focus-visible:ring-offset-[#0D131C] min-h-[48px] ${
+                            disabled={!config.route || isDissolved || (isTransitioningRef.current && !isSelected)}
+                            className={`group relative w-full h-full p-3.5 rounded-2xl flex items-center gap-3.5 backdrop-blur-md transition-[transform,background-color,border-color,box-shadow,opacity] duration-300 touch-none select-none cursor-pointer disabled:cursor-default text-left focus:outline-none focus-visible:ring-2 focus-visible:ring-[#1595D0] focus-visible:ring-offset-2 focus-visible:ring-offset-[#0D131C] min-h-[48px] ${
                               isSelected
                                 ? "bg-gradient-to-b from-[#0B2538] via-[#0D1824] to-[#0A0D14] border-2 border-[#1595D0] shadow-[0_0_48px_rgba(21,149,208,0.55),0_18px_40px_rgba(0,0,0,0.9),inset_0_1px_0_rgba(245,248,250,0.30)] ring-2 ring-[#1595D0] scale-[1.03]"
                                 : isHovered || isDragged
@@ -1485,8 +1485,8 @@ export const TerminalFork: React.FC<TerminalForkProps> = ({
                           onClick={() => handleSelectBranch(key)}
                           onPointerEnter={() => setHoveredBranch(key)}
                           onPointerLeave={() => setHoveredBranch(null)}
-                          disabled={isDissolved || (isTransitioningRef.current && !isSelected)}
-                          className={`group relative w-full h-full p-3.5 rounded-2xl flex items-center gap-3.5 backdrop-blur-md transition-[transform,background-color,border-color,box-shadow,opacity] duration-300 touch-none select-none cursor-pointer text-left focus:outline-none focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:ring-offset-[#0D131C] min-h-[48px] ${
+                          disabled={!config.route || isDissolved || (isTransitioningRef.current && !isSelected)}
+                          className={`group relative w-full h-full p-3.5 rounded-2xl flex items-center gap-3.5 backdrop-blur-md transition-[transform,background-color,border-color,box-shadow,opacity] duration-300 touch-none select-none cursor-pointer disabled:cursor-default text-left focus:outline-none focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:ring-offset-[#0D131C] min-h-[48px] ${
                             isSelected
                               ? "bg-gradient-to-b from-[#182334] to-[#0D1420] border-2 scale-[1.02]"
                               : isHovered || isDragged
@@ -1581,8 +1581,7 @@ export const TerminalFork: React.FC<TerminalForkProps> = ({
                             </span>
                           </div>
 
-                          {/* Navigation Indicator Arrow Crest */}
-                          <div
+                          {config.route && <div
                             className="w-7 h-7 rounded-full border border-white/15 bg-white/5 flex items-center justify-center shrink-0 transition-all"
                             style={{
                               borderColor: isHovered ? config.accent : undefined,
@@ -1596,7 +1595,7 @@ export const TerminalFork: React.FC<TerminalForkProps> = ({
                                 transform: isHovered ? "translateX(2px)" : undefined,
                               }}
                             />
-                          </div>
+                          </div>}
                         </button>
                       );
                     })()}
@@ -1643,7 +1642,7 @@ export const TerminalFork: React.FC<TerminalForkProps> = ({
         style={prefersReducedMotion ? { opacity: 1, visibility: "visible" } : { opacity: 0, visibility: "hidden" }}
       >
         {Object.entries(BRANCH_CONFIGS).map(([key, config]) => {
-          const isSelected = selectedRoute === config.route;
+          const isSelected = config.route !== null && selectedRoute === config.route;
           const isDissolved = selectedRoute !== null && !isSelected;
           const IconComponent = BRANCH_ICONS[key] || Sparkles;
 
@@ -1653,7 +1652,7 @@ export const TerminalFork: React.FC<TerminalForkProps> = ({
                 key={`m-btn-${key}`}
                 onClick={() => handleSelectBranch(key)}
                 data-testid="mobile-fork-branch-centre"
-                disabled={isDissolved || (isTransitioningRef.current && !isSelected)}
+                disabled={!config.route || isDissolved || (isTransitioningRef.current && !isSelected)}
                 className={`relative mt-2 flex items-center justify-between p-4 rounded-2xl border backdrop-blur-md transition-[transform,background-color,border-color,box-shadow,opacity] duration-300 min-h-[48px] focus:outline-none focus-visible:ring-2 focus-visible:ring-[#1595D0] focus-visible:ring-offset-2 focus-visible:ring-offset-[#0D131C] ${
                   isSelected
                     ? "bg-gradient-to-b from-[#0B2538] to-[#0A0D14] border-2 border-[#1595D0] shadow-[0_0_36px_rgba(21,149,208,0.55),inset_0_1px_0_rgba(245,248,250,0.28)] ring-2 ring-[#1595D0]"
@@ -1707,7 +1706,7 @@ export const TerminalFork: React.FC<TerminalForkProps> = ({
               key={`m-btn-${key}`}
               onClick={() => handleSelectBranch(key)}
               data-testid={`mobile-fork-branch-${config.id}`}
-              disabled={isDissolved || (isTransitioningRef.current && !isSelected)}
+              disabled={!config.route || isDissolved || (isTransitioningRef.current && !isSelected)}
               className={`relative flex items-center justify-between p-4 rounded-xl border backdrop-blur-md transition-[transform,background-color,border-color,box-shadow,opacity] duration-300 min-h-[48px] focus:outline-none focus-visible:ring-2 focus-visible:ring-[#1595D0] focus-visible:ring-offset-2 focus-visible:ring-offset-[#0D131C] ${
                 isSelected
                   ? "bg-gradient-to-b from-[#182334] to-[#0D1420] border-2 border-[#1595D0] shadow-[0_0_28px_rgba(21,149,208,0.5),inset_0_1px_0_rgba(245,248,250,0.2)] ring-2 ring-[#1595D0]"
@@ -1755,9 +1754,9 @@ export const TerminalFork: React.FC<TerminalForkProps> = ({
                   </span>
                 </div>
               </div>
-              <div className="w-7 h-7 rounded-full border border-white/15 bg-white/5 flex items-center justify-center shrink-0">
+              {config.route && <div className="w-7 h-7 rounded-full border border-white/15 bg-white/5 flex items-center justify-center shrink-0">
                 <ArrowRight className="w-3.5 h-3.5 text-[#F5F8FA]/60 stroke-[2]" />
-              </div>
+              </div>}
             </button>
           );
         })}
