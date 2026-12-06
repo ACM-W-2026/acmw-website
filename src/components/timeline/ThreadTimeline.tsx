@@ -397,6 +397,7 @@ export const ThreadTimeline: React.FC<ThreadTimelineProps> = ({
   const milestoneRefs = useRef<Record<string, HTMLElement | null>>({});
   const stationGroupRefs = useRef<Record<string, SVGGElement | null>>({});
   const stationDisplacementRef = useRef<Record<string, number>>({});
+  const stationFollowEndRef = useRef<Record<string, number | undefined>>({});
   const mobileMilestoneRefs = useRef<Record<string, HTMLElement | null>>({});
   const frameTraceRefs = useRef<Record<string, SVGPathElement | null>>({});
   const responsiveFrameTraceRefs = useRef<Record<string, SVGPathElement | null>>({});
@@ -1398,7 +1399,7 @@ export const ThreadTimeline: React.FC<ThreadTimelineProps> = ({
 
       const chapterStop = historyChapters?.find((ch) => ch.id === mId);
       const focusStart = chapterStop?.timelineFocusStart ?? (TRUNK_START_PROGRESS + anchorP * TRUNK_PROGRESS_SPAN - 0.004);
-      const exhibitionExit = TRUNK_START_PROGRESS + Math.min(1, effectiveAnchorP + leadP * 1.65) * TRUNK_PROGRESS_SPAN;
+      const exhibitionExit = stationFollowEndRef.current[mId] ?? (TRUNK_START_PROGRESS + Math.min(1, effectiveAnchorP + leadP * 1.65) * TRUNK_PROGRESS_SPAN);
 
       if (isExhibitionViewport) {
         const isInsidePin = progress >= focusStart - 0.012 && progress <= exhibitionExit;
@@ -1444,7 +1445,7 @@ export const ThreadTimeline: React.FC<ThreadTimelineProps> = ({
     // Keep the station's SVG anchor on the exact same sampled centerline as
     // the Canvas helix. Displacement is derived from rendered progress on
     // every frame, not accumulated from a previous checkpoint or scroll direction.
-    registry.alignStationToProgress = (id: string, progress: number, weight: number) => {
+    registry.alignStationToProgress = (id: string, progress: number, weight: number, endProgress?: number) => {
       const geo = milestoneGeometries[id];
       const group = stationGroupRefs.current[id];
       const samples = pathMetrics?.centerlineSamples;
@@ -1452,13 +1453,13 @@ export const ThreadTimeline: React.FC<ThreadTimelineProps> = ({
       const trunkProgress = Math.max(0, Math.min(1, (progress - TRUNK_START_PROGRESS) / TRUNK_PROGRESS_SPAN));
       const tip = sampleCenterlineAtProgress(samples, trunkProgress);
       const blend = Math.max(0, Math.min(1, weight));
-      const dy = Math.max(0, tip.y - geo.anchorY) * blend;
-      const pt = interpolateCenterlineAtY(samples, geo.anchorY + dy);
-      const dx = dy > 0.001 && pt ? pt.x - threadX : 0;
+      const dy = (tip.y - geo.anchorY) * blend;
+      const dx = (tip.x - threadX) * blend;
       stationDisplacementRef.current[id] = dy;
+      stationFollowEndRef.current[id] = endProgress;
       // SVG user units, not CSS pixels. This also applies to foreignObject
       // content and connectors in the group, regardless of viewport scale.
-      if (dy > 0.001) group.setAttribute("transform", `translate(${dx} ${dy})`);
+      if (Math.abs(dy) > 0.001 || Math.abs(dx) > 0.001) group.setAttribute("transform", `translate(${dx} ${dy})`);
       else group.removeAttribute("transform");
     };
     if (effectiveHistoryProgressRef.current > 0) {
