@@ -15,3 +15,5 @@
 .dossier-thread{position:fixed;inset:0;width:100vw;height:100dvh;z-index:-1;pointer-events:none}
 .dossier-thread-light{position:fixed;top:0;left:0;width:380px;height:380px;z-index:2;pointer-events:none;mix-blend-mode:screen;opacity:0;background:radial-gradient(ellipse,#8ac8ef1c 0%,#a77dca0d 28%,transparent 68%)}
 @media(prefers-reduced-motion:reduce){.dossier-thread,.dossier-thread-light{display:none}.project-dossier-page:after{display:block}}
+
+.dossier-section:not(.dossier-intro):before{display:none}

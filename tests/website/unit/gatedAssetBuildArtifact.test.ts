@@ -151,6 +151,8 @@ describe("Gated Asset Exclusion & Next.js Build-Artifact Protection", () => {
       "85b1f3938316e88a8e008f98abac7269beae165d05091e9a39a5cb4a4787963e",
     "assets/pioneers/silhouette/radia-perlman-silhouette.webp":
       "2cd224c0977666ad99abc747e0005195134b6852df8cb1051c0fb722e6592443",
+    "assets/ssn-acmw-logo.png":
+      "007697ddcf5a4d4f62b1872f247bbf850c406f1258f4fc1b1ac8aab0c579caf7",
     "images/team/team_photos_ready/aakash-balasubramanian.jpg":
       "3fa364e791cc208cc4c5a9f752664b8b7212870af589a601bc14d593543d3a66",
     "images/team/team_photos_ready/aarthi-a.jpeg":
