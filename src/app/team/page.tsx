@@ -1,5 +1,5 @@
-import { FacetPage } from "../../components/pages/FacetPage";
+import TeamPage from "../../components/chapter/TeamPage";
 
-export default function TeamPage() {
-  return <FacetPage facetId="team" />;
+export default function TeamRoute() {
+  return <TeamPage />;
 }
