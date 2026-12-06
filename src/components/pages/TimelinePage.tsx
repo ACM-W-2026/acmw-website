@@ -428,8 +428,8 @@ export function TimelinePage({ mosaic }: { mosaic: React.ReactNode }) {
       for (const ch of chapters) {
         if (!ch.id.startsWith("PION-") || completedCheckpoints.has(ch.id)) continue;
         const checkpointY = ranges.historyStart + ch.nativeFocusCenter * historySpan;
-        // Skip checkpoint if caller jumped far past it (e.g., scrollbar drag or programmatic scrollTo bottom)
-        if (effectiveTargetY - checkpointY > 1400) {
+        // Skip checkpoint if caller jumped far past it (scaled to compressed thread spacing)
+        if (effectiveTargetY - checkpointY > 980) {
           completedCheckpoints.add(ch.id);
           continue;
         }
