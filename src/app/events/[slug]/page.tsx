@@ -11,9 +11,9 @@ export function generateStaticParams() {
 
 export async function generateMetadata({ params }: { params: Params }): Promise<Metadata> {
   const event = getEventBySlug((await params).slug);
-  if (!event) return { title: "Event not found · SSN ACM-W" };
+  if (!event) return { title: "Event not found" };
   return {
-    title: `${event.title} · Events · SSN ACM-W`,
+    title: `${event.title} · Events`,
     description: event.summary,
   };
 }

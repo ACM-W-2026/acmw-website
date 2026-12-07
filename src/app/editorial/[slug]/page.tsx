@@ -17,7 +17,7 @@ export async function generateStaticParams() {
 export async function generateMetadata({ params }: { params: Params }): Promise<Metadata> {
   const { slug } = await params;
   const article = await getArticleBySlug(slug);
-  return { title: article ? `${article.title} | SSN ACM-W` : "Article not found | SSN ACM-W" };
+  return { title: article ? article.title : "Article not found" };
 }
 
 // The page shell renders instantly; the part that reads the URL streams in

@@ -386,7 +386,7 @@ export function GazetteBook({ issue, onClose }: { issue: GazetteIssue; onClose: 
             className={`group inline-flex min-h-11 items-center gap-2 rounded-full px-3 text-sm text-white/80 transition-colors hover:text-white ${focusRing}`}
           >
             <ArrowLeft className="size-4 transition-transform group-hover:-translate-x-1" aria-hidden="true" />
-            Back to the Gazettes
+            Back to the Gazette
           </button>
           <p className={`${displayFont} hidden truncate text-xl text-white sm:block`}>{issue.issueTitle}</p>
           <span className={`${monoFont} rounded-full border border-white/15 px-4 py-2 text-xs text-white/75`} aria-live="polite">

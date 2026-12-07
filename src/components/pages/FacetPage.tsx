@@ -764,7 +764,7 @@ export const FacetPage: React.FC<FacetPageProps> = ({
                   Published archive
                 </span>
                 <h3 id="chapter-gazette-heading" className="text-xl sm:text-2xl font-serif text-white mt-1">
-                  Chapter Gazette
+                  Gazette
                 </h3>
               </div>
               <span className="text-xs font-mono text-[#F5F8FA]/55">

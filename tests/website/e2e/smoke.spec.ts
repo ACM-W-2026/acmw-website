@@ -8,8 +8,8 @@ const CANONICAL_ROUTES = [
   { path: "/events", title: "SSN ACM-W Student Chapter", heading: "Events & Experiences" },
   { path: "/projects", title: "SSN ACM-W Student Chapter", heading: "Projects & Research" },
   { path: "/outreach", title: "SSN ACM-W Student Chapter", heading: "Outreach & CSpathshala" },
-  { path: "/team", title: "SSN ACM-W Student Chapter", heading: "Team & Leadership" },
-  { path: "/editorial", title: "SSN ACM-W Student Chapter", heading: "The Gazette" },
+  { path: "/team", title: "SSN ACM-W Student Chapter", heading: "Our Team" },
+  { path: "/editorial", title: "SSN ACM-W Student Chapter", heading: "Gazette" },
 ];
 
 test.describe("Canonical Eight-Route Topology & Accessibility Smoke Suite", () => {

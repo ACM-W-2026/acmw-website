@@ -1,4 +1,4 @@
-// Shared styling for the Editorial & Gazette section. Colours are the handbook
+// Shared styling for the Gazette section. Colours are the handbook
 // tokens (p. 6). Motion and print textures live in editorial.css.
 
 import type { ArticleCategory } from "./types";
@@ -10,7 +10,7 @@ export const PINK = "#ED247A";
 /** What the shared page shell (header badge, title, nav highlight) shows for this section. */
 export const EDITORIAL_SHELL_FACET = {
   id: "editorial",
-  label: "Editorial & Gazette",
+  label: "Gazette",
   badge: "IDEAS & STORIES",
   color: ROSE,
 };
