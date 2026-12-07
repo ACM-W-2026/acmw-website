@@ -104,7 +104,7 @@ describe("Our Chapter Team page", () => {
   it("renders the shell, faculty card, current tenure and ordered member cards", () => {
     const html = renderToStaticMarkup(<TeamPage />);
 
-    expect(html).toContain("Team &amp; Leadership");
+    expect(html).toContain("Our Team");
     expect((html.match(/data-testid="faculty-coordinator-card"/g) ?? [])).toHaveLength(1);
     expect(html.indexOf('id="faculty-coordinator-heading"')).toBeLessThan(
       html.indexOf('id="student-team-heading"'),
