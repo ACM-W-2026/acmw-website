@@ -6,14 +6,24 @@ type Photo = {
 };
 
 export const photos = {
-  campus: { label: "SSN campus" },
+  campus: {
+    label: "SSN campus",
+    src: "/assets/about/campus-fountain.webp",
+    alt: "A fountain beneath pink flowering trees.",
+    position: "50% 32%",
+  },
   inauguration: { label: "Chapter inauguration" },
   gathering: { label: "First chapter gathering" },
   earlySession: { label: "Early technical session" },
   build: { label: "Students building together" },
   celebrate: { label: "WISE or Women’s Day" },
   support: { label: "Peer learning or mentorship" },
-  community: { label: "Chapter group portrait" },
+  community: {
+    label: "Chapter group portrait",
+    src: "/assets/about/chapter-community.jpeg",
+    alt: "SSN ACM-W chapter members gathered for a group photo on campus.",
+    position: "50% 100%",
+  },
 } satisfies Record<string, Photo>;
 
 export type AboutPhoto = Photo;
