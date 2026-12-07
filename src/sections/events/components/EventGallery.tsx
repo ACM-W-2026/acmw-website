@@ -50,8 +50,8 @@ export function EventGallery({ images, eventTitle }: { images: EventImage[]; eve
 
   return (
     <>
-      {/* Thumbnails sized to the card. Crops follow each photo's `focus` point;
-          the lightbox always shows the whole photo. */}
+      {/* Thumbnails are sized to the card. Crops follow `focus`, unless `fit`
+          preserves a composite; the lightbox always shows the whole photo. */}
       <ul className={`grid gap-2 ${images.length > 1 ? "grid-cols-2" : ""}`}>
         {images.map((img, i) => (
           <li key={img.src} className={images.length > 2 && i === 0 ? "col-span-2" : undefined}>
@@ -67,8 +67,8 @@ export function EventGallery({ images, eventTitle }: { images: EventImage[]; eve
                   width={img.width}
                   height={img.height}
                   sizes="(min-width: 768px) 20rem, 100vw"
-                  style={{ objectPosition: img.focus ?? "50% 35%" }}
-                  className="size-full object-cover saturate-[0.9] transition duration-700 group-hover:scale-[1.04] group-hover:saturate-100"
+                  style={{ objectPosition: img.focus ?? "50% 35%", objectFit: img.fit ?? "cover" }}
+                  className="size-full saturate-[0.9] transition duration-700 group-hover:scale-[1.04] group-hover:saturate-100"
                 />
               </span>
               <span className="sr-only">Open photo {i + 1} of {images.length}</span>

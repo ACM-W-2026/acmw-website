@@ -21,6 +21,14 @@ describe("Gated Asset Exclusion & Next.js Build-Artifact Protection", () => {
       "774332a0e71120609f5317ce03b412ef26f4b34406a16ff9388140d796eb9a29",
     "assets/about/chapter-community.jpeg":
       "068b9bd8e7494e43b79509aaf0cd3e6beafcd181344afd4f4c6d18b17d16d3c4",
+    "assets/events/computational-thinking-workshop/cs-pathshala-workshop.webp":
+      "c5c3045aa54f949aa358410ab939ebcfc1fc35875d4e2598001c7277d9fc8d33",
+    "assets/events/womens-day-2026/wise-talk.webp":
+      "2282288703cf5d04f3107ca069063a3fc08f7f976173e751993d5fa2f30b592e",
+    "assets/events/yugo-2026/award-presentations.webp":
+      "edadc62dc168183c491c780df2a84f9761ef62cef34f8135f3dc352056de0640",
+    "assets/events/yugo-2026/yugo-group.webp":
+      "1f1bea9ac4ca84ad0f9687403f90048b0fba9ecdf4b19d930eb62b37533d38e9",
     "assets/SSN ACM-W Newsletter February 2026.pdf":
       "7ed057aebc18a189c70caba4b0e2ec419f99ab90e0ba0ecf5073d8daf7c22c17",
     "assets/SSN ACM-W Newsletter January 2026.pdf":
