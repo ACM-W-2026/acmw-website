@@ -19,6 +19,8 @@ export interface EventImage {
   caption?: string;
   /** CSS object-position used when the photo is cropped, e.g. "50% 20%". */
   focus?: string;
+  /** Preserve the whole frame for wide composites instead of cropping it. */
+  fit?: "cover" | "contain";
 }
 
 export interface Registration {

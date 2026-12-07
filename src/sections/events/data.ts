@@ -37,7 +37,23 @@ export const EVENTS = defineEvents([
       "Technical evaluation by faculty and domain experts",
     ],
     focus: ["Healthcare", "AI for Accessibility"],
-    gallery: [],
+    gallery: [
+      {
+        src: "/assets/events/yugo-2026/yugo-group.webp",
+        alt: "A group poses in front of the YŪGO’26 event backdrop.",
+        width: 1515,
+        height: 683,
+        caption: "YŪGO’26 group photo",
+      },
+      {
+        src: "/assets/events/yugo-2026/award-presentations.webp",
+        alt: "Two award presentations at YŪGO’26.",
+        width: 1052,
+        height: 381,
+        caption: "Award presentations",
+        fit: "contain",
+      },
+    ],
     featured: true,
   },
   {
@@ -64,7 +80,15 @@ export const EVENTS = defineEvents([
     ],
     // Photos from the official report are waiting on consent; they also have to be
     // added to the approved list in tests/website/unit/gatedAssetBuildArtifact.test.ts.
-    gallery: [],
+    gallery: [
+      {
+        src: "/assets/events/womens-day-2026/wise-talk.webp",
+        alt: "A speaker addresses attendees during WISE.",
+        width: 1600,
+        height: 893,
+        caption: "WISE speaker session",
+      },
+    ],
     report: {
       title: "Official WISE event report",
       href: "/assets/Womens-Day-Event-Report.pdf",
@@ -125,7 +149,15 @@ export const EVENTS = defineEvents([
       "Pattern recognition and decomposition games",
       "Interactive algorithmic thinking exercises",
     ],
-    gallery: [],
+    gallery: [
+      {
+        src: "/assets/events/computational-thinking-workshop/cs-pathshala-workshop.webp",
+        alt: "Students and organisers at a CS Pathshala workshop.",
+        width: 917,
+        height: 589,
+        caption: "CS Pathshala workshop",
+      },
+    ],
     relatedRegion: {
       label: "CS Pathshala & Outreach",
       note: "Photographs from school sessions are never published without consent, in line with the chapter’s child-privacy policy.",
