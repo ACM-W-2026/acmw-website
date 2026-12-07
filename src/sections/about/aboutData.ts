@@ -1,6 +1,6 @@
 type Photo = {
   label: string;
-  src?: `/assets/about/${string}`;
+  src?: `/assets/${string}`;
   alt?: string;
   position?: string;
 };
@@ -15,8 +15,18 @@ export const photos = {
   inauguration: { label: "Chapter inauguration" },
   gathering: { label: "First chapter gathering" },
   earlySession: { label: "Early technical session" },
-  build: { label: "Students building together" },
-  celebrate: { label: "WISE or Women’s Day" },
+  build: {
+    label: "Students building together",
+    src: "/assets/events/yugo-2026/yugo-group.webp",
+    alt: "A group poses in front of the YŪGO’26 event backdrop.",
+    position: "50% 45%",
+  },
+  celebrate: {
+    label: "WISE or Women’s Day",
+    src: "/assets/events/womens-day-2026/wise-talk.webp",
+    alt: "A speaker addresses attendees during WISE.",
+    position: "50% 55%",
+  },
   support: { label: "Peer learning or mentorship" },
   community: {
     label: "Chapter group portrait",
