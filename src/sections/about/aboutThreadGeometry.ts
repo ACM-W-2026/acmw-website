@@ -1,4 +1,4 @@
-// Coordinates in the About thread's 1440 by 2696 design space.
+// Coordinates in the About thread's 1440 by 2965 design space.
 export type Point = [x: number, y: number, spreadX?: number, spreadY?: number];
 
 export const heroStart: Point = [1400, 94, 9, 18];
