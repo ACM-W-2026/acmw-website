@@ -10,7 +10,7 @@ interface EditorialSectionProps {
 }
 
 /*
- * Root of the Editorial & Gazette page, rendered inside the shared
+ * Root of the Gazette page, rendered inside the shared
  * FacetPageShell. On large screens, the layout has a slim newspaper masthead with a headline ticker, the Gazette
  * sphere at the centre and the stories "in focus" in the sidebar. Smaller
  * screens stack the same parts.
@@ -47,7 +47,7 @@ export function EditorialSection({ articles, gazetteIssues }: EditorialSectionPr
         <h1
           className={`${displayFont} py-2.5 text-center text-6xl font-bold leading-none text-white [text-shadow:0_0_28px_rgba(237,36,122,0.35)] [@media(min-width:1024px)_and_(max-height:820px)]:text-[52px]`}
         >
-          The <em className="text-[#ED5A9A] [text-shadow:0_0_24px_rgba(237,36,122,0.6)]">Gazette</em>
+          <em className="text-[#ED5A9A] [text-shadow:0_0_24px_rgba(237,36,122,0.6)]">Gazette</em>
         </h1>
 
         {/* Headline ticker (decorative: every headline is also on the page) */}

@@ -5,7 +5,7 @@ import { EDITORIAL_SHELL_FACET } from "@/sections/editorial/styles";
 import { getArticles, getGazetteIssues } from "@/sections/editorial/data";
 
 export const metadata: Metadata = {
-  title: "Editorial & Gazette | SSN ACM-W",
+  title: "Gazette",
   description: "Blogs, editorials, chapter articles and the monthly Gazette from SSN ACM-W.",
 };
 
