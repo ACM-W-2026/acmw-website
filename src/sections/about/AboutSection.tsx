@@ -114,6 +114,8 @@ export function AboutSection() {
         </dl>
       </section>
 
+      <div className="about-thread-gap" aria-hidden="true" />
+
       <section className="about-activities about-inner" aria-labelledby="what-we-do" data-about-section="activities">
         <h2 className="about-eyebrow" id="what-we-do">What we do</h2>
         <div className="about-activities-grid">
@@ -127,6 +129,8 @@ export function AboutSection() {
           ))}
         </div>
       </section>
+
+      <div className="about-thread-gap" aria-hidden="true" />
 
       <section className="about-community about-inner about-split" aria-labelledby="our-community" data-about-section="community">
         <StoryPhoto photo={photos.community} frame="community" sizes="(max-width: 760px) 90vw, 48vw" />

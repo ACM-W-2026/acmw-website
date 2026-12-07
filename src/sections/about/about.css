@@ -9,7 +9,7 @@
   position: relative;
   isolation: isolate;
   display: grid;
-  grid-template-rows: 70px 418px 254px 383px 405px 475px 371px 320px;
+  grid-template-rows: 70px 418px 254px 383px 405px 135px 475px 135px minmax(371px, auto) 440px;
   overflow: clip;
   background: radial-gradient(ellipse 37% 12% at 83% 7%, #241b2b 0%, transparent 100%), var(--ink);
   color: var(--copy);
@@ -82,6 +82,13 @@
   width: 100%;
   height: 100%;
   z-index: -1;
+  pointer-events: none;
+}
+.about-page .about-thread-gap {
+  grid-column: 1 / -1;
+  display: block;
+  width: 100%;
+  height: 135px;
   pointer-events: none;
 }
 .about-page .about-stars {
@@ -228,9 +235,8 @@
   border-radius: 37% 19% 26% 15% / 59% 28% 58% 26%;
   transform: rotate(-2deg);
 }
-.about-page .about-photo--campus :is(img, .about-photo-placeholder),
-.about-page .about-photo--community :is(img, .about-photo-placeholder) { rotate: 2deg; }
-.about-page :is(.about-photo--campus, .about-photo--community) img { scale: 1.07; }
+.about-page .about-photo--campus :is(img, .about-photo-placeholder) { rotate: 2deg; }
+.about-page .about-photo--campus img { scale: 1.07; }
 
 .about-page .about-origins { align-self: center; }
 .about-page .about-origins-grid {
@@ -244,7 +250,7 @@
 .about-page .about-origin-strip {
   display: grid;
   grid-template-columns: 1fr 1.12fr 1fr;
-  gap: .42rem;
+  gap: clamp(.65rem, 1.15vw, 1.1rem);
   height: 210px;
   transform: skewX(-10deg);
   margin-inline: .85rem;
@@ -288,12 +294,17 @@
 
 .about-page .about-photo--community {
   --photo-ground: #212e32;
-  height: 242px;
+  height: auto;
+  aspect-ratio: 16 / 9;
   border-radius: 19% 35% 15% 23% / 34% 44% 27% 54%;
   transform: rotate(-2deg);
 }
+.about-page .about-community {
+  margin-top: clamp(2.75rem, 3.7vw, 3.4rem);
+  padding-block: clamp(1rem, 1.7vw, 1.5rem);
+}
 .about-page .about-community h2 { font-size: clamp(2.55rem, 3.6vw, 4.05rem); }
-.about-page .about-closing { text-align: center; padding-top: 3.65rem; }
+.about-page .about-closing { text-align: center; padding-top: 7.5rem; }
 .about-page .about-closing h2 { font-style: italic; }
 .about-page .about-closing > div {
   margin-top: 1.2rem;
@@ -308,29 +319,29 @@
 @media (max-width: 980px) {
   .about-page { --gutter: clamp(1.3rem, 6vw, 3.5rem); grid-template-rows: none; row-gap: 3.4rem; }
   .about-page .about-header { min-height: 56px; }
-  .about-page .about-thread { opacity: .45; width: 145%; }
+  .about-page .about-thread { opacity: .45; }
   .about-page .about-hero { padding-top: 0; }
   .about-page .about-history { grid-template-columns: 1fr; gap: .9rem; padding-top: 0; }
   .about-page .about-history-intro { border: 0; }
   .about-page .about-history h2 br { display: none; }
   .about-page .about-history-intro p { max-width: none; }
   .about-page .about-origins-grid { grid-template-columns: 1fr; gap: 1rem; }
+  .about-page .about-community { margin-top: 0; }
   .about-page .about-closing { padding-block: 1.5rem 4rem; }
 }
 @media (max-width: 760px) {
   .about-page .about-thread {
-    bottom: auto;
-    left: 1rem;
-    width: 160%;
-    height: 1750px;
-    mask-image: linear-gradient(black 4%, transparent 42%);
+    width: 100%;
+    height: 100%;
   }
+  .about-page .about-thread-gap { height: 240px; }
   .about-page .about-hero h1 { font-size: clamp(2.22rem, 7.3vw, 3.4rem); }
   .about-page .about-history-line svg { display: none; }
   .about-page .about-history-line ol { grid-template-columns: repeat(2, 1fr); row-gap: 1rem; }
   .about-page .about-split { grid-template-columns: 1fr; gap: 1.1rem; }
   .about-page .about-split .about-copy { grid-row: 1; }
-  .about-page .about-photo--campus, .about-page .about-photo--community { height: auto; aspect-ratio: 2 / 1; }
+  .about-page .about-photo--campus { height: auto; aspect-ratio: 2 / 1; }
+  .about-page .about-photo--community { aspect-ratio: 16 / 9; }
   .about-page .about-origin-strip { height: 145px; margin-inline: .45rem; transform: none; }
   .about-page .about-origin-strip :is(img, .about-photo-placeholder) { transform: none; font-size: .82rem; }
   .about-page .about-chapter-facts { grid-template-columns: 1fr; gap: .5rem; }

@@ -17,6 +17,10 @@ describe("Gated Asset Exclusion & Next.js Build-Artifact Protection", () => {
   const APPROVED_PUBLIC_ASSETS: Record<string, string> = {
     "assets/3 - ACM-W Code in Tandem - Event Report.pdf":
       "8449810ff5e3987bd64206e256f6bb432f661caa37769401326bdfaf7e2ce14e",
+    "assets/about/campus-fountain.webp":
+      "774332a0e71120609f5317ce03b412ef26f4b34406a16ff9388140d796eb9a29",
+    "assets/about/chapter-community.jpeg":
+      "068b9bd8e7494e43b79509aaf0cd3e6beafcd181344afd4f4c6d18b17d16d3c4",
     "assets/SSN ACM-W Newsletter February 2026.pdf":
       "7ed057aebc18a189c70caba4b0e2ec419f99ab90e0ba0ecf5073d8daf7c22c17",
     "assets/SSN ACM-W Newsletter January 2026.pdf":

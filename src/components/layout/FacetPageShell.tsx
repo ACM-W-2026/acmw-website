@@ -150,9 +150,11 @@ export const FacetPageShell: React.FC<FacetPageShellProps> = ({
               <span className="font-serif font-semibold text-lg text-white">
                 SSN ACM-W Student Chapter
               </span>
-              <span className="font-mono text-xs px-2 py-0.5 rounded bg-[#1595D0]/20 text-[#1595D0] border border-[#1595D0]/30">
-                {CHAPTER_INFO.charter}
-              </span>
+              {facet.id !== "editorial" && (
+                <span className="font-mono text-xs px-2 py-0.5 rounded bg-[#1595D0]/20 text-[#1595D0] border border-[#1595D0]/30">
+                  {CHAPTER_INFO.charter}
+                </span>
+              )}
             </div>
             <p className="text-xs text-[#F5F8FA]/60 font-sans max-w-md">
               {CHAPTER_INFO.institution} · {CHAPTER_INFO.location}. Faculty Coordinator: {CHAPTER_INFO.facultySponsor.name}.
