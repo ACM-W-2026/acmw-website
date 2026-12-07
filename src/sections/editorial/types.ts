@@ -1,4 +1,4 @@
-// Shapes for Editorial & Gazette content.
+// Shapes for Gazette content.
 // Field names follow the handbook's suggested Sanity schema (p. 14) so that
 // swapping this data for CMS data later needs as few changes as possible.
 // Extra Gazette fields (volume, highlights, tags, featured) come from the

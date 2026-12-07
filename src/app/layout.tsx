@@ -16,7 +16,10 @@ const mosaicDisplayFont = Cormorant_Garamond({
 });
 
 export const metadata: Metadata = {
-  title: "SSN ACM-W Student Chapter",
+  title: {
+    default: "SSN ACM-W Student Chapter",
+    template: "%s | SSN ACM-W",
+  },
   description: "The official student chapter website of SSN ACM-W. Experience 'The Thread We Carry' and our Living Mosaic.",
 };
 

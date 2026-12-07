@@ -1,4 +1,4 @@
-// Editorial & Gazette content.
+// Gazette content.
 //
 // - Articles are draft pieces about ACM-W and women in computing and STEM,
 //   written for the site preview (isSample: true, so the clipping is stamped

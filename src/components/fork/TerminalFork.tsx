@@ -80,7 +80,7 @@ const BRANCH_CONFIGS: Record<string, BranchConfig> = {
   },
   editorial: {
     id: "editorial",
-    name: "Editorial & Gazette",
+    name: "Gazette",
     category: "IDEAS & STORIES",
     route: "/editorial",
     badge: "IDEAS & STORIES",
@@ -123,7 +123,7 @@ const BRANCH_CONFIGS: Record<string, BranchConfig> = {
   },
   team: {
     id: "team",
-    name: "Team & Leadership",
+    name: "Our Team",
     category: "GOVERNANCE",
     route: "/team",
     badge: FACET_DEFINITIONS.team.badge,

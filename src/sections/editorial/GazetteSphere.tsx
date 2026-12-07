@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState, type CSSProperties, type KeyboardEvent, type PointerEvent } from "react";
+import { useEffect, useEffectEvent, useRef, useState, type CSSProperties, type KeyboardEvent, type PointerEvent } from "react";
 import { ChevronLeft, ChevronRight, Hand } from "lucide-react";
 import type { GazetteIssue } from "./types";
 import { GazetteCover } from "./Covers";
@@ -79,6 +79,40 @@ export function GazetteSphere({
     onActiveChange(mod(Math.round(-snapped / step), n));
   };
   const turnBy = (k: number) => settle(rotation - k * step);
+
+  const turnFromScroll = useEffectEvent((direction: number) => turnBy(direction));
+
+  useEffect(() => {
+    const sphere = box.current;
+    if (!sphere || n < 2) return;
+
+    let distance = 0;
+    let lastWheelAt = -Infinity;
+    let turned = false;
+
+    const onWheel = (event: WheelEvent) => {
+      if (event.ctrlKey || drag.current?.moved || Math.abs(event.deltaX) <= Math.abs(event.deltaY)) return;
+      event.preventDefault();
+      // Momentum sends more wheel events after the turn. Keep them in the
+      // same gesture until horizontal input has been quiet for 80 ms.
+      if (event.timeStamp - lastWheelAt >= 80) {
+        distance = 0;
+        turned = false;
+      }
+      lastWheelAt = event.timeStamp;
+      if (turned) return;
+
+      const unit = event.deltaMode === 1 ? 16 : event.deltaMode === 2 ? sphere.clientWidth : 1;
+      distance += event.deltaX * unit;
+      if (Math.abs(distance) < 36) return;
+
+      turned = true;
+      turnFromScroll(Math.sign(distance));
+    };
+
+    sphere.addEventListener("wheel", onWheel, { passive: false });
+    return () => sphere.removeEventListener("wheel", onWheel);
+  }, [n]);
 
   const onPointerDown = (event: PointerEvent<HTMLDivElement>) => {
     if (event.button !== 0) return;
@@ -192,7 +226,13 @@ export function GazetteSphere({
             key={i}
             aria-hidden="true"
             className="ed-twinkle absolute rounded-full bg-white"
-            style={{ left: `${s.left}%`, top: `${s.top}%`, width: s.size, height: s.size, animationDelay: `${s.delay}s` }}
+            style={{
+              left: `${s.left.toFixed(6)}%`,
+              top: `${s.top.toFixed(6)}%`,
+              width: `${s.size.toFixed(6)}px`,
+              height: `${s.size.toFixed(6)}px`,
+              animationDelay: `${s.delay.toFixed(6)}s`,
+            }}
           />
         ))}
 
@@ -252,7 +292,8 @@ export function GazetteSphere({
         <div aria-hidden="true" className="absolute -bottom-[3%] left-1/2 h-[7%] w-[52%] -translate-x-1/2 rounded-[50%] bg-[#ED247A]/25 blur-2xl" />
       </div>
 
-      <div className="mt-3 flex items-center gap-3">
+      {/* Keep the controls above covers that project past the sphere. */}
+      <div className="relative z-10 mt-3 flex items-center gap-3">
         <button
           type="button"
           aria-label="Turn to the previous issue"
@@ -261,9 +302,12 @@ export function GazetteSphere({
         >
           <ChevronLeft className="size-4" aria-hidden="true" />
         </button>
-        <span className={`${monoFont} inline-flex items-center gap-2 rounded-full border border-white/10 bg-white/[0.03] px-4 py-2 text-[10px] uppercase tracking-[0.18em] text-white/60`}>
-          <Hand className="size-3.5" aria-hidden="true" />
-          Drag to rotate
+        <span className="inline-flex items-center gap-2 rounded-full border border-[#F3A0C4]/70 bg-[#4A2139] px-3 py-2 text-sm font-semibold leading-tight text-[#FFF2F8] sm:px-4">
+          <Hand className="size-4 shrink-0 text-[#F3A0C4]" aria-hidden="true" />
+          <span>
+            Drag to rotate
+            <span className="hidden text-xs font-normal text-[#F3C7DB] [@media(any-pointer:fine)]:block">Or scroll sideways</span>
+          </span>
         </span>
         <button
           type="button"

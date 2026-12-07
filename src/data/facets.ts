@@ -86,7 +86,7 @@ export const FACET_LIST: FacetDefinition[] = [
   },
   {
     id: "team",
-    label: "Team & Leadership",
+    label: "Our Team",
     route: "/team",
     summary: "Faculty coordination, chapter governance, and the five-volume published newsletter archive.",
     terminalId: "terminal-team",

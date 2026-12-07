@@ -17,7 +17,7 @@ const SITE_NAV = FACET_LIST.flatMap<{ id: string; label: string; route: string }
   return route ? [{ id: facet.id, label: facet.label, route }] : [];
 });
 const afterProjects = SITE_NAV.findIndex(({ id }) => id === "projects") + 1;
-SITE_NAV.splice(afterProjects, 0, { id: "editorial", label: "Editorial & Gazette", route: "/editorial" });
+SITE_NAV.splice(afterProjects, 0, { id: "editorial", label: "Gazette", route: "/editorial" });
 
 interface FacetPageShellProps {
   facet: ShellFacet;
