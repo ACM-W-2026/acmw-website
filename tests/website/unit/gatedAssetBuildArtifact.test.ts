@@ -211,6 +211,8 @@ describe("Gated Asset Exclusion & Next.js Build-Artifact Protection", () => {
       "2ef8e4336ea343ddadc9ecf9761f39514322c0ae07c3a79043f9b7358c2de4c1",
     "images/team/team_photos_ready/naren-karthik-kandasamy.jpeg":
       "ba4ff5f3f3121f3bf88bfa15f189d0a6de694793f7ada519dc19aa6175203d05",
+    "images/team/team_photos_ready/nethra-balaji.jpg":
+      "e8434c7b93f25e3183c71e497c198ed01a37afc2600f23c737e0b3b00cc6f45e",
     "images/team/team_photos_ready/nethra-balaji.jfif":
       "e8434c7b93f25e3183c71e497c198ed01a37afc2600f23c737e0b3b00cc6f45e",
     "images/team/team_photos_ready/nilaa-a-j.jpg":
@@ -227,6 +229,8 @@ describe("Gated Asset Exclusion & Next.js Build-Artifact Protection", () => {
       "ba839fce22edc4dbe2feb62ef1bab0a3ed665bcef18913cd54fe5d4b2b04970a",
     "images/team/team_photos_ready/rhea-sankar.jpeg":
       "73655c8b7d18f3806f04938bce33e54c181825932b220a4e6eb6b4eebd3495cf",
+    "images/team/team_photos_ready/sadhana-m.jpg":
+      "7478a9ac59433a75e947481068968443c32dcc627d5fae468ca354b569be1e96",
     "images/team/team_photos_ready/sadhana-m.png":
       "5b8f5b5ab1d1631be371bb2ce98a9f745a9149881cee36fe0ecbed3103a0cb6f",
     "images/team/team_photos_ready/saranya-senthilkumar.jpg":
