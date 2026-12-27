@@ -54,7 +54,7 @@ const MEMBER_PHOTOS: Record<string, string> = {
   "raghunandan-shaji": "raghunandan-shaji.jpg",
   "naren-karthik-kandasamy": "naren-karthik-kandasamy.jpeg",
   "tejaswin-bhola": "tejaswin-bhola.jpg",
-  "nethra-balaji": "nethra-balaji.jfif",
+  "nethra-balaji": "nethra-balaji.jpg",
 
   "hemnath-d": "hemnath-d.jpg",
   "shree-m": "shree-m.jpg",
@@ -66,7 +66,7 @@ const MEMBER_PHOTOS: Record<string, string> = {
   "yadushree-v": "yadushree-v.jpg",
   "ramanan-m": "ramanan-m.jpg",
   "balakumaran-s": "balakumaran-m.jpeg",
-  "sadhana-m": "sadhana-m.png",
+  "sadhana-m": "sadhana-m.jpg",
   "preethi-sree-m": "preethi-sree-m.jpg",
 
   "vijaya-raghavan-k-s": "vijaya-raghavan-k-s.jpg",
