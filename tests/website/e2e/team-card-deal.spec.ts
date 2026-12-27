@@ -1,156 +1,96 @@
 import { expect, test } from "@playwright/test";
+import { CHAPTER_TENURES } from "../../../src/data/chapterTeam";
 
-const expectedCounts = [5, 2, 5, 6, 7, 5, 5, 6];
+const groups = CHAPTER_TENURES[0].verticals;
 
-test.describe("Team CardDeal scroll experience", () => {
-  test("deals every member card through the responsive grid", async ({ page }) => {
-    test.setTimeout(120_000);
-    for (const width of [1280, 768, 390]) {
-      await page.setViewportSize({ width, height: width < 640 ? 844 : 900 });
-      await page.goto("/team");
-
-      const verticals = page.getByTestId("team-vertical");
-      const deals = page.getByTestId("card-deal-sequence");
-      await expect(verticals).toHaveCount(8);
-      await expect(deals).toHaveCount(8);
-
-      const renderedCounts = await verticals.evaluateAll((sections) =>
-        sections.map((section) => Number(section.getAttribute("data-card-count"))),
-      );
-      expect(renderedCounts).toEqual(expectedCounts);
-
-      for (let index = 0; index < expectedCounts.length; index += 1) {
-        const deal = deals.nth(index);
-        await expect(deal.locator("[data-card]")).toHaveCount(expectedCounts[index]);
-        await deal.evaluate((section) => {
-          const top = window.scrollY + section.getBoundingClientRect().top;
-          const range = section.getBoundingClientRect().height - window.innerHeight;
-          window.scrollTo({ top: top + Math.max(0, range) * 0.4, behavior: "instant" });
-        });
-        const panel = deal.locator(".sticky");
-        await expect.poll(async () => Math.abs(
-          await panel.evaluate((element) => element.getBoundingClientRect().top),
-        ), { timeout: 6000 }).toBeLessThanOrEqual(2);
-        await expect.poll(async () => deal.locator("[data-card]").evaluateAll((cards) =>
-          cards.filter((card) => {
-            const element = card as HTMLElement;
-            return Number(element.style.getPropertyValue("--fill")) > 0 &&
-              !element.style.transform.includes("rotateY(0.00deg)");
-          }).length,
-        ), { timeout: 6000 }).toBeGreaterThanOrEqual(2);
-
-        await deal.evaluate((section) => {
-          const top = window.scrollY + section.getBoundingClientRect().top;
-          const range = section.getBoundingClientRect().height - window.innerHeight;
-          window.scrollTo({ top: top + Math.max(0, range), behavior: "instant" });
-        });
-
-        const layers = deal.locator("[data-deal-layers]");
-        await expect.poll(async () => Number(await layers.evaluate((element) =>
-          getComputedStyle(element).getPropertyValue("--form"),
-        )), { timeout: 6000 }).toBe(1);
-
-        const landedCards = await deal.locator("[data-card]").evaluateAll((cards) =>
-          cards.every((card) => {
-            const element = card as HTMLElement;
-            const yRotation = Number(/rotateY\((-?[\d.]+)deg\)/.exec(element.style.transform)?.[1] ?? Infinity);
-            const zRotation = Number(/rotateZ\((-?[\d.]+)deg\)/.exec(element.style.transform)?.[1] ?? Infinity);
-            return element.style.visibility === "visible" &&
-              Math.abs(yRotation) < 0.1 &&
-              Math.abs(zRotation) < 0.1;
-          }),
-        );
-        expect(landedCards).toBe(true);
-
-        if (expectedCounts[index] === 5) {
-          const rowCounts = await deal.locator("[data-card]").evaluateAll((cards) => {
-            const rows = new Map<number, number>();
-            for (const card of cards) {
-              const row = Math.round(card.getBoundingClientRect().top);
-              rows.set(row, (rows.get(row) ?? 0) + 1);
-            }
-            return [...rows.values()];
-          });
-          expect(rowCounts).toEqual(width < 700 ? [1, 1, 1, 1, 1] : [3, 2]);
-        }
+for (const width of [1440, 768, 390]) {
+  test(`interlace shows every role without portrait downloads at ${width}`, async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width, height: width === 390 ? 844 : 900 });
+    const photos: string[] = [];
+    page.on("request", (request) => {
+      if (request.url().includes("team_photos_ready"))
+        photos.push(request.url());
+    });
+    await page.goto("/team");
+    await expect(page.locator("[data-vertical-id]")).toHaveCount(groups.length);
+    await expect(page.locator("article")).toHaveCount(0);
+    await expect(page.locator(".loom-art")).toBeInViewport();
+    await page.locator("#open-" + groups[0].id).click();
+    for (const group of groups) {
+      await page.getByLabel("Switch team").selectOption(group.id);
+      await expect(page.locator("article")).toHaveCount(group.members.length);
+      for (const member of group.members) {
+        const record = page.locator('[data-member-id="' + member.id + '"]');
+        await expect(record).toHaveAttribute("data-level", member.level);
+        await expect(record).toContainText(member.name);
+        await expect(record).toContainText(member.designation);
+        await expect(record).toContainText(member.yearOfStudy);
       }
-
-      const noHorizontalOverflow = await page.evaluate(
-        () => document.documentElement.scrollWidth <= window.innerWidth,
-      );
-      expect(noHorizontalOverflow).toBe(true);
+      expect(
+        await page.evaluate(() => document.documentElement.scrollWidth),
+      ).toBe(width);
     }
+    const leaders = page.locator(".loom-leads article");
+    await expect(leaders).toHaveCount(2);
+    expect(
+      await leaders.evaluateAll(
+        (items) => new Set(items.map((item) => item.clientWidth)).size,
+      ),
+    ).toBe(1);
+    await page.getByText("All teams").click();
+    await expect(page.locator("#open-public-relations")).toBeFocused();
+    await page.locator("#open-faculty-coordinator").click();
+    await expect(page.getByTestId("faculty-coordinator-card")).toContainText(
+      "Dr. P. Mirunalini",
+    );
+    await page.keyboard.press("Escape");
+    await expect(page.locator("#open-faculty-coordinator")).toBeFocused();
+    expect(photos).toEqual([]);
   });
+}
+test("keyboard, deep links, reduced motion and history", async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await page.goto("/team");
+  const button = page.locator("#open-technical-team");
+  await button.focus();
+  await page.keyboard.press("Enter");
+  await expect(page.locator("h2")).toBeFocused();
+  await expect(page).toHaveURL(/#technical-team$/);
+  expect(
+    await page
+      .locator("main")
+      .evaluate((e) => e.getAnimations({ subtree: true }).length),
+  ).toBe(0);
+  await page.goBack();
+  await expect(button).toBeFocused();
+  await page.goForward();
+  await expect(page.locator("article")).toHaveCount(6);
+  await page.reload();
+  await expect(page.locator("article")).toHaveCount(6);
+  await page.getByRole("link", { name: "Back to Living Mosaic" }).click();
+  await expect(page).toHaveURL(/\/home$/);
+});
 
-  test("renders every card immediately without 3D motion when reduced motion is preferred", async ({ page }) => {
-    await page.emulateMedia({ reducedMotion: "reduce" });
-    for (const width of [1280, 768, 390]) {
-      await page.setViewportSize({ width, height: width < 640 ? 844 : 900 });
-      await page.goto("/team");
-
-      const verticals = page.getByTestId("team-vertical");
-      const cards = page.locator("[data-card]");
-      const portraits = page.locator("[data-member-id] img");
-      await expect(cards).toHaveCount(41);
-      await expect(portraits).toHaveCount(41);
-      const centeredRows = await verticals.evaluateAll((sections) =>
-        sections.every((section) => {
-          const cards = [...section.querySelectorAll<HTMLElement>("[data-card]")];
-          const grid = cards[0]?.parentElement;
-          if (!grid) return false;
-          const gridCenter = grid.getBoundingClientRect().left + grid.clientWidth / 2;
-          const rows = new Map<number, DOMRect[]>();
-          for (const card of cards) {
-            const rect = card.getBoundingClientRect();
-            const row = Math.round(rect.top);
-            rows.set(row, [...(rows.get(row) ?? []), rect]);
-          }
-          return [...rows.values()].every((row) => {
-            const rowCenter = (row[0].left + row[row.length - 1].right) / 2;
-            return Math.abs(rowCenter - gridCenter) < 2;
-          });
-        }),
-      );
-      expect(centeredRows).toBe(true);
-
-      const fiveMemberRows = await verticals.evaluateAll((sections) =>
-        sections
-          .filter((section) => section.getAttribute("data-card-count") === "5")
-          .map((section) => {
-            const rows = new Map<number, number>();
-            for (const card of section.querySelectorAll<HTMLElement>("[data-card]")) {
-              const row = Math.round(card.getBoundingClientRect().top);
-              rows.set(row, (rows.get(row) ?? 0) + 1);
-            }
-            return [...rows.values()];
-          }),
-      );
-      expect(fiveMemberRows).toHaveLength(4);
-      expect(fiveMemberRows).toEqual(
-        Array.from({ length: 4 }, () =>
-          width < 700 ? [1, 1, 1, 1, 1] : [3, 2],
-        ),
-      );
-
-      await portraits.evaluateAll((images) => {
-        for (const image of images) {
-          (image as HTMLImageElement).loading = "eager";
-        }
-      });
-      await expect.poll(async () => portraits.evaluateAll((images) =>
-        images.every((image) => {
-          const portrait = image as HTMLImageElement;
-          return portrait.complete && portrait.naturalWidth > 0;
-        }),
-      ), { timeout: 10000 }).toBe(true);
-      await expect.poll(async () => cards.evaluateAll((items) =>
-        items.every((card) => (card as HTMLElement).style.visibility === "visible"),
-      ), { timeout: 10000 }).toBe(true);
-      const remainingFill = await cards.evaluateAll((items) => items.map((card) =>
-        Number((card as HTMLElement).style.getPropertyValue("--fill")),
-      ));
-      expect(remainingFill.every((fill) => fill < 0.001)).toBe(true);
-      await expect(page.locator('[data-testid="card-deal-sequence"][data-reduced-motion="true"]')).toHaveCount(8);
-    }
+test("the interlaced yarn and its label select the same group", async ({
+  page,
+}) => {
+  await page.goto("/team");
+  const art = page.locator(".loom-art");
+  await expect(art.locator("canvas").first()).toHaveAttribute("width", /\d+/);
+  await art.evaluate(async (el) => {
+    await Promise.all(el.getAnimations().map((a) => a.finished));
   });
+  const box = await art.boundingBox();
+  const position = { x: box!.width * 0.015, y: box!.height / 8 };
+  await art.hover({ position });
+  await expect(page.locator("#open-office-bearers-seniors")).toHaveAttribute(
+    "data-lit",
+    "true",
+  );
+  await art.click({ position });
+  await expect(page.locator("article")).toHaveCount(5);
+  await page.getByText("All teams").click();
+  await expect(page.locator("#open-office-bearers-seniors")).toBeFocused();
 });
