@@ -1,0 +1,601 @@
+.woven-team {
+  min-height: 100svh;
+  overflow-x: clip;
+  position: relative;
+  text-align: center;
+  background:
+    radial-gradient(ellipse at 48% 54%, #64387640, transparent 54%),
+    radial-gradient(ellipse at 10% 80%, #1595d013, transparent 46%),
+    radial-gradient(ellipse at 90% 20%, #ed247a0b, transparent 47%),
+    var(--color-graphite);
+  --ease: cubic-bezier(0.2, 0.75, 0.21, 1);
+}
+.woven-team .chapter-stars {
+  opacity: 0.24;
+}
+.woven-team :is(header, main) {
+  position: relative;
+}
+.woven-team button,
+.woven-team select {
+  cursor: pointer;
+  min-height: 44px;
+}
+.woven-team :is(button, select):focus-visible {
+  outline: 2px solid var(--mosaic-section-hue);
+  outline-offset: 5px;
+}
+.loom-opening {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  min-height: calc(100svh - 4rem);
+  padding: 24px 0 32px;
+  gap: clamp(14px, 2.4vh, 32px);
+}
+/* The title and the eight selectors frame a single interactive textile. */
+.loom-title p,
+.loom-feature > p,
+.loom-faculty span {
+  color: var(--mosaic-section-hue);
+  font-size: 13px;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  font-weight: 500;
+}
+.loom-title p,
+.loom-feature > p {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 16px;
+}
+.loom-title p:before,
+.loom-title p:after,
+.loom-feature > p:before,
+.loom-feature > p:after {
+  content: "";
+  width: 55px;
+  height: 1px;
+  background: linear-gradient(90deg, transparent, var(--accent));
+}
+.loom-title p:after,
+.loom-feature > p:after {
+  transform: rotate(180deg);
+}
+.loom-title h1 {
+  font-size: clamp(70px, 7.2vw, 110px);
+  font-weight: 500;
+  line-height: 1;
+  letter-spacing: -0.045em;
+}
+.loom-title em {
+  font: italic 400 clamp(21px, 1.65vw, 28px)/1.5 var(--mosaic-serif);
+  color: #e1d2e7;
+}
+.loom-stage {
+  width: min(94vw, 1390px);
+  display: grid;
+  grid-template-columns: 23% 54% 23%;
+  grid-template-rows: repeat(var(--rows), 1fr);
+  position: relative;
+  align-items: center;
+}
+.loom-art {
+  position: absolute;
+  inset: 0 23% auto;
+  aspect-ratio: 800/540;
+  cursor: default;
+}
+.loom-stage:before {
+  content: "";
+  pointer-events: none;
+  grid-column: 2;
+  grid-row: 1/-1;
+  aspect-ratio: 800/540;
+  width: 100%;
+}
+.loom-art canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+  transition:
+    transform 0.68s var(--ease),
+    opacity 0.3s ease;
+}
+[data-open="false"] .loom-art canvas {
+  clip-path: var(--underpasses, none);
+  @supports (transition-behavior: allow-discrete) {
+    transition:
+      transform 0.68s var(--ease),
+      opacity 0.3s ease,
+      clip-path 0s 0.52s allow-discrete;
+  }
+}
+[data-preview="true"] .loom-art {
+  cursor: pointer;
+}
+[data-preview="true"] .loom-art canvas:not(.lit) {
+  opacity: 0.35;
+}
+.loom-label {
+  grid-row: var(--row);
+  font: 500 clamp(21px, 1.88vw, 31px)/1.1 var(--mosaic-serif);
+  position: relative;
+  padding: 8px 18px;
+}
+.loom-label[data-side="left"] {
+  text-align: right;
+  grid-column: 1;
+}
+.loom-label[data-side="right"] {
+  text-align: left;
+  grid-column: 3;
+}
+.loom-label[data-lit="true"] {
+  color: var(--dye);
+  transform: translateY(-4px);
+}
+.loom-count,
+.loom-count > span:first-child {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.loom-count {
+  margin-top: 9px;
+  font-size: 13px;
+  color: color-mix(in srgb, var(--dye) 74%, white);
+  font-variant-numeric: tabular-nums;
+}
+.loom-count > span:first-child {
+  gap: 4px;
+}
+.loom-count i {
+  background: var(--dye);
+  width: 3px;
+  height: 10px;
+  transform: skew(-24deg);
+}
+.loom-label[data-side="left"] .loom-count {
+  flex-direction: row-reverse;
+}
+.loom-faculty {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  font: 500 26px var(--mosaic-serif);
+}
+.loom-faculty span {
+  letter-spacing: 0.12em;
+  font-size: 11px;
+}
+.loom-faculty svg {
+  color: var(--mosaic-section-hue);
+}
+.loom-faculty:hover,
+.loom-tools :is(label, button):hover {
+  color: var(--mosaic-section-hue);
+}
+.loom-opening :is(.loom-title, .loom-label, .loom-faculty) {
+  transition:
+    opacity 0.26s 0.2s,
+    color 0.22s,
+    transform 0.35s var(--ease);
+}
+[data-open="true"] .loom-opening {
+  position: absolute;
+  overflow: clip;
+  inset: 0 0 auto;
+  pointer-events: none;
+}
+[data-open="true"] .loom-opening :is(.loom-title, .loom-label, .loom-faculty) {
+  opacity: 0;
+  transition-delay: 0s;
+}
+[data-open="true"] .loom-art canvas {
+  transform: translateX(var(--pull));
+  opacity: 0;
+}
+[data-open="true"] .loom-art canvas.drawn {
+  transform: translateY(-50%) scale(1.75, 0.06);
+  transition:
+    transform 0.68s var(--ease),
+    opacity 0.22s 0.38s ease;
+}
+/* Group navigation and portrait composition */
+.loom-detail {
+  margin: auto;
+  width: min(92%, 1210px);
+  padding-bottom: 26px;
+  position: relative;
+}
+.loom-tools,
+.loom-tools :is(button, label) {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 16px;
+  gap: 10px;
+}
+.loom-tools {
+  padding: 14px 0;
+}
+.loom-tools label {
+  position: relative;
+  min-height: 44px;
+}
+.loom-tools label:focus-within {
+  outline: 2px solid var(--accent);
+}
+.loom-tools select {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  width: 100%;
+}
+.loom-feature > h2 {
+  font-size: clamp(48px, 5.4vw, 84px);
+  line-height: 1.1;
+  outline: none;
+  font-weight: 500;
+  letter-spacing: -0.03em;
+}
+.loom-feature > section {
+  margin: 26px auto 0;
+  max-width: 840px;
+}
+.loom-gallery {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 5%;
+  margin: 0 auto;
+}
+.loom-peers,
+.loom-leads {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 28px 4%;
+  flex: 1;
+}
+.loom-leads {
+  max-width: 32%;
+}
+.loom-leads:has(article:nth-child(2)) {
+  max-width: 46%;
+}
+.loom-gallery article {
+  width: 30%;
+  min-width: 0;
+  position: relative;
+}
+.loom-leads article {
+  width: min(100%, 295px);
+}
+.loom-leads:has(article:nth-child(2)) article,
+.loom-leads:has(article:nth-child(2)) + .loom-peers article {
+  width: 46%;
+}
+[data-offices="true"] article {
+  width: 16%;
+}
+[data-pair="true"] article {
+  width: min(34%, 300px);
+}
+.loom-frame {
+  position: relative;
+  overflow: hidden;
+  border-radius: 48% 48% 3px 3px;
+  aspect-ratio: 1/1.13;
+  color: #141525;
+  background:
+    repeating-linear-gradient(90deg, #ffffff12 0 1px, transparent 1px 3px),
+    radial-gradient(ellipse at 42% 34%, #fff8, transparent 38%),
+    linear-gradient(145deg, var(--accent), #191831);
+  outline: 1px dashed color-mix(in srgb, var(--accent) 60%, transparent);
+  outline-offset: 5px;
+}
+.loom-frame svg {
+  width: 100%;
+  height: 100%;
+  position: absolute;
+  inset: 0;
+  transform: scale(1.05);
+  transform-origin: center top;
+}
+.loom-frame:has(svg):after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: repeating-linear-gradient(
+    8deg,
+    transparent 0 2px,
+    #faf5ff15 2px 3px
+  );
+}
+.loom-peers .loom-frame {
+  width: min(100%, 154px);
+  margin: auto;
+}
+[data-offices="true"] .loom-frame {
+  width: 100%;
+}
+.loom-gallery h3 {
+  font-size: clamp(21px, 1.75vw, 28px);
+  font-weight: 600;
+  line-height: 1.05;
+  margin: 18px auto 6px;
+  text-wrap: balance;
+  overflow-wrap: anywhere;
+}
+.loom-leads h3,
+[data-pair="true"] h3 {
+  font-size: clamp(26px, 2.4vw, 36px);
+}
+.loom-gallery article p {
+  font-size: 15px;
+  color: color-mix(in srgb, var(--accent) 60%, white);
+}
+.loom-gallery small {
+  font-size: 14px;
+  color: #c4c2d2;
+}
+@media (max-width: 950px) {
+  .loom-label {
+    padding-inline: 7px;
+  }
+  .loom-gallery {
+    flex-direction: column;
+    gap: 36px;
+  }
+  .loom-leads,
+  .loom-leads:has(article:nth-child(2)) {
+    max-width: 100%;
+    width: 100%;
+  }
+  .loom-leads article {
+    max-width: 230px;
+  }
+  .loom-peers {
+    width: 100%;
+  }
+  [data-offices="true"] article {
+    width: 27%;
+  }
+}
+@media (max-width: 900px) {
+  .loom-opening {
+    min-height: 0;
+    padding: 14px 0 24px;
+    gap: 10px;
+    justify-content: flex-start;
+  }
+  .loom-title h1 {
+    font-size: 58px;
+  }
+  .loom-title em {
+    font-size: 19px;
+  }
+  .loom-title p,
+  .loom-feature > p {
+    font-size: 11px;
+  }
+  .loom-stage {
+    grid-template-columns: 1fr 1fr;
+    grid-template-rows: auto repeat(var(--rows), auto);
+    width: 95%;
+  }
+  .loom-stage:before {
+    grid-column: 1/-1;
+    grid-row: 1;
+    width: min(95%, 50svh, 490px);
+    justify-self: center;
+  }
+  .loom-art {
+    grid-column: 1/3;
+    grid-row: 1/2;
+    inset: 0 0 auto;
+    width: min(95%, 50svh, 490px);
+    margin: auto;
+  }
+  .loom-label {
+    grid-row: calc(var(--row) + 1);
+    font-size: clamp(18px, 4.8vw, 23px);
+    padding: 8px 5px;
+    align-self: stretch;
+  }
+  .loom-label[data-side="right"] {
+    grid-column: 2;
+  }
+  .loom-label[data-side] {
+    text-align: center;
+  }
+  .loom-label .loom-count {
+    justify-content: center;
+    font-size: 12px;
+    margin-top: 5px;
+  }
+  .loom-count i {
+    height: 8px;
+  }
+  .loom-faculty {
+    font-size: 20px;
+    gap: 7px;
+    flex-wrap: wrap;
+    justify-content: center;
+  }
+  .loom-faculty span {
+    font-size: 10px;
+  }
+}
+@media (max-width: 600px) {
+  .loom-gallery article,
+  [data-offices="true"] article {
+    width: 45%;
+  }
+  .loom-gallery .loom-leads article:only-child {
+    width: 57%;
+  }
+  .loom-gallery h3 {
+    font-size: 22px;
+  }
+  .loom-peers,
+  .loom-leads {
+    gap: 28px 7%;
+  }
+  .loom-gallery article p,
+  .loom-gallery small {
+    font-size: 13px;
+  }
+  .loom-tools {
+    font-size: 14px;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .loom-feature {
+    animation: loom-reveal 0.45s 0.14s var(--ease) backwards;
+  }
+  .loom-gallery article {
+    animation: loom-reveal 0.48s 0.22s var(--ease) backwards;
+  }
+  @keyframes loom-reveal {
+    from {
+      opacity: 0;
+      transform: translateY(24px);
+    }
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .woven-team * {
+    transition: none !important;
+    animation: none !important;
+  }
+}
+.loom-frame span {
+  position: absolute;
+  bottom: 4%;
+  left: 0;
+  right: 0;
+  font: italic 500 clamp(23px, 2vw, 35px) var(--mosaic-serif);
+  letter-spacing: 0.05em;
+  color: #fff;
+}
+.loom-gallery article:before {
+  content: "";
+  position: absolute;
+  width: 8px;
+  height: 8px;
+  top: -9px;
+  left: 50%;
+  transform: translateX(-50%) rotate(45deg);
+  background: var(--accent);
+  z-index: 1;
+  box-shadow: 0 0 12px var(--accent);
+}
+.loom-seam {
+  width: 100%;
+  height: 40px;
+  margin: 6px 0 18px;
+  stroke: var(--accent);
+  stroke-width: 0.65;
+  opacity: 0.7;
+  fill: none;
+  mask-image: linear-gradient(90deg, transparent, #000 19% 81%, transparent);
+}
+.loom-gallery[data-offices="true"] {
+  margin-top: 6vh;
+}
+[data-offices="true"] article {
+  display: flex;
+  flex-direction: column;
+}
+[data-offices="true"] article p {
+  order: 1;
+  margin-top: 18px;
+  letter-spacing: 0.045em;
+}
+[data-offices="true"] h3 {
+  order: 2;
+  margin-top: 3px;
+}
+[data-offices="true"] small {
+  order: 3;
+}
+@media (min-width: 951px) {
+  .loom-peers .loom-frame {
+    max-width: 138px;
+  }
+  [data-offices="true"] .loom-frame {
+    max-width: none;
+  }
+  .loom-gallery {
+    gap: 7%;
+  }
+  .loom-gallery:has(.loom-leads) .loom-peers {
+    position: relative;
+  }
+  .loom-gallery:has(.loom-leads) .loom-peers:before {
+    content: "";
+    position: absolute;
+    top: 3%;
+    bottom: 3%;
+    left: -7%;
+    width: 1px;
+    background: linear-gradient(transparent, var(--accent), transparent);
+  }
+}
+@media (max-width: 900px) {
+  .loom-seam {
+    margin: 4px auto 14px;
+    height: 30px;
+  }
+  .loom-gallery[data-offices="true"] {
+    margin-top: 15px;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .loom-art {
+    animation: loom-enter 0.7s var(--ease);
+  }
+  .loom-seam {
+    animation: loom-sew 0.55s var(--ease) backwards;
+  }
+  @keyframes loom-enter {
+    from {
+      opacity: 0;
+      transform: scale(0.88, 0.97);
+    }
+  }
+  @keyframes loom-sew {
+    from {
+      transform: scaleX(0.03);
+    }
+  }
+}
+
+@media (min-width: 601px) and (max-width: 900px) {
+  .loom-opening {
+    gap: 22px;
+    padding-top: 30px;
+  }
+  .loom-title h1 {
+    font-size: 76px;
+  }
+  .loom-title em {
+    font-size: 24px;
+  }
+  .loom-stage {
+    max-width: 680px;
+  }
+  .loom-label {
+    padding-block: 12px;
+  }
+  .loom-faculty {
+    font-size: 26px;
+  }
+}
