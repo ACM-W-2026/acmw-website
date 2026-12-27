@@ -1,8 +1,9 @@
 import Image from "next/image";
 import type { ChapterMember, ChapterVertical } from "@/data/chapterTeam";
 
-const showPhotographs = false;
+const showPhotographs = true;
 const portraitPositions: Record<string, string> = {
+  "akkshaya-kumar-r-v": "right center",
   "akshaya-lakshmi-s": "center 20%",
   "aarthi-a": "center 60%",
   "ashritha-a": "center 50%",

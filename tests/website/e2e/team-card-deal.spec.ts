@@ -4,7 +4,7 @@ import { CHAPTER_TENURES } from "../../../src/data/chapterTeam";
 const groups = CHAPTER_TENURES[0].verticals;
 
 for (const width of [1440, 768, 390]) {
-  test(`interlace shows every role without portrait downloads at ${width}`, async ({
+  test(`interlace shows every role with photographs at ${width}`, async ({
     page,
   }) => {
     await page.setViewportSize({ width, height: width === 390 ? 844 : 900 });
@@ -17,12 +17,16 @@ for (const width of [1440, 768, 390]) {
     await expect(page.locator("[data-vertical-id]")).toHaveCount(groups.length);
     await expect(page.locator("article")).toHaveCount(0);
     await expect(page.locator(".loom-art")).toBeInViewport();
+    expect(photos).toEqual([]);
     await page.locator("#open-" + groups[0].id).click();
     for (const group of groups) {
       await page.getByLabel("Switch team").selectOption(group.id);
       await expect(page.locator("article")).toHaveCount(group.members.length);
       for (const member of group.members) {
         const record = page.locator('[data-member-id="' + member.id + '"]');
+        await expect(record.locator("img")).toHaveAttribute("alt", member.image.kind === "photo" ? member.image.alt : "");
+        await record.scrollIntoViewIfNeeded();
+        await expect.poll(() => record.locator("img").evaluate((img: HTMLImageElement) => img.complete && img.naturalWidth > 0)).toBe(true);
         await expect(record).toHaveAttribute("data-level", member.level);
         await expect(record).toContainText(member.name);
         await expect(record).toContainText(member.designation);
@@ -47,7 +51,7 @@ for (const width of [1440, 768, 390]) {
     );
     await page.keyboard.press("Escape");
     await expect(page.locator("#open-faculty-coordinator")).toBeFocused();
-    expect(photos).toEqual([]);
+    expect(photos.length).toBeGreaterThan(0);
   });
 }
 test("keyboard, deep links, reduced motion and history", async ({ page }) => {
