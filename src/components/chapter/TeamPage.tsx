@@ -1,120 +1,261 @@
 "use client";
 
+import { useEffect, useRef, useState, type CSSProperties } from "react";
+import { ArrowLeft, ArrowUpRight, ChevronDown } from "lucide-react";
 import { mosaicSectionStyle } from "@/data/mosaicPalette";
 import { SectionWordmark } from "@/components/layout/SectionWordmark";
 import { MosaicBackLink } from "@/components/layout/MosaicBackLink";
-import { useRouter } from "next/navigation";
-import { Compass, Sparkles } from "lucide-react";
-import { CHAPTER_INFO } from "../../data/acmwData";
-import { FACET_DEFINITIONS } from "../../data/facets";
-import { CHAPTER_TENURES, DEFAULT_CHAPTER_TENURE_ID } from "../../data/chapterTeam";
+import { CHAPTER_TENURES, DEFAULT_CHAPTER_TENURE_ID } from "@/data/chapterTeam";
+import { FACULTY_COORDINATOR } from "@/data/acmwData";
 import CouncilSection from "./CouncilSection";
 import FacultySpotlight from "./FacultySpotlight";
+import { drawBand, thread } from "./loom";
+import "./team.css";
+
+const approved = CHAPTER_TENURES.filter(
+  (t) => t.publicationStatus === "approved",
+).sort((a, b) => a.displayOrder - b.displayOrder);
+const tenure =
+  approved.find((t) => t.id === DEFAULT_CHAPTER_TENURE_ID) ?? approved[0];
+const groups = [...(tenure?.verticals ?? [])].sort(
+  (a, b) => a.displayOrder - b.displayOrder,
+);
+const rows = Math.ceil(groups.length / 2);
+const faculty = "faculty-coordinator";
+const groupName = (name: string) =>
+  name.replace(/^Office Bearers – (.*)s$/, "$1 Office Bearers");
+
+function Weave({
+  active,
+  highlight,
+  choose,
+  preview,
+}: {
+  active: number;
+  highlight: number;
+  choose: (id: string) => void;
+  preview: (i: number) => void;
+}) {
+  const art = useRef<HTMLDivElement>(null);
+  const hits = useRef<ReturnType<typeof drawBand>[]>([]);
+  useEffect(() => {
+    const layers = art.current!.querySelectorAll("canvas");
+    const width = Math.max(
+      800,
+      Math.min(1440, Math.ceil(art.current!.clientWidth * 2)),
+    );
+    hits.current = Array.from(layers, (canvas, i) => {
+      canvas.width = width;
+      canvas.height = Math.round((width * 540) / 800);
+      return drawBand(canvas, i, rows);
+    });
+  }, []);
+  function hit(
+    e: React.PointerEvent<HTMLDivElement> | React.MouseEvent<HTMLDivElement>,
+  ) {
+    const bounds = e.currentTarget.getBoundingClientRect();
+    const x = (e.clientX - bounds.left) / bounds.width,
+      y = (e.clientY - bounds.top) / bounds.height;
+    for (let i = hits.current.length - 1; i >= 0; i--) {
+      if (hits.current[i]?.(x * 800, y * 540)) return i;
+    }
+    return -1;
+  }
+  return (
+    <div
+      ref={art}
+      aria-hidden="true"
+      className="loom-art"
+      onPointerLeave={() => preview(-1)}
+      onPointerMove={(e) => {
+        if (e.pointerType === "mouse") preview(hit(e));
+      }}
+      onClick={(e) => {
+        const i = hit(e);
+        if (i >= 0) choose(groups[i].id);
+      }}
+    >
+      {groups.map((group, i) => (
+        <canvas
+          key={group.id}
+          className={active === i ? "drawn" : highlight === i ? "lit" : ""}
+          style={{ "--pull": i < rows ? "-90%" : "90%" } as CSSProperties}
+        />
+      ))}
+    </div>
+  );
+}
 
 export default function TeamPage() {
-  const router = useRouter();
-  const facet = FACET_DEFINITIONS.team;
-
+  const [selected, setSelected] = useState("");
+  const [hover, setHover] = useState(-1);
+  const opener = useRef("");
+  const title = useRef<HTMLHeadingElement>(null);
+  const index = groups.findIndex((g) => g.id === selected);
+  const group = groups[index];
+  const open = !!group || selected === faculty;
+  const accent = thread(index < 0 ? 0 : index);
+  useEffect(() => {
+    function read() {
+      const id = location.hash.slice(1);
+      if (id === "main-content") return;
+      setSelected(id === faculty || groups.some((g) => g.id === id) ? id : "");
+      setHover(-1);
+    }
+    read();
+    window.addEventListener("hashchange", read);
+    return () => window.removeEventListener("hashchange", read);
+  }, []);
+  useEffect(() => {
+    if (open) {
+      opener.current = selected;
+      title.current?.focus({ preventScroll: true });
+      window.scrollTo({ top: 0, behavior: "instant" });
+    } else if (opener.current) {
+      document
+        .getElementById("open-" + opener.current)
+        ?.focus({ preventScroll: true });
+      window.scrollTo({ top: 0, behavior: "instant" });
+    }
+  }, [selected, open]);
+  function choose(id: string) {
+    const url = location.pathname + location.search + (id ? "#" + id : "");
+    if (open && !id && history.state?.fromWeave) {
+      history.back();
+      return;
+    }
+    if (open)
+      history.replaceState({ fromWeave: history.state?.fromWeave }, "", url);
+    else history.pushState({ fromWeave: true }, "", url);
+    setHover(-1);
+    setSelected(id);
+  }
   return (
-    /* overflow-x-clip prevents horizontal scrollbars without disabling position:sticky inside CardDeal. */
-    <div className="relative flex min-h-screen flex-col overflow-x-clip bg-[#0D131C] text-[#F5F8FA] selection:bg-[#1595D0]/30 selection:text-white">
+    <div
+      className="woven-team"
+      style={
+        {
+          ...mosaicSectionStyle("team"),
+          "--accent": accent,
+          "--rows": rows,
+        } as CSSProperties
+      }
+      data-open={open}
+      data-preview={hover >= 0}
+      onKeyDown={(e) => {
+        if (open && e.key === "Escape") choose("");
+      }}
+    >
       <div
-        className="pointer-events-none fixed inset-0 z-0 overflow-hidden opacity-30"
+        className="chapter-stars fixed inset-0 pointer-events-none"
         aria-hidden="true"
-      >
-        <div
-          className="acmw-air-pocket-1 absolute -top-[15%] right-[5%] h-[680px] w-[680px] rounded-full"
-          style={{
-            background: `radial-gradient(circle, ${facet.color}22 0%, ${facet.color}06 45%, transparent 70%)`,
-          }}
-        />
-        <div
-          className="acmw-air-pocket-2 absolute top-[45%] -left-[12%] h-[580px] w-[580px] rounded-full"
-          style={{
-            background:
-              "radial-gradient(circle, rgba(21,149,208,0.12) 0%, rgba(21,149,208,0.03) 45%, transparent 68%)",
-          }}
-        />
-      </div>
-
-      <div aria-hidden="true" className="chapter-stars pointer-events-none fixed inset-0" />
-
-      <header className="sticky top-0 z-40 border-b border-[#F5F8FA]/10 bg-[#0D131C]/90 backdrop-blur-md">
-        <div className="mosaic-return-row" style={mosaicSectionStyle("team")}>
-          <MosaicBackLink />
-          <SectionWordmark pageName={facet.label} />
-        </div>
+      />
+      <header className="mosaic-return-row">
+        <MosaicBackLink />
+        <SectionWordmark pageName="The Team" />
       </header>
-
-      <section className="relative mx-auto w-full max-w-7xl px-4 pt-12 pb-8 sm:px-8">
-        <div className="max-w-3xl">
-          <div
-            className="mb-4 inline-flex items-center gap-2 rounded-full border px-3 py-1 font-mono text-xs font-semibold uppercase tracking-wider"
-            style={{
-              backgroundColor: `${facet.color}15`,
-              borderColor: `${facet.color}40`,
-              color: facet.color,
-            }}
+      <main id="main-content">
+        <div className="loom-opening" inert={open}>
+          <div className="loom-title">
+            <p>{tenure?.label}</p>
+            <h1>The Team</h1>
+            <em>Behind every thread, a person.</em>
+          </div>
+          <div className="loom-stage">
+            <Weave
+              active={index}
+              highlight={hover}
+              choose={choose}
+              preview={setHover}
+            />
+            {groups.map((g, i) => (
+              <button
+                key={g.id}
+                className="loom-label"
+                id={"open-" + g.id}
+                data-side={i < rows ? "left" : "right"}
+                data-lit={i === hover}
+                data-vertical-id={g.id}
+                style={
+                  {
+                    "--row": (i % rows) + 1,
+                    "--dye": thread(i),
+                  } as CSSProperties
+                }
+                onPointerEnter={() => setHover(i)}
+                onPointerLeave={() => setHover(-1)}
+                onFocus={() => setHover(i)}
+                onBlur={() => setHover(-1)}
+                onClick={() => choose(g.id)}
+              >
+                {groupName(g.name)}
+                <span className="loom-count">
+                  <span aria-hidden="true">
+                    {g.members.map((m) => (
+                      <i key={m.id} />
+                    ))}
+                  </span>
+                  {String(g.members.length).padStart(2, "0")}{" "}
+                  <span className="sr-only">students</span>
+                </span>
+              </button>
+            ))}
+          </div>
+          <button
+            id={"open-" + faculty}
+            className="loom-faculty"
+            onClick={() => choose(faculty)}
           >
-            <Sparkles className="h-3 w-3" />
-            {facet.badge}
-          </div>
-
-          <h1 className="font-serif text-3xl tracking-tight text-[#F5F8FA] sm:text-5xl">
-            {facet.label}
-          </h1>
+            <span>{FACULTY_COORDINATOR.title}</span>
+            {FACULTY_COORDINATOR.name}
+            <ArrowUpRight size={17} />
+          </button>
         </div>
-      </section>
-
-      <main id="main-content" className="relative z-10 flex-1 pb-16">
-        <div className="mx-auto w-full max-w-7xl px-4 sm:px-8">
-          <FacultySpotlight />
-        </div>
-
-        <div className="mt-5">
-          <CouncilSection
-            tenures={CHAPTER_TENURES}
-            defaultTenureId={DEFAULT_CHAPTER_TENURE_ID}
-          />
-        </div>
-      </main>
-
-      <footer className="relative z-10 mt-auto border-t border-[#F5F8FA]/10 bg-[#0D131C] px-4 py-10 sm:px-8">
-        <div className="mx-auto flex max-w-7xl flex-col items-start justify-between gap-6 md:flex-row md:items-center">
-          <div>
-            <div className="mb-2 flex items-center gap-3">
-              <span className="font-serif text-lg font-semibold text-white">
-                SSN ACM-W Student Chapter
-              </span>
-              <span className="rounded border border-[#1595D0]/30 bg-[#1595D0]/20 px-2 py-0.5 font-mono text-xs text-[#1595D0]">
-                {CHAPTER_INFO.charter}
-              </span>
+        {open && (
+          <div className="loom-detail">
+            <div className="loom-tools">
+              <button onClick={() => choose("")}>
+                <ArrowLeft size={17} /> All teams
+              </button>
+              <label>
+                Switch team <ChevronDown size={16} />
+                <select
+                  aria-label="Switch team"
+                  value={selected}
+                  onChange={(e) => choose(e.target.value)}
+                >
+                  {groups.map((g) => (
+                    <option key={g.id} value={g.id}>
+                      {groupName(g.name)}
+                    </option>
+                  ))}
+                  <option value={faculty}>{FACULTY_COORDINATOR.title}</option>
+                </select>
+              </label>
             </div>
-            <p className="max-w-md font-sans text-xs text-[#F5F8FA]/60">
-              {CHAPTER_INFO.institution} · {CHAPTER_INFO.location}. Faculty Coordinator:{" "}
-              {CHAPTER_INFO.facultySponsor.name}.
-            </p>
+            <div key={selected} className="loom-feature">
+              <p>{tenure.label}</p>
+              <h2 tabIndex={-1} ref={title}>
+                {group ? groupName(group.name) : FACULTY_COORDINATOR.title}
+              </h2>
+              <svg
+                className="loom-seam"
+                viewBox="0 0 1000 52"
+                preserveAspectRatio="none"
+                aria-hidden="true"
+              >
+                {Array.from({ length: 13 }, (_, i) => (
+                  <path
+                    key={i}
+                    d={`M0 26 Q165 ${i * 4} 320 26 T640 26 T1000 26`}
+                  />
+                ))}
+              </svg>
+              {group ? <CouncilSection group={group} /> : <FacultySpotlight />}
+            </div>
           </div>
-
-          <div className="flex items-center gap-4">
-            <button
-              type="button"
-              onClick={() => router.push("/home")}
-              className="flex min-h-[44px] items-center gap-2 rounded-lg border border-[#1595D0]/30 bg-[#1595D0]/10 px-4 py-2.5 font-mono text-xs text-[#1595D0] transition-colors hover:bg-[#1595D0]/20 focus:outline-none focus-visible:ring-2 focus-visible:ring-[#1595D0]"
-            >
-              <Compass className="h-3.5 w-3.5" />
-              <span>Return to Living Mosaic</span>
-            </button>
-            <button
-              type="button"
-              onClick={() => router.push("/")}
-              className="min-h-[44px] rounded-lg border border-white/10 bg-white/5 px-4 py-2.5 font-mono text-xs text-[#F5F8FA]/75 transition-colors hover:bg-white/10 focus:outline-none focus-visible:ring-2 focus-visible:ring-[#1595D0]"
-            >
-              Revisit Timeline
-            </button>
-          </div>
-        </div>
-      </footer>
+        )}
+      </main>
     </div>
   );
 }
