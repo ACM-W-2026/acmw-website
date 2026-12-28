@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useRef, type ReactNode } from "react";
+import { leaveMosaic } from "@/components/mosaic/mosaicNavigation";
 import { aboutExitSeam } from "@/components/mosaic/mosaicGeometry";
 
 const svgNamespace = "http://www.w3.org/2000/svg";
@@ -102,14 +103,19 @@ export function MosaicAboutLink({ href, label, testId, children }: { href: strin
           event.preventDefault();
           return;
         }
-        if (innerWidth <= 980 || matchMedia("(prefers-reduced-motion: reduce)").matches) return;
-        const mosaic = link.current?.closest("svg");
-        if (!mosaic || !startHandoff(mosaic, () => {
-          pending.current = false;
-          if (link.current?.isConnected) router.push(href);
-        })) return;
         event.preventDefault();
-        pending.current = true;
+        leaveMosaic(href, () => {
+          const mosaic = link.current?.closest("svg");
+          const animate = innerWidth > 980 && !matchMedia("(prefers-reduced-motion: reduce)").matches;
+          if (animate && mosaic && startHandoff(mosaic, () => {
+            pending.current = false;
+            if (link.current?.isConnected) router.push(href);
+          })) {
+            pending.current = true;
+          } else {
+            router.push(href);
+          }
+        }, () => router.push("/home"));
       }}
     >
       {children}

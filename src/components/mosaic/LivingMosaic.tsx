@@ -1,5 +1,5 @@
 import { mosaicHues } from "@/data/mosaicPalette";
-import Link from "next/link";
+import { MosaicRegionLink } from "./MosaicRegionLink";
 import { MosaicAboutLink } from "@/sections/about/MosaicAboutLink";
 import { landscapeGeometry, portraitGeometry } from "./mosaicGeometry";
 import { mosaicRegions, portraitPlacements } from "./mosaicRegions";
@@ -159,9 +159,9 @@ function MosaicArtwork({ forming, portrait = false }: { forming: boolean; portra
         }
 
         return href ? (
-          <Link key={id} href={href} aria-label={label} data-testid={`${variantPrefix}mosaic-region-${id}`} className="living-mosaic-region">
+          <MosaicRegionLink key={id} href={href} label={label} testId={`${variantPrefix}mosaic-region-${id}`}>
             {contents}
-          </Link>
+          </MosaicRegionLink>
         ) : (
           <g key={id} role="group" aria-label={`${label}, in development`} aria-disabled="true"
             className="living-mosaic-region-unavailable" data-testid={`${variantPrefix}mosaic-region-${id}`}>
