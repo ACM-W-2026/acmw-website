@@ -72,3 +72,49 @@ test("reduced motion provides the completed Mosaic and no pinned sequence", asyn
   await expect(page.getByTestId("mosaic-svg").getByRole("link")).toHaveCount(5);
   await expect(stage(page)).toBeHidden();
 });
+
+test("portrait formation stays connected to the timeline and lands at the same position", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto("/home");
+  await page.evaluate(() => document.fonts.ready);
+  const portrait = page.getByTestId("portrait-mosaic-svg");
+  const landingBox = await portrait.boundingBox();
+  expect(landingBox?.height).toBeGreaterThan(320);
+
+  await enterStory(page);
+  await expect(journey(page)).toHaveAttribute("data-station-focus-offsets", /PION-06/);
+  const start = Number(await journey(page).getAttribute("data-formation-start"));
+  await page.evaluate((top) => scrollTo({ top, behavior: "instant" }), Math.ceil(start) + 1);
+  await expect(journey(page)).toHaveAttribute("data-formation-playing", "");
+  await expect.poll(async () => Number(await journey(page).getAttribute("data-formation-progress"))).toBeGreaterThan(.15);
+
+  const gap = await stage(page).getByTestId("portrait-mosaic-svg").evaluate((svg) => {
+    const terminal = document.querySelector<SVGPathElement>("#parent-thread-path")!;
+    const inlet = svg.querySelector<SVGPathElement>('[data-inlet="warp"]')!;
+    const tip = terminal.getPointAtLength(terminal.getTotalLength()).matrixTransform(terminal.getScreenCTM()!);
+    const start = inlet.getPointAtLength(0).matrixTransform(inlet.getScreenCTM()!);
+    return Math.hypot(tip.x - start.x, tip.y - start.y);
+  });
+  expect(gap).toBeLessThan(1);
+  expect(await stage(page).getByTestId("portrait-mosaic-svg").boundingBox()).toEqual(landingBox);
+
+  await expect(page).toHaveURL(/\/home$/);
+  const landed = page.getByRole("main").getByTestId("portrait-mosaic-svg");
+  await expect(landed).toBeInViewport({ ratio: 1 });
+  expect(await landed.boundingBox()).toEqual(landingBox);
+  await expect(landed.getByRole("link")).toHaveCount(5);
+});
+
+test("tablet formation continues when the viewport rotates", async ({ page }) => {
+  await page.setViewportSize({ width: 834, height: 1194 });
+  await enterStory(page);
+  await expect(journey(page)).toHaveAttribute("data-station-focus-offsets", /PION-06/);
+  await page.getByTestId("skip-to-formation-button").click();
+  await expect.poll(async () => Number(await journey(page).getAttribute("data-formation-progress"))).toBeGreaterThan(.15);
+  await expect(stage(page).getByTestId("portrait-mosaic-svg")).toBeVisible();
+  await page.setViewportSize({ width: 1194, height: 834 });
+  await expect(stage(page).getByTestId("mosaic-svg")).toBeVisible();
+  await expect.poll(async () => Number(await journey(page).getAttribute("data-formation-progress"))).toBeGreaterThan(.55);
+  await expect(page).toHaveURL(/\/home$/);
+  await expect(page.getByRole("main").getByTestId("mosaic-svg").getByRole("link")).toHaveCount(5);
+});
