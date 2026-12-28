@@ -97,7 +97,7 @@ export function MosaicAboutLink({ href, label, testId, children }: { href: strin
 
   return (
     <Link
-      ref={link} href={href} aria-label={label} data-testid={testId} className="living-mosaic-region"
+      ref={link} href={href} prefetch={false} aria-label={label} data-testid={testId} className="living-mosaic-region"
       onNavigate={(event) => {
         if (pending.current) {
           event.preventDefault();

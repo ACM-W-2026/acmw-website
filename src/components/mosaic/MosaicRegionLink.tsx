@@ -14,7 +14,7 @@ export function MosaicRegionLink({ href, label, testId, children }: {
   const router = useRouter();
 
   return (
-    <Link href={href} aria-label={label} data-testid={testId} className="living-mosaic-region"
+    <Link href={href} prefetch={false} aria-label={label} data-testid={testId} className="living-mosaic-region"
       onNavigate={(event) => {
         event.preventDefault();
         leaveMosaic(href, () => router.push(href), () => router.push("/home"));
