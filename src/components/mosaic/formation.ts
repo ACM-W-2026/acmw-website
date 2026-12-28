@@ -1,9 +1,9 @@
 import { clampJourneyProgress } from "@/state/journeyScroll";
 import { landscapeGeometry, portraitGeometry } from "./mosaicGeometry";
 
-export const portraitMosaicQuery = "(max-width: 767px)";
-export const terminalMotion = "(min-width: 1024px) and (prefers-reduced-motion: no-preference), " +
-  `${portraitMosaicQuery} and (prefers-reduced-motion: no-preference)`;
+export const portraitMosaicQuery = "(max-width: 767px), (767px < width < 1024px) and (orientation: portrait)";
+export const measuredFormationQuery = "(width < 1024px)";
+export const terminalMotion = "(prefers-reduced-motion: no-preference)";
 const easing = (p: number, start: number, end: number) => {
   const t = clampJourneyProgress(p, start, end);
   return t * t * (3 - 2 * t);

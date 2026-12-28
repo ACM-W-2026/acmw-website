@@ -104,3 +104,17 @@ test("portrait formation stays connected to the timeline and lands at the same p
   expect(await landed.boundingBox()).toEqual(landingBox);
   await expect(landed.getByRole("link")).toHaveCount(5);
 });
+
+test("tablet formation continues when the viewport rotates", async ({ page }) => {
+  await page.setViewportSize({ width: 834, height: 1194 });
+  await enterStory(page);
+  await expect(journey(page)).toHaveAttribute("data-station-focus-offsets", /PION-06/);
+  await page.getByTestId("skip-to-formation-button").click();
+  await expect.poll(async () => Number(await journey(page).getAttribute("data-formation-progress"))).toBeGreaterThan(.15);
+  await expect(stage(page).getByTestId("portrait-mosaic-svg")).toBeVisible();
+  await page.setViewportSize({ width: 1194, height: 834 });
+  await expect(stage(page).getByTestId("mosaic-svg")).toBeVisible();
+  await expect.poll(async () => Number(await journey(page).getAttribute("data-formation-progress"))).toBeGreaterThan(.55);
+  await expect(page).toHaveURL(/\/home$/);
+  await expect(page.getByRole("main").getByTestId("mosaic-svg").getByRole("link")).toHaveCount(5);
+});

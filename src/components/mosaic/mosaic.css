@@ -405,8 +405,7 @@
   display: none;
 }
 
-@media (min-width: 1024px) and (prefers-reduced-motion: no-preference),
-       (max-width: 767px) and (prefers-reduced-motion: no-preference) {
+@media (prefers-reduced-motion: no-preference) {
   .mosaic-journey { --formation-history-hold: 104svh; overflow-anchor: none; }
 
   .mosaic-formation {
@@ -535,11 +534,11 @@
 }
 
 
-@media (767px < width < 1024px), (prefers-reduced-motion: reduce) {
+@media (prefers-reduced-motion: reduce) {
   .journey-formation-skip { display: none; }
 }
 
-@media (max-width: 767px) and (prefers-reduced-motion: no-preference) {
+@media (width < 1024px) and (prefers-reduced-motion: no-preference) {
   .mosaic-journey { --formation-history-hold: 58svh; }
   .formation-runway { height: 85svh; }
   .mosaic-formation[data-weaving] .formation-narrative {
@@ -547,4 +546,11 @@
     width: min(78vw, 22em);
     font-size: clamp(1.4rem, 5.6vw, 2rem);
   }
+}
+
+
+@media (767px < width < 1024px) and (orientation: portrait) {
+  .living-mosaic-stage { width: min(84vw, 540px, 58svh); }
+  .living-mosaic-art--landscape { display: none; }
+  .living-mosaic-art--portrait { display: block; }
 }
