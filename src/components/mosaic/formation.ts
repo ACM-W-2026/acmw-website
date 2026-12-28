@@ -42,6 +42,8 @@ export function bindMosaicFormation(stage: HTMLElement, portrait: boolean) {
   function measure(terminal?: SVGPathElement, cameraLift = 0) {
     // Relative geometry is stable whether the shared homepage is pinned or below the fold.
     const svgBox = svg.getBoundingClientRect();
+    // A media-query change can hide this SVG before the controller rebinds.
+    if (svgBox.width === 0) return;
     const homeBox = home.getBoundingClientRect();
     svgUnitsPerPixel = bounds.width / svgBox.width;
     entryY = (window.innerHeight - 1 - (svgBox.top - homeBox.top)) * svgUnitsPerPixel;
