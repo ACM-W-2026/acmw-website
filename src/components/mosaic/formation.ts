@@ -1,19 +1,23 @@
 import { clampJourneyProgress } from "@/state/journeyScroll";
-import { bounds, weaveOrigin } from "./mosaicGeometry";
+import { landscapeGeometry, portraitGeometry } from "./mosaicGeometry";
 
-export const terminalMotion = "(min-width: 1024px) and (prefers-reduced-motion: no-preference)";
+export const portraitMosaicQuery = "(max-width: 767px), (767px < width < 1024px) and (orientation: portrait)";
+export const measuredFormationQuery = "(width < 1024px)";
+export const terminalMotion = "(prefers-reduced-motion: no-preference)";
 const easing = (p: number, start: number, end: number) => {
   const t = clampJourneyProgress(p, start, end);
   return t * t * (3 - 2 * t);
 };
 // Applied to the existing camera and the receiving SVG in the same frame.
-export const terminalCameraLift = (progress: number, height: number) => height * .19 * easing(progress, .005, .155);
+export const terminalCameraLift = (progress: number, height: number, portrait: boolean) =>
+  height * (portrait ? .29 : .19) * easing(progress, .005, portrait ? .19 : .155);
 const opacity = (node: SVGElement, value: number) => node.setAttribute("opacity", value.toFixed(3));
 
-export function bindMosaicFormation(stage: HTMLElement) {
+export function bindMosaicFormation(stage: HTMLElement, portrait: boolean) {
+  const { bounds, weaveOrigin } = portrait ? portraitGeometry : landscapeGeometry;
   const home = stage.querySelector<HTMLElement>(".formation-home")!;
-  const svg = stage.querySelector<SVGSVGElement>(".living-mosaic-art")!;
-  const silk = stage.querySelector<SVGGElement>(".formation-silk")!;
+  const svg = stage.querySelector<SVGSVGElement>(portrait ? ".living-mosaic-art--portrait" : ".living-mosaic-art--landscape")!;
+  const silk = svg.querySelector<SVGGElement>(".formation-silk")!;
   const inlet = [...silk.querySelectorAll<SVGPathElement>("[data-inlet]")];
   const intersection = silk.querySelector<SVGCircleElement>("[data-inlet-knot]")!;
   const labels = [...svg.querySelectorAll<SVGGElement>("[data-region-label]")];
@@ -29,17 +33,31 @@ export function bindMosaicFormation(stage: HTMLElement) {
   }));
   const knots = [...silk.querySelectorAll<SVGCircleElement>("[data-thread-tip]")];
   const knotTimes = [.27, .52, .56, .61, .66, .51];
+  let entryX = bounds.width / 2;
   let entryY = bounds.height;
   let svgUnitsPerPixel = 1;
   let lastProgress = -1;
   let isComplete = true;
 
-  function measure() {
+  function measure(terminal?: SVGPathElement, cameraLift = 0) {
     // Relative geometry is stable whether the shared homepage is pinned or below the fold.
     const svgBox = svg.getBoundingClientRect();
+    // A media-query change can hide this SVG before the controller rebinds.
+    if (svgBox.width === 0) return;
     const homeBox = home.getBoundingClientRect();
     svgUnitsPerPixel = bounds.width / svgBox.width;
     entryY = (window.innerHeight - 1 - (svgBox.top - homeBox.top)) * svgUnitsPerPixel;
+    // Read the terminal path only at takeover or on resize, after the camera
+    // has been positioned. Each animation frame then uses the same lift as the world.
+    const terminalMatrix = terminal?.getScreenCTM();
+    const receiverMatrix = terminalMatrix && svg.getScreenCTM();
+    if (terminal && terminalMatrix && receiverMatrix) {
+      const tip = terminal.getPointAtLength(terminal.getTotalLength()).matrixTransform(terminalMatrix);
+      tip.y += cameraLift;
+      const entry = tip.matrixTransform(receiverMatrix.inverse());
+      entryX = entry.x;
+      entryY = entry.y;
+    }
     lastProgress = -1;
   }
 
@@ -78,20 +96,20 @@ export function bindMosaicFormation(stage: HTMLElement) {
     // converge there before extending into the first actual rim junction.
     const draw = easing(p, .085, .27);
     const spread = easing(p, .105, .26);
-    const originY = entryY - terminalCameraLift(p, window.innerHeight) * svgUnitsPerPixel;
+    const originY = entryY - terminalCameraLift(p, window.innerHeight, portrait) * svgUnitsPerPixel;
     const [targetX, targetY] = weaveOrigin;
-    const x = 640 + (targetX - 640) * draw;
+    const x = entryX + (targetX - entryX) * draw;
     // The loose threads initially sweep sideways, then meet the rim.
-    const y = originY + (targetY - originY) * draw + 95 * Math.sin(draw * Math.PI);
+    const y = originY + (targetY - originY) * draw + (portrait ? 26 : 95) * Math.sin(draw * Math.PI);
     const exit = 1 - easing(p, .55, .79);
     inlet.forEach((node, index) => {
       const side = index === 0 ? -1 : 1;
-      node.setAttribute("d", `M640 ${originY}
-        C${640 + side * 76 * spread} ${originY + 94 * spread}
-          ${x + side * 83 * spread} ${y - 63 * spread} ${x} ${y}`);
+      node.setAttribute("d", `M${entryX} ${originY}
+        C${entryX + side * (portrait ? 24 : 76) * spread} ${originY + (portrait ? 37 : 94) * spread}
+          ${x + side * (portrait ? 32 : 83) * spread} ${y - (portrait ? 23 : 63) * spread} ${x} ${y}`);
       opacity(node, easing(p, .09, .16) * exit);
     });
-    intersection.setAttribute("cx", "640");
+    intersection.setAttribute("cx", String(entryX));
     intersection.setAttribute("cy", String(originY - 2));
     opacity(intersection, easing(p, .012, .075) * (1 - easing(p, .16, .3)));
     knots.forEach((node, index) => {
@@ -100,7 +118,7 @@ export function bindMosaicFormation(stage: HTMLElement) {
     });
 
     for (const { node, start } of reveals) {
-      node.setAttribute("r", (easing(p, start, start + .145) * 1350).toFixed(1));
+      node.setAttribute("r", (easing(p, start, start + .145) * (portrait ? 460 : 1350)).toFixed(1));
     }
     for (const { node, start, alpha } of artDetails) {
       node.style.opacity = (alpha * easing(p, start, start + .046)).toFixed(3);

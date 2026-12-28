@@ -65,10 +65,10 @@ describe("Component Rendering & Visual Hierarchy Suite", () => {
   it("uses the six approved region clips in the forming and standalone Mosaic", () => {
     const forming = renderToStaticMarkup(<LivingMosaic forming />);
     const staticMosaic = renderToStaticMarkup(<LivingMosaic />);
-    const clips = /<clipPath id="mosaic-clip-[^"]+"><path d="[^"]+"><\/path><\/clipPath>/g;
-    expect(forming.match(clips)).toHaveLength(6);
-    expect(forming.match(clips)).toEqual(staticMosaic.match(clips));
-    expect(forming.match(/data-weave-start=/g)).toHaveLength(12);
+    const clips = /<clipPath id="(?:embedded-)?(?:portrait-)?mosaic-clip-[^"]+"><path d="[^"]+"><\/path><\/clipPath>/g;
+    expect(forming.match(clips)).toHaveLength(12);
+    expect(forming.match(clips)?.map((clip) => clip.replace('id="embedded-', 'id="'))).toEqual(staticMosaic.match(clips));
+    expect(forming.match(/data-weave-start=/g)).toHaveLength(24);
     expect(staticMosaic).not.toContain("data-weave-start=");
   });
 
@@ -76,9 +76,10 @@ describe("Component Rendering & Visual Hierarchy Suite", () => {
     const html = renderToStaticMarkup(<LivingMosaic />);
     expect(html).toContain('viewBox="0 0 1280 650"');
     const regions = ["about", "editorial", "events", "projects", "cspathshala", "team"];
-    expect(html.match(/data-testid="mosaic-region-/g)).toHaveLength(regions.length);
+    expect(html.match(/data-testid="(?:portrait-)?mosaic-region-/g)).toHaveLength(regions.length * 2);
     for (const region of regions) {
       expect(html).toContain(`id="mosaic-clip-${region}"`);
+      expect(html).toContain(`id="portrait-mosaic-clip-${region}"`);
     }
     expect(html).toContain('aria-label="CSpathshala, in development" aria-disabled="true"');
     expect(html).toContain('id="mosaic-weave"');
@@ -88,7 +89,7 @@ describe("Component Rendering & Visual Hierarchy Suite", () => {
   it("provides native Mosaic links and visible focus geometry", () => {
     const mosaicHtml = renderToStaticMarkup(<LivingMosaic />);
     expect(mosaicHtml).toMatch(/<a[^>]*aria-label="About ACM-W"[^>]*href="\/about"/);
-    expect(mosaicHtml.match(/living-mosaic-focus-ring/g)).toHaveLength(5);
+    expect(mosaicHtml.match(/living-mosaic-focus-ring/g)).toHaveLength(10);
   });
 
   it("verifies strict brand palette compliance across rendered output", () => {

@@ -34,7 +34,7 @@
     "@types/three": "^0.187.0",
     "eslint": "^9",
     "eslint-config-next": "16.4.5",
-    "jsdom": "^26.0.0",
+    "jsdom": "27.0.1",
     "tailwindcss": "^4",
     "typescript": "^5",
     "vite": "^6.4.0",

@@ -16,7 +16,10 @@ export function createLab(host: HTMLElement, source: HTMLElement, onStation: (in
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
   renderer.toneMappingExposure = 1.6;
   renderer.shadowMap.enabled = true;
-  renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+  renderer.shadowMap.type = THREE.PCFShadowMap;
+  // Only the camera moves. The light and shadow casters stay in world space.
+  renderer.shadowMap.autoUpdate = false;
+  renderer.shadowMap.needsUpdate = true;
   const css = new CSS3DRenderer();
   css.domElement.className = "lab-css-scene";
   host.append(renderer.domElement, css.domElement);

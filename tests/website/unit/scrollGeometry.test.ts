@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { buildObsidianScrollPaths, getSilkWeaveDataUrl } from "../../../src/components/exhibit/scrollGeometry";
 
 describe("scrollGeometry", () => {
@@ -29,10 +29,22 @@ describe("scrollGeometry", () => {
     expect(midGap).toBeGreaterThan(topGap);
   });
 
-  it("handles small dimensions safely and returns deterministic silk weave in jsdom", () => {
+  it("handles small dimensions safely and caches the generated silk weave", () => {
     const small = buildObsidianScrollPaths(50, 80, 1);
     expect(small.leftEdgePoints.length).toBe(13);
-    const url = getSilkWeaveDataUrl("PION-01", "#1595D0");
-    expect(typeof url).toBe("string");
+    const fillRect = vi.fn();
+    const getContext = vi.spyOn(HTMLCanvasElement.prototype, "getContext")
+      .mockReturnValue({ fillRect } as unknown as CanvasRenderingContext2D);
+    const encodedTile = "data:image/png;base64,dGlsZQ==";
+    const toDataURL = vi.spyOn(HTMLCanvasElement.prototype, "toDataURL").mockReturnValue(encodedTile);
+    try {
+      expect(getSilkWeaveDataUrl("PION-01", "#1595D0")).toBe(encodedTile);
+      expect(getSilkWeaveDataUrl("PION-01", "#1595D0")).toBe(encodedTile);
+      expect(fillRect).toHaveBeenCalledTimes(161);
+      expect(toDataURL).toHaveBeenCalledExactlyOnceWith("image/png");
+    } finally {
+      getContext.mockRestore();
+      toDataURL.mockRestore();
+    }
   });
 });

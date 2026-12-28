@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useRef, type ReactNode } from "react";
+import { leaveMosaic } from "@/components/mosaic/mosaicNavigation";
 import { aboutExitSeam } from "@/components/mosaic/mosaicGeometry";
 
 const svgNamespace = "http://www.w3.org/2000/svg";
@@ -89,27 +90,32 @@ function startHandoff(mosaic: SVGSVGElement, navigate: () => void) {
   return true;
 }
 
-export function MosaicAboutLink({ href, label, children }: { href: string; label: string; children: ReactNode }) {
+export function MosaicAboutLink({ href, label, testId, children }: { href: string; label: string; testId: string; children: ReactNode }) {
   const link = useRef<HTMLAnchorElement>(null);
   const pending = useRef(false);
   const router = useRouter();
 
   return (
     <Link
-      ref={link} href={href} aria-label={label} data-testid="mosaic-region-about" className="living-mosaic-region"
+      ref={link} href={href} prefetch={false} aria-label={label} data-testid={testId} className="living-mosaic-region"
       onNavigate={(event) => {
         if (pending.current) {
           event.preventDefault();
           return;
         }
-        if (innerWidth <= 980 || matchMedia("(prefers-reduced-motion: reduce)").matches) return;
-        const mosaic = link.current?.closest("svg");
-        if (!mosaic || !startHandoff(mosaic, () => {
-          pending.current = false;
-          if (link.current?.isConnected) router.push(href);
-        })) return;
         event.preventDefault();
-        pending.current = true;
+        leaveMosaic(href, () => {
+          const mosaic = link.current?.closest("svg");
+          const animate = innerWidth > 980 && !matchMedia("(prefers-reduced-motion: reduce)").matches;
+          if (animate && mosaic && startHandoff(mosaic, () => {
+            pending.current = false;
+            if (link.current?.isConnected) router.push(href);
+          })) {
+            pending.current = true;
+          } else {
+            router.push(href);
+          }
+        }, () => router.push("/home"));
       }}
     >
       {children}
