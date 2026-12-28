@@ -89,14 +89,14 @@ function startHandoff(mosaic: SVGSVGElement, navigate: () => void) {
   return true;
 }
 
-export function MosaicAboutLink({ href, label, children }: { href: string; label: string; children: ReactNode }) {
+export function MosaicAboutLink({ href, label, testId, children }: { href: string; label: string; testId: string; children: ReactNode }) {
   const link = useRef<HTMLAnchorElement>(null);
   const pending = useRef(false);
   const router = useRouter();
 
   return (
     <Link
-      ref={link} href={href} aria-label={label} data-testid="mosaic-region-about" className="living-mosaic-region"
+      ref={link} href={href} aria-label={label} data-testid={testId} className="living-mosaic-region"
       onNavigate={(event) => {
         if (pending.current) {
           event.preventDefault();

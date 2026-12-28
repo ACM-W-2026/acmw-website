@@ -1,10 +1,8 @@
 import { ArrowUpRight, Mail } from "lucide-react";
-import Link from "next/link";
 import { CHAPTER_INFO, INTEGRATIONS } from "@/data/acmwData";
 import { MosaicBackLink } from "@/components/layout/MosaicBackLink";
 import { SectionWordmark } from "@/components/layout/SectionWordmark";
 import { LivingMosaic } from "../mosaic/LivingMosaic";
-import { mosaicRegions } from "../mosaic/mosaicRegions";
 
 const contact = INTEGRATIONS.find((item) => item.id === "INTG-01")?.data;
 const socials = INTEGRATIONS.find((item) => item.id === "INTG-02")?.data;
@@ -32,12 +30,6 @@ export function MosaicHomePage({ embedded = false }: { embedded?: boolean }) {
           <p className="living-mosaic-tagline">Many paths. One thread.</p>
         </header>
         <LivingMosaic forming={embedded} />
-        <div className="living-mosaic-fallback" role="navigation" aria-label="Chapter destinations">
-          {mosaicRegions.map(({ id, label, href }) => href
-            ? <Link key={id} href={href}>{label}</Link>
-            : <span key={id} aria-disabled="true">{label} · In development</span>)}
-        </div>
-
         <section id="join-us" className="living-mosaic-join" aria-labelledby="join-title">
           <svg className="living-mosaic-continuation" viewBox="0 0 600 95" preserveAspectRatio="none" fill="none" aria-hidden="true">
             <path d="M300 0c12 35 4 75-92 80-53 3-126 5-168 15" stroke="#c297a9" opacity=".68" />

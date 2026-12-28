@@ -6,7 +6,7 @@ import { useRouter } from "next/navigation";
 import gsap from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
 import { ThreadTimeline, EXHIBITION_MIN_VIEWPORT_WIDTH } from "../timeline/ThreadTimeline";
-import { bindMosaicFormation, terminalCameraLift, terminalMotion } from "../mosaic/formation";
+import { bindMosaicFormation, portraitMosaicQuery, terminalCameraLift, terminalMotion } from "../mosaic/formation";
 import { prepareMosaicArrival } from "../mosaic/MosaicArrival";
 import { LivingFluidAtmosphere } from "../atmosphere/LivingFluidAtmosphere";
 import { AmbientOrbCanvas } from "../atmosphere/AmbientOrbCanvas";
@@ -155,11 +155,16 @@ export function TimelinePage({ mosaic }: { mosaic: React.ReactNode }) {
     const forkStage = formationStageRef.current;
     const runway = formationRunwayRef.current;
     if (!page || !historyStage || !forkStage || !runway || prefersReducedMotion) return;
-    const formation = bindMosaicFormation(forkStage);
     const media = window.matchMedia(terminalMotion);
+    const portraitMedia = window.matchMedia(portraitMosaicQuery);
+    let portrait = portraitMedia.matches;
+    let formation = bindMosaicFormation(forkStage, portrait);
+    const terminalPath = () => historyStage.querySelector<SVGPathElement>("#parent-thread-path");
     let activeFormation = media.matches;
     let atmosphereActive = true;
     let playback: gsap.core.Timeline | null = null;
+    let portraitPlaybackProgress = 0;
+    let lastCameraLift = 0;
     let releaseScrollInputs: (() => void) | undefined;
     const restoredCheckpoint = typeof window.history.state?.mosaicReturnY === "number";
     let lastHistorySetter: JourneyProgressRegistry["history"] = null;
@@ -216,7 +221,12 @@ export function TimelinePage({ mosaic }: { mosaic: React.ReactNode }) {
           })
         );
       }
-      if (activeFormation) formation.measure();
+      if (activeFormation) {
+        formation.measure(
+          portrait && playback ? terminalPath() ?? undefined : undefined,
+          lastCameraLift,
+        );
+      }
     };
 
     const isTouchOrMobile =
@@ -247,7 +257,8 @@ export function TimelinePage({ mosaic }: { mosaic: React.ReactNode }) {
         ranges.forkEnd
       );
 
-      const historicalCamera = cameraOffsetPx + (activeFormation ? terminalCameraLift(forkProgress, window.innerHeight) : 0);
+      lastCameraLift = activeFormation ? terminalCameraLift(forkProgress, window.innerHeight, portrait) : 0;
+      const historicalCamera = cameraOffsetPx + lastCameraLift;
       if (registry.history !== lastHistorySetter || historyProgress !== lastHistoricalProgress || historicalCamera !== lastHistoricalCamera) {
         registry.history?.(historyProgress, historicalCamera, nativeHistoryProgress);
         lastHistorySetter = registry.history;
@@ -358,22 +369,37 @@ export function TimelinePage({ mosaic }: { mosaic: React.ReactNode }) {
         paused: true,
         onComplete: () => {
           // Keep the final frame mounted while Next commits the prefetched page.
-          releaseScrollInputs?.();
+          if (!portrait) releaseScrollInputs?.();
           prepareMosaicArrival();
           router.push("/home", { scroll: false });
         },
       });
       show(ranges.forkStart);
+      if (portrait) formation.measure(terminalPath() ?? undefined);
       playback.to(weave, {
-        progress: 1, duration: 6.75, ease: "none",
-        onUpdate: () => show(ranges.forkStart + (ranges.forkEnd - ranges.forkStart) * weave.progress),
+        progress: 1, duration: portrait ? 5.1 : 6.75, ease: "none",
+        onUpdate: () => {
+          const y = ranges.forkStart + (ranges.forkEnd - ranges.forkStart) * weave.progress;
+          // Keep the phone's sticky receiver at the takeover position. Only
+          // the artwork and timeline camera advance during automatic playback.
+          if (portrait) {
+            portraitPlaybackProgress = weave.progress;
+            applyProgress(y);
+          } else show(y);
+        },
       });
       playback.play();
     };
     startFormationRef.current = () => playFormation(true);
 
     const targetRenderedScroll = (rawTargetY: number) => {
-      if (playback) return;
+      if (playback) {
+        if (portrait && playback.progress() < 1 && window.location.pathname === "/" &&
+            Math.abs(rawTargetY - ranges.forkStart) > 1) {
+          window.scrollTo({ top: Math.round(ranges.forkStart), behavior: "instant" });
+        }
+        return;
+      }
       const targetY = activeFormation ? Math.min(rawTargetY, ranges.forkStart) : rawTargetY;
       if (!isTouchOrMobile && easeStoryProgressToScroll.tween) {
         const delta = Math.abs(targetY - renderedScrollPosition.value);
@@ -386,9 +412,13 @@ export function TimelinePage({ mosaic }: { mosaic: React.ReactNode }) {
       easeStoryProgressToScroll(targetY);
     };
 
-    const syncCurrentPosition = () => {
-      const scrollY = window.scrollY;
+    const syncCurrentPosition = (scrollY = window.scrollY) => {
       measureRanges(scrollY);
+      if (portrait && playback) {
+        targetRenderedScroll(scrollY);
+        applyProgress(ranges.forkStart + (ranges.forkEnd - ranges.forkStart) * portraitPlaybackProgress);
+        return;
+      }
       if (Math.abs(renderedScrollPosition.value - scrollY) < 0.5) {
         applyProgress(scrollY);
       } else {
@@ -411,13 +441,7 @@ export function TimelinePage({ mosaic }: { mosaic: React.ReactNode }) {
         page.dataset.documentMaxScroll = String(
           Math.max(0, document.documentElement.scrollHeight - window.innerHeight)
         );
-        const scrollY = self.scroll();
-        measureRanges(scrollY);
-        if (Math.abs(renderedScrollPosition.value - scrollY) < 0.5) {
-          applyProgress(scrollY);
-        } else {
-          targetRenderedScroll(scrollY);
-        }
+        syncCurrentPosition(self.scroll());
       },
       onUpdate: (self) => {
         targetRenderedScroll(self.scroll());
@@ -439,13 +463,21 @@ export function TimelinePage({ mosaic }: { mosaic: React.ReactNode }) {
       });
     }
     const updateMotionMode = () => {
+      const geometryChanged = portrait !== portraitMedia.matches;
       activeFormation = media.matches;
+      if (playback && (!activeFormation || geometryChanged)) {
+        playback.kill();
+        releaseScrollInputs?.();
+        prepareMosaicArrival();
+        router.push("/home", { scroll: false });
+        return;
+      }
+      if (geometryChanged) {
+        formation.finish();
+        portrait = portraitMedia.matches;
+        formation = bindMosaicFormation(forkStage, portrait);
+      }
       if (!activeFormation) {
-        if (playback) {
-          playback.kill();
-          releaseScrollInputs?.();
-          router.push("/home");
-        }
         formation.finish();
         page.removeAttribute("data-formation-active");
         page.removeAttribute("data-formation-settled");
@@ -455,6 +487,7 @@ export function TimelinePage({ mosaic }: { mosaic: React.ReactNode }) {
       syncCurrentPosition();
     };
     media.addEventListener("change", updateMotionMode);
+    portraitMedia.addEventListener("change", updateMotionMode);
     registry.sync = syncCurrentPosition;
     syncCurrentPosition();
 
@@ -478,6 +511,7 @@ export function TimelinePage({ mosaic }: { mosaic: React.ReactNode }) {
     return () => {
       resizeObserver.disconnect();
       media.removeEventListener("change", updateMotionMode);
+      portraitMedia.removeEventListener("change", updateMotionMode);
       playback?.kill();
       releaseScrollInputs?.();
       startFormationRef.current = null;

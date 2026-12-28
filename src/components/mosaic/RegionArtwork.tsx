@@ -1,11 +1,11 @@
 import { ChapterEmblem } from "./ChapterEmblem";
 import type { MosaicRegion } from "./mosaicRegions";
 
-function EventArtwork() {
+function EventArtwork({ prefix }: { prefix: string }) {
   return (
     <>
       <defs>
-        <linearGradient id="mosaic-wave" gradientUnits="userSpaceOnUse" x1="46" y1="96" x2="519" y2="234">
+        <linearGradient id={`${prefix}mosaic-wave`} gradientUnits="userSpaceOnUse" x1="46" y1="96" x2="519" y2="234">
           <stop stopColor="#e08cad" stopOpacity=".08" />
           <stop offset=".28" stopColor="#e08cad" />
           <stop offset=".53" stopColor="#f1d1a6" />
@@ -19,7 +19,7 @@ function EventArtwork() {
             C83 ${223 + i * 2.5} 117 ${49 + i * 3} 220 ${98 + i * 3.35}
             S322 ${237 - i * 1.75} 390 ${174 - i * 1.1}
             S493 ${82 + i * 1.7} 565 ${157 + i * 2.15}`}
-            stroke="url(#mosaic-wave)" opacity={i % 6 === 0 ? .95 : .64} />
+            stroke={`url(#${prefix}mosaic-wave)`} opacity={i % 6 === 0 ? .95 : .64} />
         ))}
         {Array.from({ length: 13 }, (_, i) => (
           <path key={i} d={`M6 ${211 + i * 5} Q137 ${89 + i * 3} 275 ${187 + i * 4} T535 ${152 + i * 3}`}
@@ -34,11 +34,11 @@ function EventArtwork() {
   );
 }
 
-function ProjectArtwork() {
+function ProjectArtwork({ prefix }: { prefix: string }) {
   return (
     <>
       <defs>
-        <linearGradient id="mosaic-screen" x2="0" y2="1">
+        <linearGradient id={`${prefix}mosaic-screen`} x2="0" y2="1">
           <stop stopColor="#284755" /><stop offset="1" stopColor="#111e29" />
         </linearGradient>
       </defs>
@@ -49,7 +49,7 @@ function ProjectArtwork() {
       </g>
       <g data-art-start=".755" transform="translate(686 75) rotate(-7 116 65)">
         <path d="M2 4h221l10 9v96l-10 11H2Z" fill="#101922" stroke="#729bad" strokeOpacity=".75" />
-        <path d="M10 13h205v94H10Z" fill="url(#mosaic-screen)" stroke="#79a8c4" strokeOpacity=".58" />
+        <path d="M10 13h205v94H10Z" fill={`url(#${prefix}mosaic-screen)`} stroke="#79a8c4" strokeOpacity=".58" />
         <path d="M22 31h181M116 33v64M29 93V42m0 51h74m30-1h63" fill="none" stroke="#abc8cc" opacity=".34" />
         <path d="M33 80l15-10 14 5 16-17 14 5 12-14" fill="none" stroke="#92c8d9" strokeWidth="1.4" />
         <path d="M131 74h15l7-15h16l8 17h15m-58-28h50m-50 35h42" fill="none" stroke="#dfa8b8" strokeWidth="1.1" />
@@ -58,7 +58,7 @@ function ProjectArtwork() {
       </g>
       <g data-art-start=".777" transform="translate(938 89) rotate(7 91 52)" opacity=".79">
         <path d="M0 0h183v104H0Z" fill="#0e1a21" stroke="#6e98a9" />
-        <path d="M7 8h169v86H7Z" fill="url(#mosaic-screen)" stroke="#577b8b" />
+        <path d="M7 8h169v86H7Z" fill={`url(#${prefix}mosaic-screen)`} stroke="#577b8b" />
         <g transform="translate(19 22)" fill="none" stroke="#9cb7bf" strokeWidth=".9">
           <path d="M0 7h55m-55 9h36m-36 9h54m-54 9h39m-39 9h49m-49 9h33" opacity=".45" />
           <path d="M67 33h13l9-18 11 29 10-22 12 11h22" stroke="#9bcacc" />
@@ -154,10 +154,10 @@ function PathshalaArtwork() {
   );
 }
 
-export function RegionArtwork({ id }: { id: MosaicRegion["id"] }) {
+export function RegionArtwork({ id, prefix }: { id: MosaicRegion["id"]; prefix: string }) {
   switch (id) {
-    case "events": return <EventArtwork />;
-    case "projects": return <ProjectArtwork />;
+    case "events": return <EventArtwork prefix={prefix} />;
+    case "projects": return <ProjectArtwork prefix={prefix} />;
     case "editorial": return <EditorialArtwork />;
     case "about": return <AboutArtwork />;
     case "team": return <TeamArtwork />;
