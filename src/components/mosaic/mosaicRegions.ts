@@ -38,8 +38,8 @@ export const mosaicRegions: MosaicRegion[] = [
 export const portraitPlacements = {
   events: { x: 37, y: 128, size: 23, arrow: [107, 174], artwork: "translate(-4 6) scale(.38)", reveal: [139, 165] },
   projects: { x: 236, y: 119, size: 23, arrow: [337, 147], artwork: "translate(-21 30) scale(.33)", reveal: [265, 151] },
-  editorial: { x: 306, y: 324, size: 22, arrow: [347, 343], artwork: "translate(-66 95) scale(.36)", reveal: [274, 272] },
+  editorial: { x: 295, y: 324, size: 22, arrow: [347, 343], artwork: "translate(-66 95) scale(.36)", reveal: [274, 272] },
   about: { x: 207, y: 261, size: 26, arrow: [208, 280], artwork: "translate(-91 69) scale(.49)", reveal: [207, 217] },
-  team: { x: 42, y: 328, size: 22, arrow: [100, 350], artwork: "translate(-10 150) scale(.34)", reveal: [145, 290] },
+  team: { x: 35, y: 328, size: 22, arrow: [100, 350], artwork: "translate(-10 150) scale(.34)", reveal: [145, 290] },
   cspathshala: { x: 201, y: 369, size: 22, arrow: [201, 400], artwork: "translate(-134 70) scale(.55)", reveal: [153, 304] },
 } as const;
