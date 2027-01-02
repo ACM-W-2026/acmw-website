@@ -432,8 +432,84 @@
   .loom-faculty span {
     font-size: 10px;
   }
+  .loom-stage {
+    display: block;
+    width: min(96%, 560px);
+    aspect-ratio: 800/540;
+  }
+  .loom-stage:before {
+    display: none;
+  }
+  .loom-art {
+    inset: 50% auto auto 50%;
+    width: 70%;
+    transform: translate(-50%, -50%);
+  }
+  .loom-label {
+    position: absolute;
+    width: 15%;
+    z-index: 1;
+    align-self: auto;
+    font-size: clamp(14px, 2.4vw, 18px);
+    transform: translateY(-50%);
+  }
+  .loom-label[data-row="1"] { top: 23.75%; }
+  .loom-label[data-row="2"] { top: 41.25%; }
+  .loom-label[data-row="3"] { top: 58.75%; }
+  .loom-label[data-row="4"] { top: 76.25%; }
+  .loom-label[data-side="left"] {
+    left: 0;
+    text-align: right;
+  }
+  .loom-label[data-side="right"] {
+    right: 0;
+    text-align: left;
+  }
 }
 @media (max-width: 600px) {
+  .loom-faculty {
+    font-size: 16px;
+    gap: 5px;
+  }
+  .loom-faculty span {
+    font-size: 8px;
+  }
+  .loom-stage {
+    width: min(96%, 480px);
+  }
+  .loom-art {
+    width: 50%;
+  }
+  .loom-label {
+    width: 25%;
+    font-size: clamp(10px, 3vw, 13px);
+    font-weight: 600;
+    letter-spacing: -0.015em;
+    line-height: 1.05;
+    padding: 3px 2px;
+    white-space: normal;
+    text-wrap: balance;
+    overflow-wrap: normal;
+  }
+  .loom-label[data-row="1"] { top: 29%; }
+  .loom-label[data-row="2"] { top: 43%; }
+  .loom-label[data-row="3"] { top: 57%; }
+  .loom-label[data-row="4"] { top: 71%; }
+  .loom-label .loom-count {
+    gap: 3px;
+    font-size: 7px;
+    margin-top: 3px;
+  }
+  .loom-label .loom-count > span:first-child {
+    gap: 2px;
+  }
+  .loom-label .loom-count i {
+    width: 2px;
+    height: 5px;
+  }
+  .loom-label .loom-count > span:first-child i:nth-child(n + 4) {
+    display: none;
+  }
   .loom-gallery article,
   [data-offices="true"] article {
     width: 45%;
