@@ -174,6 +174,7 @@ export default function TeamPage() {
                 className="loom-label"
                 id={"open-" + g.id}
                 data-side={i < rows ? "left" : "right"}
+                data-row={(i % rows) + 1}
                 data-lit={i === hover}
                 data-vertical-id={g.id}
                 style={
